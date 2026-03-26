@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\API\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Models\Employee;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Validator;
+use Carbon\Carbon;
+
+class AuthController extends Controller
+{
+    /**
+     * Employee Login API
+     */
+    public function login(Request $request)
+    {
+        // 1. Validation
+        $validator = Validator::make($request->all(), [
+            'username' => 'required|exists:users,username',
+            'password' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Validation error',
+                'data' => $validator->errors()
+            ], 422);
+        }
+
+        // 2. Fetch User and Validate Password
+        $user = User::where('username', $request->username)->first();
+
+        if (!$user || !Hash::check($request->password, $user->password)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Invalid username or password',
+                'data' => null
+            ], 401);
+        }
+
+        // 3. Optional: Check if user is active
+        if (!$user->is_active) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Your account is inactive. Please contact HR.',
+                'data' => null
+            ], 401);
+        }
+
+        // 4. Update login timestamps (Consistency with existing system)
+        $user->last_login_date = Carbon::now()->toDateTimeString();
+        $user->last_login_ip = $request->ip();
+        $user->save();
+
+        // 5. Generate API Token (Sanctum)
+        $token = $user->createToken('EmployeeToken')->plainTextToken;
+
+        // 6. Fetch basic employee details
+        $employee = Employee::find($user->id);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Login successful',
+            'data' => [
+                'token' => $token,
+                'employee' => [
+                    'id' => $user->id,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'full_name' => $employee ? $employee->full_name : ($user->first_name . ' ' . $user->last_name),
+                    'email' => $user->email,
+                    'username' => $user->username,
+                    'profile_photo' => $user->profile_photo,
+                ]
+            ]
+        ], 200);
+    }
+
+    /**
+     * Logout (Revoke token)
+     */
+    public function logout(Request $request)
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Successfully logged out',
+            'data' => null
+        ], 200);
+    }
+}
