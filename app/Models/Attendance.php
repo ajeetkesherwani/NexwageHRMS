@@ -14,16 +14,18 @@ class Attendance extends Model
 
 	protected $casts = [
 		'is_leave_override' => 'boolean',
-		'is_off_day' 		=> 'boolean',
-		'worked_on_leave' 	=> 'boolean',
-		'overtime_hours' 	=> 'decimal:2',
+		'is_off_day' => 'boolean',
+		'worked_on_leave' => 'boolean',
+		'overtime_hours' => 'decimal:2',
 	];
 
-	public function employee(){
+	public function employee()
+	{
 		return $this->belongsTo(Employee::class);
 	}
 
-	public function overtimeRequest(){
+	public function overtimeRequest()
+	{
 		return $this->hasOne(OvertimeRequest::class);
 	}
 
@@ -41,9 +43,19 @@ class Attendance extends Model
 		}
 	}
 
+	// public function getAttendanceDateAttribute($value)
+	// {
+	// 	return Carbon::parse($value)->format(env('Date_Format'));
+	// }
+
 	public function getAttendanceDateAttribute($value)
 	{
-		return Carbon::parse($value)->format(env('Date_Format'));
+		if (!$value)
+			return null;
+
+		$format = env('Date_Format') ?: 'Y-m-d';
+
+		return Carbon::parse($value)->format($format);
 	}
 
 	/**
@@ -51,8 +63,10 @@ class Attendance extends Model
 	 */
 	public function getStatusLabelAttribute(): string
 	{
-		if ($this->worked_on_leave) return 'Worked on Leave';
-		if ($this->is_off_day)      return 'Off Day Worked';
+		if ($this->worked_on_leave)
+			return 'Worked on Leave';
+		if ($this->is_off_day)
+			return 'Off Day Worked';
 		return ucfirst($this->attendance_status ?? 'Present');
 	}
 }

@@ -124,8 +124,8 @@
         $(document).ready(function () {
 
             let date = $('.date');
-            date.datepicker({
-                format: '{{ env('Date_Format_JS')}}',
+            $('.date').datepicker({
+                format: 'yyyy-mm-dd', // <-- valid format
                 autoclose: true,
                 todayHighlight: true,
                 endDate: new Date()

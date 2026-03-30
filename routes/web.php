@@ -164,6 +164,10 @@ Route::prefix('addons')->group(function () {
     });
 });
 
+Route::get('/about', [AboutController::class, 'index'])->name('about.front');
+Route::get('/contact', [ContactController::class, 'index'])->name('contact.front');
+Route::get('/privacy-policy', [\App\Http\Controllers\FrontEnd\PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
+Route::get('/terms-and-conditions', [\App\Http\Controllers\FrontEnd\TermsConditionsController::class, 'index'])->name('terms-conditions.front');
 
 Route::group(['middleware' => ['XSS']], function () {
 
@@ -174,9 +178,7 @@ Route::group(['middleware' => ['XSS']], function () {
     Route::get('/', [RouteClosureHandlerController::class, 'redirectToLogin'])->name('redirectToLogin');
 
     Route::get('/home', [HomeController::class, 'index'])->name('home.front');
-    Route::get('/about', [AboutController::class, 'index'])->name('about.front');
-    Route::get('/contact', [ContactController::class, 'index'])->name('contact.front');
-    
+
     // FrontEnd Account Deletion Routes
     Route::get('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'index'])->name('frontend.delete-account');
     Route::post('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'submit'])->name('frontend.delete-account.submit');
@@ -406,7 +408,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('employee_payslip/details', [EmployeePayslipController::class, 'details'])->name('employee_payslip.details');
         Route::get('employee_payslip/details/{id}', [EmployeePayslipController::class, 'show'])->name('employee_payslip.show');
 
-        Route::get('employee_leave_type_detail/{employee}', [EmployeeLeaveTypeDetailController::class,'index'])->name('employee_leave_type_detail.index');
+        Route::get('employee_leave_type_detail/{employee}', [EmployeeLeaveTypeDetailController::class, 'index'])->name('employee_leave_type_detail.index');
 
     });
 
@@ -417,21 +419,27 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('awards/update', [AwardController::class, 'update'])->name('awards.update');
         Route::resource('awards', AwardController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('awards/{id}/delete', [AwardController::class, 'destroy'])->name('awards.destroy');
         Route::post('awards/delete/selected', [AwardController::class, 'delete_by_selection'])->name('mass_delete_awards');
 
         Route::post('promotions/update', [PromotionController::class, 'update'])->name('promotions.update');
         Route::resource('promotions', PromotionController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('promotions/{id}/delete', [PromotionController::class, 'destroy'])->name('promotions.destroy');
         Route::post('promotions/delete/selected', [PromotionController::class, 'delete_by_selection'])->name('mass_delete_promotions');
 
         Route::post('travels/update', [TravelController::class, 'update'])->name('travels.update');
         Route::resource('travels', TravelController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('travels/{id}/delete', [TravelController::class, 'destroy'])->name('travels.destroy');
         Route::post('travels/delete/selected', [TravelController::class, 'delete_by_selection'])->name('mass_delete_travels');
@@ -439,7 +447,9 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('transfers/update', [TransferController::class, 'update'])->name('transfers.update');
         Route::resource('transfers', TransferController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('transfers/{id}/delete', [TransferController::class, 'destroy'])->name('transfers.destroy');
         Route::post('transfers/delete/selected', [TransferController::class, 'delete_by_selection'])->name('mass_delete_transfers');
@@ -456,7 +466,9 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('resignations/update', [ResignationController::class, 'update'])->name('resignations.update');
         Route::resource('resignations', ResignationController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('resignations/{id}/delete', [ResignationController::class, 'destroy'])->name('resignations.destroy');
         Route::post('resignations/delete/selected', [ResignationController::class, 'delete_by_selection'])->name('mass_delete_resignations');
@@ -465,21 +477,27 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('complaints/update', [ComplaintController::class, 'update'])->name('complaints.update');
         Route::resource('complaints', ComplaintController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('complaints/{id}/delete', [ComplaintController::class, 'destroy'])->name('complaints.destroy');
         Route::post('complaints/delete/selected', [ComplaintController::class, 'delete_by_selection'])->name('mass_delete_complaints');
 
         Route::post('warnings/update', [WarningController::class, 'update'])->name('warnings.update');
         Route::resource('warnings', WarningController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('warnings/{id}/delete', [WarningController::class, 'destroy'])->name('warnings.destroy');
         Route::post('warnings/delete/selected', [WarningController::class, 'delete_by_selection'])->name('mass_delete_warnings');
 
         Route::post('terminations/update', [TerminationController::class, 'update'])->name('terminations.update');
         Route::resource('terminations', TerminationController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('terminations/{id}/delete', [TerminationController::class, 'destroy'])->name('terminations.destroy');
         Route::post('terminations/delete/selected', [TerminationController::class, 'delete_by_selection'])->name('mass_delete_terminations');
@@ -510,7 +528,8 @@ Route::group(['middleware' => ['XSS']], function () {
     Route::prefix('organization')->group(function () {
 
         Route::resource('locations', LocationController::class)->except([
-            'create', 'show',
+            'create',
+            'show',
         ]);
         Route::get('locations/edit/{id}', [LocationController::class, 'edit'])->name('locations.edit');
         Route::post('locations/update', [LocationController::class, 'update'])->name('locations.update');
@@ -537,28 +556,38 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('departments/update', [DepartmentController::class, 'update'])->name('departments.update');
         Route::resource('departments', DepartmentController::class)->except([
-            'destroy', 'show', 'create', 'update',
+            'destroy',
+            'show',
+            'create',
+            'update',
         ]);
         Route::get('departments/{id}/delete', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         Route::post('departments/delete/selected', [DepartmentController::class, 'delete_by_selection'])->name('mass_delete_departments');
 
         Route::post('designations/update', [DesignationController::class, 'update'])->name('designations.update');
         Route::resource('designations', DesignationController::class)->except([
-            'destroy', 'show', 'create', 'update',
+            'destroy',
+            'show',
+            'create',
+            'update',
         ]);
         Route::get('designations/{id}/delete', [DesignationController::class, 'destroy'])->name('designations.destroy');
         Route::post('designations/delete/selected', [DesignationController::class, 'delete_by_selection'])->name('mass_delete_designations');
 
         Route::post('announcements/update', [AnnouncementController::class, 'update'])->name('announcements.update');
         Route::resource('announcements', AnnouncementController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('announcements/{id}/delete', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
         Route::post('announcements/delete/selected', [AnnouncementController::class, 'delete_by_selection'])->name('mass_delete_announcements');
 
         Route::post('policy/update', [PolicyController::class, 'update'])->name('policy.update');
         Route::resource('policy', PolicyController::class)->except([
-            'destroy', 'create', 'update',
+            'destroy',
+            'create',
+            'update',
         ]);
         Route::get('policy/{id}/delete', [PolicyController::class, 'destroy'])->name('policy.destroy');
         Route::post('policy/delete/selected', [PolicyController::class, 'delete_by_selection'])->name('mass_delete_policy');
@@ -929,7 +958,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('file_config', [FileManagerSettingController::class, 'store'])->name('file_config.store');
     });
 
-    Route::prefix('client')->group(function() {
+    Route::prefix('client')->group(function () {
         Route::get('/profile', [DashboardController::class, 'clientProfile'])->name('clientProfile');
         Route::get('/invoices', [ClientInvoiceController::class, 'invoices'])->name('clientInvoice');
         Route::get('/invoices/payment', [ClientInvoiceController::class, 'paidInvoices'])->name('clientInvoicePaid');

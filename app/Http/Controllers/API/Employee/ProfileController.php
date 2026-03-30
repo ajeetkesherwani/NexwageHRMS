@@ -112,4 +112,83 @@ class ProfileController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Update Logged-in Employee Profile
+     */
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+        $employee = Employee::find($user->id);
+
+        if (!$employee) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Employee details not found.',
+                'data' => null
+            ], 404);
+        }
+
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
+            'first_name' => 'nullable|string|max:191',
+            'last_name' => 'nullable|string|max:191',
+            'email' => 'nullable|email|unique:users,email,' . $user->id,
+            'contact_no' => 'nullable|string|max:20',
+            'date_of_birth' => 'nullable|date',
+            'gender' => 'nullable|string|in:male,female,other,Male,Female,Other',
+            'address' => 'nullable|string|max:255',
+            'city' => 'nullable|string|max:100',
+            'state' => 'nullable|string|max:100',
+            'country' => 'nullable|string|max:100',
+            'zip_code' => 'nullable|string|max:20',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Validation error',
+                'data' => $validator->errors()
+            ], 422);
+        }
+
+        \Illuminate\Support\Facades\DB::beginTransaction();
+        try {
+            // Update fields in Employee model
+            $employee->update($request->only([
+                'first_name',
+                'last_name',
+                'email',
+                'contact_no',
+                'date_of_birth',
+                'gender',
+                'address',
+                'city',
+                'state',
+                'country',
+                'zip_code'
+            ]));
+
+            // If email changed, update User model email too (primary login)
+            if ($request->has('email')) {
+                \App\Models\User::whereId($user->id)->update(['email' => $request->email]);
+            }
+
+            \Illuminate\Support\Facades\DB::commit();
+
+            return response()->json([
+                'status' => true,
+                'message' => 'Profile updated successfully',
+                'data' => $employee->fresh()
+            ], 200);
+
+        } catch (\Exception $e) {
+            \Illuminate\Support\Facades\DB::rollback();
+
+            return response()->json([
+                'status' => false,
+                'message' => 'Failed to update profile.',
+                'data' => $e->getMessage()
+            ], 500);
+        }
+    }
 }

@@ -335,14 +335,14 @@
                             </li>
                         @endcan
 
-                        @can('report-training')
+                        <!-- @can('report-training')
                             <li id="training_report"><a href="{{route('report.training')}}">{{__('Training Report')}}</a>
                             </li>
-                        @endcan
-                        @can('report-project')
+                        @endcan -->
+                        <!-- @can('report-project')
                             <li id="project_report"><a href="{{route('report.project')}}">{{__('Project Report')}}</a>
                             </li>
-                        @endcan
+                        @endcan -->
                         @can('report-task')
                             <li id="task_report"><a href="{{route('report.task')}}">{{__('Task Report')}}</a></li>
                         @endcan
