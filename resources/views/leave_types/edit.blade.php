@@ -44,6 +44,28 @@
                                     <input type="text" name="leave_code" class="form-control"
                                         value="{{ old('leave_code', $leaveType->leave_code) }}">
                                 </div>
+
+                                <div class="col-md-6 form-group">
+                                    <label>{{ __('Year Type') }} <span class="text-danger">*</span></label>
+                                    <select name="year_type" id="year_type" class="form-control" required
+                                        onchange="toggleYearTypeFields()">
+                                        <option value="financial" {{ old('year_type', $leaveType->year_type ?? 'financial') == 'financial' ? 'selected' : '' }}>{{ __('Financial Year') }}
+                                        </option>
+                                        <option value="calendar" {{ old('year_type', $leaveType->year_type) == 'calendar' ? 'selected' : '' }}>{{ __('Calendar Year') }}</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-md-6 form-group" id="financial_year_start_month_wrapper">
+                                    <label>{{ __('Financial Year Start Month') }} <span class="text-danger">*</span></label>
+                                    <select name="financial_year_start_month" id="financial_year_start_month"
+                                        class="form-control selectpicker" data-live-search="true">
+                                        @foreach(range(1, 12) as $month)
+                                            <option value="{{ $month }}" {{ old('financial_year_start_month', $leaveType->financial_year_start_month ?? 4) == $month ? 'selected' : '' }}>
+                                                {{ \Carbon\Carbon::create(null, $month, 1)->format('F') }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
                                 <div class="col-md-6 form-group">
                                     <label>{{ __('Allocation Frequency') }} <span class="text-danger">*</span></label>
                                     <select name="allocation_frequency" id="allocation_frequency" class="form-control"
@@ -175,6 +197,20 @@
                 document.getElementById('max_carry_forward_wrapper').style.display = isCarry == '1' ? 'block' : 'none';
             }
 
+            function toggleYearTypeFields() {
+                var yearType = document.getElementById('year_type').value;
+                var wrapper = document.getElementById('financial_year_start_month_wrapper');
+                var input = document.getElementById('financial_year_start_month');
+                if (yearType === 'financial') {
+                    wrapper.style.display = 'block';
+                    input.setAttribute('required', 'required');
+                } else {
+                    wrapper.style.display = 'none';
+                    input.removeAttribute('required');
+                }
+                toggleFrequencyFields();
+            }
+
             function toggleFrequencyFields() {
                 var freq = document.getElementById('allocation_frequency').value;
 
@@ -205,6 +241,7 @@
             document.addEventListener('DOMContentLoaded', function () {
                 toggleAccrualFields();
                 toggleCarryForward();
+                toggleYearTypeFields();
                 toggleFrequencyFields();
             });
         </script>

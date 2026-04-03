@@ -387,6 +387,41 @@
                                                         </select>
                                                     </div>
 
+                                                    <div class="col-md-12"><hr><h5>{{__('Statutory/Payroll Information')}}</h5></div>
+
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('ESIC Number')}}</label>
+                                                        <input type="text" name="esic_number" id="esic_number" placeholder="{{__('ESIC Number')}}" class="form-control" value="{{$employee->esic_number}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('PF Number')}}</label>
+                                                        <input type="text" name="pf_number" id="pf_number" placeholder="{{__('PF Number')}}" class="form-control" value="{{$employee->pf_number}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('UAN Number')}}</label>
+                                                        <input type="text" name="uan_number" id="uan_number" placeholder="{{__('UAN Number')}}" class="form-control" value="{{$employee->uan_number}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('PAN Number')}}</label>
+                                                        <input type="text" name="pan_number" id="pan_number" placeholder="{{__('PAN Number')}}" class="form-control" value="{{$employee->pan_number}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Aadhaar Number')}}</label>
+                                                        <input type="text" name="aadhaar_number" id="aadhaar_number" placeholder="{{__('Aadhaar Number')}}" class="form-control" value="{{$employee->aadhaar_number}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Tax Regime')}} <span class="text-danger">*</span></label>
+                                                        <input type="hidden" name="tax_regime_hidden" value="{{ $employee->tax_regime }}"/>
+                                                        <select name="tax_regime" id="tax_regime" required class="selectpicker form-control" title="{{__('Select Tax Regime...')}}">
+                                                            <option value="new">{{__('New')}}</option>
+                                                            <option value="old">{{__('Old')}}</option>
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Professional Tax State')}}</label>
+                                                        <input type="text" name="professional_tax_state" id="professional_tax_state" placeholder="{{__('Professional Tax State')}}" class="form-control" value="{{$employee->professional_tax_state}}">
+                                                    </div>
+
                                                     {{-- <div class="col-md-4 form-group">
                                                         <label>{{__('Total Annual Leave')}}  (Year - {{date('Y')}})</label>
                                                         <input type="number" min="0" name="total_leave" id="total_leave" autocomplete="off" class="form-control" value="{{$employee->total_leave}}">
@@ -401,6 +436,32 @@
                                                     {{-- <div class="col-md-4"></div> --}}
                                                     <div class="col-md-4"></div>
 
+                                                    <div class="col-md-12"><hr><h5>{{__('Bank Account Information')}}</h5></div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Bank Name')}}</label>
+                                                        <input type="text" name="bank_name" id="bank_name" placeholder="{{__('Bank Name')}}" class="form-control" value="{{$employee->bankAccount->bank_name ?? ''}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Account Number')}}</label>
+                                                        <input type="text" name="account_number" id="account_number" placeholder="{{__('Account Number')}}" class="form-control" value="{{$employee->bankAccount->account_number ?? ''}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('IFSC Code')}}</label>
+                                                        <input type="text" name="ifsc_code" id="ifsc_code" placeholder="{{__('IFSC Code')}}" class="form-control" value="{{$employee->bankAccount->bank_code ?? ''}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Branch Name')}}</label>
+                                                        <input type="text" name="branch_name" id="branch_name" placeholder="{{__('Branch Name')}}" class="form-control" value="{{$employee->bankAccount->bank_branch ?? ''}}">
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('Account Type')}}</label>
+                                                        <input type="hidden" name="account_type_hidden" value="{{ $employee->bankAccount->account_title ?? '' }}"/>
+                                                        <select name="account_type" id="account_type" class="selectpicker form-control" title="{{__('Select Account Type...')}}">
+                                                            <option value="Savings">{{__('Savings')}}</option>
+                                                            <option value="Current">{{__('Current')}}</option>
+                                                        </select>
+                                                    </div>
+ 
                                                     <div class="mt-3 form-group row">
                                                         <div class="form-group row mb-0">
                                                             <div class="col-md-6 offset-md-4">
@@ -617,6 +678,8 @@
 
     $('#status_id').selectpicker('val', $('input[name="status_id_hidden"]').val());
     $('#office_shift_id').selectpicker('val', $('input[name="office_shift_id_hidden"]').val());
+    $('#tax_regime').selectpicker('val', $('input[name="tax_regime_hidden"]').val());
+    $('#account_type').selectpicker('val', $('input[name="account_type_hidden"]').val());
 
 
     $(document).ready(function () {
@@ -640,6 +703,14 @@
 
         $('#country').on('changed.bs.select', function () {
             loadEmployeeStatesByCountry($(this).val(), '');
+        });
+
+        $(document).on('input', '#pan_number', function() {
+            $(this).val($(this).val().toUpperCase());
+        });
+
+        $(document).on('input', '#aadhaar_number', function() {
+            $(this).val($(this).val().replace(/[^0-9]/g, '').substring(0, 12));
         });
     });
 

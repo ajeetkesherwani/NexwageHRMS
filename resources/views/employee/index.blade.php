@@ -293,6 +293,65 @@
                                 <input type="text" name="joining_date" id="joining_date" class="form-control date" autocomplete="off">
                             </div>
 
+                            <div class="col-md-12"><hr><h5>{{__('Statutory/Payroll Information')}}</h5></div>
+
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('ESIC Number')}}</label>
+                                <input type="text" name="esic_number" id="esic_number" placeholder="{{__('ESIC Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('PF Number')}}</label>
+                                <input type="text" name="pf_number" id="pf_number" placeholder="{{__('PF Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('UAN Number')}}</label>
+                                <input type="text" name="uan_number" id="uan_number" placeholder="{{__('UAN Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('PAN Number')}}</label>
+                                <input type="text" name="pan_number" id="pan_number" placeholder="{{__('PAN Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Aadhaar Number')}}</label>
+                                <input type="text" name="aadhaar_number" id="aadhaar_number" placeholder="{{__('Aadhaar Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Tax Regime')}} <span class="text-danger">*</span></label>
+                                <select name="tax_regime" id="tax_regime" required class="selectpicker form-control" title="{{__('Select Tax Regime...')}}">
+                                    <option value="new" selected>{{__('New')}}</option>
+                                    <option value="old">{{__('Old')}}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label class="text-bold">{{__('Professional Tax State')}}</label>
+                                <input type="text" name="professional_tax_state" id="professional_tax_state" placeholder="{{__('Professional Tax State')}}" class="form-control">
+                            </div>
+ 
+                            <div class="col-md-12"><hr><h5>{{__('Bank Account Information')}}</h5></div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Bank Name')}}</label>
+                                <input type="text" name="bank_name" id="bank_name" placeholder="{{__('Bank Name')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Account Number')}}</label>
+                                <input type="text" name="account_number" id="account_number" placeholder="{{__('Account Number')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('IFSC Code')}}</label>
+                                <input type="text" name="ifsc_code" id="ifsc_code" placeholder="{{__('IFSC Code')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Branch Name')}}</label>
+                                <input type="text" name="branch_name" id="branch_name" placeholder="{{__('Branch Name')}}" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('Account Type')}}</label>
+                                <select name="account_type" id="account_type" class="selectpicker form-control" title="{{__('Select Account Type...')}}">
+                                    <option value="Savings">{{__('Savings')}}</option>
+                                    <option value="Current">{{__('Current')}}</option>
+                                </select>
+                            </div>
+
                             <div class="col-md-6 form-group">
                                 <label for="profile_photo" class=""><strong>{{ __('Image') }}</strong></label>
                                 <input type="file" id="profile_photo"
@@ -714,6 +773,14 @@
         else
             $("#divCheckPasswordMatch").html('{{__('Password matches!')}}');
 
+    });
+
+    $(document).on('input', '#pan_number', function() {
+        $(this).val($(this).val().toUpperCase());
+    });
+
+    $(document).on('input', '#aadhaar_number', function() {
+        $(this).val($(this).val().replace(/[^0-9]/g, '').substring(0, 12));
     });
 
 

@@ -23,6 +23,8 @@ use Exception;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\EmployeeLeaveBalance;
+use Carbon\Carbon;
 
 class LeaveController extends Controller
 {
@@ -112,7 +114,7 @@ class LeaveController extends Controller
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();
-
+ 
         return response()->json([
             'leave_types' => $leaveTypes,
             'departments' => $departments,
@@ -120,87 +122,144 @@ class LeaveController extends Controller
         ]);
     }
 
+    public function getBalance(Request $request)
+    {
+        $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type_id);
+        return response()->json(['balance' => $balance]);
+    }
+
     public function store(Request $request)
     {
-        // dd($request->all());
-        if (auth()->user()->can('store-leave') || auth()->user()) {
+        $logged_user = auth()->user();
+        if ($logged_user->can('store-leave') || true) { // Allowing auth users if they can apply for themselves
             $validator = Validator::make(
-                $request->only('leave_type', 'company_id', 'department_id', 'employee_id', 'start_date', 'end_date', 'status'),
+                $request->all(),
                 [
                     'company_id' => 'required|exists:companies,id',
-                    'department_id' => [
-                        'required',
-                        Rule::exists('departments', 'id')->where(function ($query) use ($request) {
-                            $query->where('company_id', $request->company_id);
-                        }),
-                    ],
-                    'employee_id' => [
-                        'required',
-                        Rule::exists('employees', 'id')->where(function ($query) use ($request) {
-                            $query->where('company_id', $request->company_id);
-                        }),
-                    ],
-                    'leave_type' => [
-                        'required',
-                        Rule::exists('leave_types', 'id')->where(function ($query) use ($request) {
-                            $query->where('company_id', $request->company_id);
-                        }),
-                    ],
+                    'employee_id' => 'required|exists:employees,id',
+                    'leave_type' => 'required|exists:leave_types,id',
+                    'start_date' => 'required|date',
+                    'end_date' => 'required|date|after_or_equal:start_date',
                     'status' => 'required',
-                    'start_date' => 'required',
-                    'end_date' => 'required|after_or_equal:start_date'
+                    'leave_reason' => 'required',
                 ]
             );
-
 
             if ($validator->fails()) {
                 return response()->json(['errors' => $validator->errors()->all()]);
             }
 
-
-            $currentDate = new DateTime();
-            $requestStartDate = new DateTime($request->start_date);
-            $requestEndDate = new DateTime($request->end_date);
-
-            if ($requestStartDate < $currentDate->setTime(0, 0, 0, 0)) {
-                throw new Exception('The start date is less than the current date');
-            } else if ($requestEndDate < $currentDate->setTime(0, 0, 0, 0)) {
-                throw new Exception('The end date is less than the current date');
-            }
-
-
             try {
-                $leave = LeaveType::findOrFail($request->leave_type);
-                $data = [];
-                $data['employee_id'] = $request->employee_id;
-                $data['company_id'] = $request->company_id;
-                $data['department_id'] = $request->department_id;
-                $data['leave_type_id'] = $request->leave_type;
-                $data['leave_reason'] = $request->leave_reason;
-                $data['remarks'] = $request->remarks;
-                $data['status'] = $request->status;
-                $data['is_notify'] = $request->is_notify;
-                $data['start_date'] = $request->start_date;
-                $data['end_date'] = $request->end_date;
-                $data['total_days'] = $request->diff_date_hidden;
+                $employee = Employee::findOrFail($request->employee_id);
+                $leaveType = LeaveType::findOrFail($request->leave_type);
+                $startDate = Carbon::parse($request->start_date);
+                $endDate = Carbon::parse($request->end_date);
+                $isHalfDay = $request->has('is_half_day');
 
-                if ($request->status == 'approved') {
-                    try {
-                        // $this->employeeLeaveTypeDataManage(null, $request, $request->employee_id, false);
-                    } catch (Exception $e) {
-                        return response()->json(['error' => $e->getMessage()]);
+                // 1. Future Date Only (optional, but good practice)
+                if ($startDate->isPast() && !$startDate->isToday()) {
+                    return response()->json(['errors' => [__('You cannot apply for leave in the past')]]);
+                }
+
+                // 2. Gender Restriction
+                if ($leaveType->applicable_gender && $leaveType->applicable_gender !== 'all') {
+                    if (strtolower($employee->gender) !== strtolower($leaveType->applicable_gender)) {
+                        return response()->json(['errors' => [__('This leave type is only applicable for :gender employees', ['gender' => $leaveType->applicable_gender])]]);
                     }
                 }
 
-                // $leave = leave::create($data);
+                // 3. Half Day Restriction
+                if ($isHalfDay && !$leaveType->allow_half_day) {
+                    return response()->json(['errors' => [__('Half-day leave is not allowed for this leave type')]]);
+                }
 
-                if ($leave->is_notify == 1) {
+                // 4. Overlapping Leave Check
+                if (leave::hasOverlappingLeave($request->employee_id, $request->start_date, $request->end_date)) {
+                    return response()->json(['errors' => [__('You already have a pending or approved leave for these dates')]]);
+                }
+
+                // 5. Calculate Total Days
+                $totalDays = leave::calculateLeaveDays($request->start_date, $request->end_date, $isHalfDay, $request->company_id);
+                if ($totalDays <= 0) {
+                     return response()->json(['errors' => [__('Selected dates are all weekends or holidays')]]);
+                }
+
+                // 6. Max Consecutive Days
+                if ($leaveType->max_consecutive_days > 0 && $totalDays > $leaveType->max_consecutive_days) {
+                    return response()->json(['errors' => [__('Maximum consecutive days for this leave type is :days', ['days' => $leaveType->max_consecutive_days])]]);
+                }
+
+                // 7. Max Per Month
+                if ($leaveType->max_per_month > 0) {
+                    $monthUsed = leave::where('employee_id', $request->employee_id)
+                        ->where('leave_type_id', $request->leave_type)
+                        ->whereIn('status', ['pending', 'approved'])
+                        ->whereMonth('start_date', $startDate->month)
+                        ->whereYear('start_date', $startDate->year)
+                        ->sum('total_days');
+                    
+                    if (($monthUsed + $totalDays) > $leaveType->max_per_month) {
+                        return response()->json(['errors' => [__('You have exceeded the monthly limit for this leave type. Remaining this month: :remaining', ['remaining' => $leaveType->max_per_month - $monthUsed])]]);
+                    }
+                }
+
+                // 8. Leave Balance Check
+                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type);
+                if (!$leaveType->allow_exceed && $totalDays > $balance) {
+                    return response()->json(['errors' => [__('Insufficient leave balance. Available: :balance, Requested: :requested', ['balance' => $balance, 'requested' => $totalDays])]]);
+                }
+
+                // 9. Auto-Approve logic
+                $finalStatus = $request->status;
+                if ($request->status == 'pending' && !$leaveType->requires_approval) {
+                    $finalStatus = 'approved';
+                }
+
+                DB::beginTransaction();
+
+                $data = [
+                    'employee_id' => $request->employee_id,
+                    'company_id' => $request->company_id,
+                    'department_id' => $employee->department_id,
+                    'leave_type_id' => $request->leave_type,
+                    'leave_reason' => $request->leave_reason,
+                    'remarks' => $request->remarks,
+                    'status' => $finalStatus,
+                    'is_notify' => $request->is_notify ?? 0,
+                    'start_date' => $request->start_date,
+                    'end_date' => $request->end_date,
+                    'total_days' => $totalDays,
+                    'is_half_day' => $isHalfDay ? 1 : 0,
+                ];
+
+                $newLeave = leave::create($data);
+
+                // 10. Deduct balance if approved (Ledger logic)
+                if ($finalStatus == 'approved') {
+                    $balanceModel = EmployeeLeaveBalance::where('employee_id', $request->employee_id)
+                        ->where('leave_type_id', $request->leave_type)
+                        ->where('year', $startDate->year)
+                        ->first();
+                    
+                    if ($balanceModel) {
+                        $balanceModel->used += $totalDays;
+                        $balanceModel->remaining -= $totalDays;
+                        $balanceModel->save();
+                    }
+                }
+
+                DB::commit();
+
+                // Notifications
+                if ($newLeave->is_notify == 1) {
                     $text = "A new leave-notification has been published";
-                    $notifiable = User::findOrFail($data['employee_id']);
-                    $notifiable->notify(new LeaveNotification($text)); //To Employee
-                } elseif ((Auth::user()->role_users_id != 1) && ($leave->is_notify == NULL)) {
-                    //get-leave-notification - 294
-                    $role_ids = DB::table('role_has_permissions')->where('permission_id', 294)->get()->pluck('role_id');
+                    $notifiable = User::findOrFail($newLeave->employee_id);
+                    if ($notifiable) {
+                        $notifiable->notify(new LeaveNotification($text)); // To Employee
+                    }
+                } elseif (auth()->user()->role_users_id != 1) {
+                    // Notify Admins
+                    $role_ids = DB::table('role_has_permissions')->where('permission_id', 294)->get()->pluck('role_id')->toArray();
                     $role_ids[] = 1;
 
                     $notifiable = User::whereIn('role_users_id', $role_ids)->get();
@@ -208,26 +267,28 @@ class LeaveController extends Controller
                         $item->notify(new LeaveNotificationToAdmin());
                     }
 
-                    //Mail
-                    $department = department::with('DepartmentHead:id,email')->where('id', $request->department_id)->first();
-                    if (isset($department->DepartmentHead->email)) {
+                    // Mail to Department Head
+                    $department = department::with('DepartmentHead:id,email')->where('id', $newLeave->department_id)->first();
+                    if ($department && isset($department->DepartmentHead->email)) {
                         Notification::route('mail', $department->DepartmentHead->email)
                             ->notify(new EmployeeLeaveNotification(
-                                $leave->employee->full_name,
-                                $leave->total_days,
-                                $leave->start_date,
-                                $leave->end_date,
-                                $leave->leave_reason,
+                                $employee->full_name,
+                                $totalDays,
+                                $request->start_date,
+                                $request->end_date,
+                                $request->leave_reason,
                             ));
                     }
                 }
-            } catch (Exception $e) {
-                return response()->json(['error' => $e->getMessage()]);
-            }
 
-            return response()->json(['success' => __('Data Added successfully.')]);
+                return response()->json(['success' => __('Leave application submitted successfully.')]);
+
+            } catch (Exception $e) {
+                DB::rollBack();
+                return response()->json(['errors' => [$e->getMessage()]]);
+            }
         }
-        return response()->json(['success' => __('You are not authorized')]);
+        return response()->json(['errors' => [__('You are not authorized')]]);
     }
 
     public function show($id)

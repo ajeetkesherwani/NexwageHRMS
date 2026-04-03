@@ -16,6 +16,7 @@ use App\Models\QualificationSkill;
 use App\Models\LeaveType;
 use App\Models\status;
 use App\Models\User;
+use App\Models\EmployeeBankAccount;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Exception;
 use Illuminate\Http\Request;
@@ -41,10 +42,10 @@ class EmployeeController extends Controller
                 ->where('designation_id', '=', $request->designation_id)
                 ->where('office_shift_id', '=', $request->office_shift_id)
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         } elseif ($request->company_id && $request->department_id && $request->designation_id) {
@@ -53,10 +54,10 @@ class EmployeeController extends Controller
                 ->where('department_id', '=', $request->department_id)
                 ->where('designation_id', '=', $request->designation_id)
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         } elseif ($request->company_id && $request->department_id) {
@@ -64,10 +65,10 @@ class EmployeeController extends Controller
                 ->where('company_id', '=', $request->company_id)
                 ->where('department_id', '=', $request->department_id)
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         } elseif ($request->company_id && $request->office_shift_id) {
@@ -75,30 +76,30 @@ class EmployeeController extends Controller
                 ->where('company_id', '=', $request->company_id)
                 ->where('office_shift_id', '=', $request->office_shift_id)
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         } elseif ($request->company_id) {
             $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
                 ->where('company_id', '=', $request->company_id)
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         } else {
             $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
                 ->orderBy('company_id')
                 ->where('is_active', 1)
-                ->where(function($query) use ($currentDate) {
+                ->where(function ($query) use ($currentDate) {
                     $query->whereNull('exit_date')
-                    ->orWhere('exit_date', '>=', $currentDate)
-                    ->orWhere('exit_date', '0000-00-00');
+                        ->orWhere('exit_date', '>=', $currentDate)
+                        ->orWhere('exit_date', '0000-00-00');
                 })
                 ->get();
         }
@@ -126,7 +127,7 @@ class EmployeeController extends Controller
 
     protected function isAssignableRole($roleId, $companyId): bool
     {
-        if (! $roleId) {
+        if (!$roleId) {
             return false;
         }
 
@@ -148,7 +149,7 @@ class EmployeeController extends Controller
     {
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
-            if($logged_user->company_id){
+            if ($logged_user->company_id) {
                 $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
                 $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
@@ -168,67 +169,67 @@ class EmployeeController extends Controller
                     })
                     ->addColumn('name', function ($row) {
                         if ($row->user->profile_photo) {
-                            $url = url('uploads/profile_photos/'.$row->user->profile_photo);
-                            $profile_photo = '<img src="'.$url.'" class="profile-photo md" style="height:35px;width:35px"/>';
+                            $url = url('uploads/profile_photos/' . $row->user->profile_photo);
+                            $profile_photo = '<img src="' . $url . '" class="profile-photo md" style="height:35px;width:35px"/>';
                         } else {
                             $url = url('logo/avatar.jpg');
-                            $profile_photo = '<img src="'.$url.'" class="profile-photo md" style="height:35px;width:35px"/>';
+                            $profile_photo = '<img src="' . $url . '" class="profile-photo md" style="height:35px;width:35px"/>';
                         }
-                        $name = '<span><a href="employees/'.$row->id.'" class="d-block text-bold" style="color:#24ABF2">'.$row->full_name.'</a></span>';
-                        $username = '<span>'.__('file.Username').': '.($row->user->username ?? '').'</span>';
-                        $staff_id = '<span>'.__('file.Staff Id').': '.($row->staff_id ?? '').'</span>';
+                        $name = '<span><a href="employees/' . $row->id . '" class="d-block text-bold" style="color:#24ABF2">' . $row->full_name . '</a></span>';
+                        $username = '<span>' . __('file.Username') . ': ' . ($row->user->username ?? '') . '</span>';
+                        $staff_id = '<span>' . __('file.Staff Id') . ': ' . ($row->staff_id ?? '') . '</span>';
                         $gender = '';
                         if ($row->gender != null) {
-                            $gender = '<span>'.__('file.Gender').': '.__('file.'.$row->gender ?? '').'</span></br>';
+                            $gender = '<span>' . __('file.Gender') . ': ' . __('file.' . $row->gender ?? '') . '</span></br>';
                         }
 
-                        $shift = '<span>'.__('file.Shift').': '.($row->officeShift->shift_name ?? '').'</span>';
+                        $shift = '<span>' . __('file.Shift') . ': ' . ($row->officeShift->shift_name ?? '') . '</span>';
                         if (config('variable.currency_format') == 'suffix') {
-                            $salary = '<span>'.__('file.Salary').': '.($row->basic_salary ?? '').' '.config('variable.currency').'</span>';
+                            $salary = '<span>' . __('file.Salary') . ': ' . ($row->basic_salary ?? '') . ' ' . config('variable.currency') . '</span>';
                         } else {
-                            $salary = '<span>'.__('file.Salary').': '.config('variable.currency').' '.($row->basic_salary ?? '').'</span>';
+                            $salary = '<span>' . __('file.Salary') . ': ' . config('variable.currency') . ' ' . ($row->basic_salary ?? '') . '</span>';
                         }
 
                         if ($row->payslip_type) {
-                            $payslip_type = '<span>'.__('file.Payslip Type').': '.__('file.'.$row->payslip_type).'</span>';
+                            $payslip_type = '<span>' . __('file.Payslip Type') . ': ' . __('file.' . $row->payslip_type) . '</span>';
                         } else {
                             $payslip_type = ' ';
                         }
 
                         return "<div class='d-flex'>
-                                        <div class='mr-2'>".$profile_photo.'</div>
+                                        <div class='mr-2'>" . $profile_photo . '</div>
                                         <div>'
-                                            .$name.'</br>'.$username.'</br>'.$staff_id.'</br>'.$gender.$shift.'</br>'.$salary.'</br>'.$payslip_type;
+                            . $name . '</br>' . $username . '</br>' . $staff_id . '</br>' . $gender . $shift . '</br>' . $salary . '</br>' . $payslip_type;
 
                     })
                     ->addColumn('company', function ($row) {
-                        $company = "<span class='text-bold'>".strtoupper($row->company->company_name ?? '').'</span>';
-                        $department = '<span>'.__('file.Department').' : '.($row->department->department_name ?? '').'</span>';
-                        $designation = '<span>'.__('file.Designation').' : '.($row->designation->designation_name ?? '').'</span>';
+                        $company = "<span class='text-bold'>" . strtoupper($row->company->company_name ?? '') . '</span>';
+                        $department = '<span>' . __('file.Department') . ' : ' . ($row->department->department_name ?? '') . '</span>';
+                        $designation = '<span>' . __('file.Designation') . ' : ' . ($row->designation->designation_name ?? '') . '</span>';
 
-                        return $company.'</br>'.$department.'</br>'.$designation;
+                        return $company . '</br>' . $department . '</br>' . $designation;
                     })
                     ->addColumn('contacts', function ($row) {
-                        $email = "<i class='fa fa-envelope text-muted' title='Email'></i> ".$row->email;
-                        $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> ".$row->contact_no;
-                        $skype_id = "<i class='text-muted fa fa-skype' title='Skype'></i> ".$row->skype_id;
-                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> ".$row->whatsapp_id;
+                        $email = "<i class='fa fa-envelope text-muted' title='Email'></i> " . $row->email;
+                        $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
+                        $skype_id = "<i class='text-muted fa fa-skype' title='Skype'></i> " . $row->skype_id;
+                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->whatsapp_id;
 
-                        return $email.'</br>'.$contact_no.'</br>'.$skype_id.'</br>'.$whatsapp_id;
+                        return $email . '</br>' . $contact_no . '</br>' . $skype_id . '</br>' . $whatsapp_id;
                     })
                     ->addColumn('action', function ($data) {
                         $button = '';
                         if (auth()->user()->can('view-details-employee')) {
-                            $button .= '<a href="employees/'.$data->id.'"  class="edit btn btn-primary btn-sm" data-toggle="tooltip" data-placement="top" title="View Details"><i class="dripicons-preview"></i></button></a>';
+                            $button .= '<a href="employees/' . $data->id . '"  class="edit btn btn-primary btn-sm" data-toggle="tooltip" data-placement="top" title="View Details"><i class="dripicons-preview"></i></button></a>';
                             $button .= '&nbsp;&nbsp;&nbsp;';
                         }
                         if (auth()->user()->can('modify-details-employee')) {
                             if ($data->role_users_id != 1) {
-                                $button .= '<button type="button" name="delete" id="'.$data->id.'" class="delete btn btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Delete"><i class="dripicons-trash"></i></button>';
+                                $button .= '<button type="button" name="delete" id="' . $data->id . '" class="delete btn btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Delete"><i class="dripicons-trash"></i></button>';
                                 $button .= '&nbsp;&nbsp;&nbsp;';
                             }
 
-                            $button .= '<a class="download btn-sm" style="background:#FF7588; color:#fff" title="PDF" href="'.route('employees.pdf', $data->id).'"><i class="fa fa-file-pdf-o" aria-hidden="true"></i></a>';
+                            $button .= '<a class="download btn-sm" style="background:#FF7588; color:#fff" title="PDF" href="' . route('employees.pdf', $data->id) . '"><i class="fa fa-file-pdf-o" aria-hidden="true"></i></a>';
                         }
 
                         return $button;
@@ -248,8 +249,39 @@ class EmployeeController extends Controller
 
         if ($logged_user->can('store-details-employee')) {
             if (request()->ajax()) {
-                $validator = Validator::make($request->only('first_name', 'last_name', 'staff_id', 'email', 'contact_no', 'date_of_birth', 'gender',
-                    'username', 'role_users_id', 'password', 'password_confirmation', 'company_id', 'department_id', 'designation_id', 'office_shift_id', 'attendance_type', 'joining_date','on_site_attendance'),
+                $validator = Validator::make(
+                    $request->only(
+                        'first_name',
+                        'last_name',
+                        'staff_id',
+                        'email',
+                        'contact_no',
+                        'date_of_birth',
+                        'gender',
+                        'username',
+                        'role_users_id',
+                        'password',
+                        'password_confirmation',
+                        'company_id',
+                        'department_id',
+                        'designation_id',
+                        'office_shift_id',
+                        'attendance_type',
+                        'joining_date',
+                        'on_site_attendance',
+                        'esic_number',
+                        'pf_number',
+                        'uan_number',
+                        'pan_number',
+                        'aadhaar_number',
+                        'tax_regime',
+                        'professional_tax_state',
+                        'bank_name',
+                        'account_number',
+                        'ifsc_code',
+                        'branch_name',
+                        'account_type'
+                    ),
                     [
                         'first_name' => 'required',
                         'last_name' => 'required',
@@ -268,11 +300,19 @@ class EmployeeController extends Controller
                         'joining_date' => 'required',
                         'profile_photo' => 'nullable|image|max:10240|mimes:jpeg,png,jpg,gif',
                         'on_site_attendance' => 'required',
+                        'pan_number' => 'nullable|regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/',
+                        'aadhaar_number' => 'nullable|numeric|digits:12',
+                        'tax_regime' => 'required|in:old,new',
+                        'bank_name' => 'nullable',
+                        'account_number' => 'nullable',
+                        'ifsc_code' => 'nullable',
+                        'branch_name' => 'nullable',
+                        'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
 
                 $validator->after(function ($validator) use ($request) {
-                    if (! $this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
+                    if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
                     }
                 });
@@ -298,8 +338,23 @@ class EmployeeController extends Controller
                 $data['contact_no'] = $request->contact_no;
                 $data['attendance_type'] = $request->attendance_type; //new
                 $data['joining_date'] = $request->joining_date; //new
-                // $data['joining_date'] = Carbon::createFromFormat('d-m-Y', $request->joining_date)->format('Y-m-d');
+                $data['esic_number'] = $request->esic_number;
+                $data['pf_number'] = $request->pf_number;
+                $data['uan_number'] = $request->uan_number;
+                $data['pan_number'] = $request->pan_number;
+                $data['aadhaar_number'] = $request->aadhaar_number;
+                $data['tax_regime'] = $request->tax_regime;
+                $data['professional_tax_state'] = $request->professional_tax_state;
                 $data['is_active'] = 1;
+
+                $bank_account_data = [];
+                if ($request->bank_name || $request->account_number) {
+                    $bank_account_data['bank_name'] = $request->bank_name;
+                    $bank_account_data['account_number'] = $request->account_number;
+                    $bank_account_data['bank_code'] = $request->ifsc_code;
+                    $bank_account_data['bank_branch'] = $request->branch_name;
+                    $bank_account_data['account_title'] = $request->account_type;
+                }
 
                 $user = [];
                 $user['first_name'] = $request->first_name;
@@ -319,7 +374,7 @@ class EmployeeController extends Controller
                 if (isset($photo)) {
                     $new_user = $request->username;
                     if ($photo->isValid()) {
-                        $file_name = preg_replace('/\s+/', '', $new_user).'_'.time().'.'.$photo->getClientOriginalExtension();
+                        $file_name = preg_replace('/\s+/', '', $new_user) . '_' . time() . '.' . $photo->getClientOriginalExtension();
                         $photo->storeAs('profile_photos', $file_name);
                         $user['profile_photo'] = $file_name;
                     }
@@ -333,6 +388,12 @@ class EmployeeController extends Controller
                     $data['id'] = $created_user->id;
 
                     $employee = employee::create($data);
+
+                    if (!empty($bank_account_data)) {
+                        $bank_account_data['employee_id'] = $employee->id;
+                        EmployeeBankAccount::create($bank_account_data);
+                    }
+
                     // $this->allLeaveTypeDataNewlyStore($employee);
                     // Initialize leave balances for this employee
                     $this->initializeLeaveBalancesForEmployee($employee);
@@ -393,8 +454,20 @@ class EmployeeController extends Controller
 
             $roles = $this->getAssignableRoles($employee->company_id); //--new--
 
-            return view('employee.dashboard', compact('employee', 'countries', 'companies',
-                'departments', 'designations', 'statuses', 'office_shifts', 'document_types', 'education_levels', 'language_skills', 'general_skills', 'roles'));
+            return view('employee.dashboard', compact(
+                'employee',
+                'countries',
+                'companies',
+                'departments',
+                'designations',
+                'statuses',
+                'office_shifts',
+                'document_types',
+                'education_levels',
+                'language_skills',
+                'general_skills',
+                'roles'
+            ));
         } else {
             return response()->json(['success' => __('You are not authorized')]);
         }
@@ -438,7 +511,7 @@ class EmployeeController extends Controller
         $file_path = $user->profile_photo;
 
         if ($file_path) {
-            $file_path = public_path('uploads/profile_photos/'.$file_path);
+            $file_path = public_path('uploads/profile_photos/' . $file_path);
             if (file_exists($file_path)) {
                 unlink($file_path);
             }
@@ -471,17 +544,53 @@ class EmployeeController extends Controller
 
         if ($logged_user->can('modify-details-employee')) {
             if (request()->ajax()) {
-                $validator = Validator::make($request->only('first_name', 'last_name', 'staff_id', 'email', 'contact_no', 'date_of_birth', 'gender',
-                    'username', 'role_users_id', 'company_id', 'department_id', 'designation_id', 'office_shift_id', 'location_id', 'status_id',
-                    'marital_status', 'joining_date', 'permission_role_id', 'address', 'city', 'state', 'country', 'zip_code', 'attendance_type', 'total_leave'
-                ),
+                $validator = Validator::make(
+                    $request->only(
+                        'first_name',
+                        'last_name',
+                        'staff_id',
+                        'email',
+                        'contact_no',
+                        'date_of_birth',
+                        'gender',
+                        'username',
+                        'role_users_id',
+                        'company_id',
+                        'department_id',
+                        'designation_id',
+                        'office_shift_id',
+                        'location_id',
+                        'status_id',
+                        'marital_status',
+                        'joining_date',
+                        'permission_role_id',
+                        'address',
+                        'city',
+                        'state',
+                        'country',
+                        'zip_code',
+                        'attendance_type',
+                        'total_leave',
+                        'esic_number',
+                        'pf_number',
+                        'uan_number',
+                        'pan_number',
+                        'aadhaar_number',
+                        'tax_regime',
+                        'professional_tax_state',
+                        'bank_name',
+                        'account_number',
+                        'ifsc_code',
+                        'branch_name',
+                        'account_type'
+                    ),
                     [
                         'first_name' => 'required',
                         'last_name' => 'required',
-                        'username' => 'required|unique:users,username,'.$employee,
-                        'staff_id' => 'required|numeric|unique:employees,staff_id,'.$employee,
-                        'email' => 'nullable|email|unique:users,email,'.$employee,
-                        'contact_no' => 'required|numeric|unique:users,contact_no,'.$employee,
+                        'username' => 'required|unique:users,username,' . $employee,
+                        'staff_id' => 'required|numeric|unique:employees,staff_id,' . $employee,
+                        'email' => 'nullable|email|unique:users,email,' . $employee,
+                        'contact_no' => 'required|numeric|unique:users,contact_no,' . $employee,
                         'date_of_birth' => 'required',
                         'company_id' => 'required',
                         'department_id' => 'required',
@@ -492,11 +601,19 @@ class EmployeeController extends Controller
                         'total_leave' => 'numeric|min:0',
                         'joining_date' => 'required',
                         'exit_date' => 'nullable',
+                        'pan_number' => 'nullable|regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/',
+                        'aadhaar_number' => 'nullable|numeric|digits:12',
+                        'tax_regime' => 'required|in:old,new',
+                        'bank_name' => 'nullable',
+                        'account_number' => 'nullable',
+                        'ifsc_code' => 'nullable',
+                        'branch_name' => 'nullable',
+                        'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
 
                 $validator->after(function ($validator) use ($request) {
-                    if (! $this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
+                    if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
                     }
                 });
@@ -533,6 +650,22 @@ class EmployeeController extends Controller
                 $data['state'] = $request->state;
                 $data['country'] = $request->country;
                 $data['zip_code'] = $request->zip_code;
+                $data['esic_number'] = $request->esic_number;
+                $data['pf_number'] = $request->pf_number;
+                $data['uan_number'] = $request->uan_number;
+                $data['pan_number'] = $request->pan_number;
+                $data['aadhaar_number'] = $request->aadhaar_number;
+                $data['tax_regime'] = $request->tax_regime;
+                $data['professional_tax_state'] = $request->professional_tax_state;
+
+                $bank_account_data = [];
+                if ($request->bank_name || $request->account_number) {
+                    $bank_account_data['bank_name'] = $request->bank_name;
+                    $bank_account_data['account_number'] = $request->account_number;
+                    $bank_account_data['bank_code'] = $request->ifsc_code;
+                    $bank_account_data['bank_branch'] = $request->branch_name;
+                    $bank_account_data['account_title'] = $request->account_type;
+                }
 
                 $data['email'] = strtolower(trim($request->email));
                 $data['role_users_id'] = $request->role_users_id;
@@ -572,6 +705,13 @@ class EmployeeController extends Controller
                 try {
                     User::whereId($employee)->update($user);
                     employee::find($employee)->update($data);
+
+                    if (!empty($bank_account_data)) {
+                        EmployeeBankAccount::updateOrCreate(
+                            ['employee_id' => $employee],
+                            $bank_account_data
+                        );
+                    }
 
                     $usertest = User::find($employee); //--new--
                     $usertest->syncRoles($data['role_users_id']); //--new--
@@ -645,7 +785,7 @@ class EmployeeController extends Controller
             if (isset($photo)) {
                 $new_user = $request->employee_username;
                 if ($photo->isValid()) {
-                    $file_name = preg_replace('/\s+/', '', $new_user).'_'.time().'.'.$photo->getClientOriginalExtension();
+                    $file_name = preg_replace('/\s+/', '', $new_user) . '_' . time() . '.' . $photo->getClientOriginalExtension();
                     $photo->storeAs('profile_photos', $file_name);
                     $data['profile_photo'] = $file_name;
                 }
@@ -678,8 +818,11 @@ class EmployeeController extends Controller
 
         if ($logged_user->can('modify-details-employee')) {
 
-            $validator = Validator::make($request->only('payslip_type', 'basic_salary'
-            ),
+            $validator = Validator::make(
+                $request->only(
+                    'payslip_type',
+                    'basic_salary'
+                ),
                 [
                     'basic_salary' => 'required|numeric',
                     'payslip_type' => 'required',
@@ -694,7 +837,8 @@ class EmployeeController extends Controller
             try {
                 Employee::updateOrCreate(['id' => $employee], [
                     'payslip_type' => $request->payslip_type,
-                    'basic_salary' => $request->basic_salary]);
+                    'basic_salary' => $request->basic_salary
+                ]);
                 DB::commit();
             } catch (Exception $e) {
                 DB::rollback();
@@ -719,10 +863,12 @@ class EmployeeController extends Controller
 
         if ($logged_user->can('modify-details-employee')) {
 
-            $validator = Validator::make($request->only('pension_type', 'pension_amount'), [
-                'pension_type' => 'required',
-                'pension_amount' => 'required|numeric',
-            ]
+            $validator = Validator::make(
+                $request->only('pension_type', 'pension_amount'),
+                [
+                    'pension_type' => 'required',
+                    'pension_amount' => 'required|numeric',
+                ]
             );
 
             if ($validator->fails()) {
@@ -733,7 +879,8 @@ class EmployeeController extends Controller
             try {
                 Employee::updateOrCreate(['id' => $employee], [
                     'pension_type' => $request->pension_type,
-                    'pension_amount' => $request->pension_amount]);
+                    'pension_amount' => $request->pension_amount
+                ]);
                 DB::commit();
             } catch (Exception $e) {
                 DB::rollback();
@@ -765,7 +912,7 @@ class EmployeeController extends Controller
     public function importPost()
     {
 
-        if (! env('USER_VERIFIED')) {
+        if (!env('USER_VERIFIED')) {
             $this->setErrorMessage('This feature is disabled for demo!');
 
             return redirect()->back();
@@ -801,28 +948,28 @@ class EmployeeController extends Controller
     public function fetchEmployees(Request $request)
     {
         $company_id = $request->company_id;
-        $employees = Employee::where('company_id', $company_id)->where('is_active', 1)->get();  
+        $employees = Employee::where('company_id', $company_id)->where('is_active', 1)->get();
         $options = '<option value="">Select Reporting Head</option>';
         foreach ($employees as $employee) {
-            $options .= '<option value="'.$employee->id.'">'.$employee->full_name.'</option
+            $options .= '<option value="' . $employee->id . '">' . $employee->full_name . '</option
             >';
-        }        
-        
+        }
+
         return response()->json($options);
     }
 
     // protected function initializeLeaveBalancesForEmployee($employee)
     // {
     //     $currentYear = Carbon::now()->year;
-        
+
     //     // Parse joining date to calculate pro-rata accurately
     //     $joiningDate = $employee->joining_date ? Carbon::parse($employee->joining_date) : Carbon::now();
-        
+
     //     // Check if the employee joined in the current year
     //     $isNewJoinerThisYear = ($joiningDate->year === $currentYear);
-        
+
     //     $joiningMonth = $joiningDate->month;
-        
+
     //     // Calculate remaining units of the year (inclusive of joining month)
     //     $remainingMonths = $isNewJoinerThisYear ? (12 - $joiningMonth + 1) : 12;
     //     $remainingQuarters = $isNewJoinerThisYear ? ceil($remainingMonths / 3) : 4;
@@ -842,10 +989,10 @@ class EmployeeController extends Controller
     //             // 1. Accrual-based leaves do not receive an upfront opening balance 
     //             // They accumulate periodically based on a separate cron/job
     //             if (!$leaveType->is_accrual_based) {
-                    
+
     //                 // 2. Determine base balance according to allocation_frequency
     //                 switch ($leaveType->allocation_frequency) {
-                        
+
     //                     case 'onboarding':
     //                         // Onboarding leaves are provided only during the joining year
     //                         if ($isNewJoinerThisYear) {

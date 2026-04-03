@@ -102,6 +102,8 @@ class LeaveTypeController extends Controller
             'allocation_day' => 'nullable|integer|min:1|max:31',
             'allocation_month' => 'nullable|integer|min:1|max:12',
             'allocation_offset_days' => 'nullable|integer|min:0|max:30',
+            'year_type' => 'required|in:financial,calendar',
+            'financial_year_start_month' => 'required_if:year_type,financial|nullable|integer|min:1|max:12',
         ]);
 
         // Specific validation logic depending on frequency
@@ -125,6 +127,8 @@ class LeaveTypeController extends Controller
         $validated['allocation_day'] = $request->allocation_day;
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
+        $validated['year_type'] = $request->year_type;
+        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
 
         DB::beginTransaction();
         try {
@@ -215,6 +219,8 @@ class LeaveTypeController extends Controller
             'allocation_day' => 'nullable|integer|min:1|max:31',
             'allocation_month' => 'nullable|integer|min:1|max:12',
             'allocation_offset_days' => 'nullable|integer|min:0|max:30',
+            'year_type' => 'required|in:financial,calendar',
+            'financial_year_start_month' => 'required_if:year_type,financial|nullable|integer|min:1|max:12',
         ]);
 
         // Specific validation logic depending on frequency
@@ -238,6 +244,8 @@ class LeaveTypeController extends Controller
         $validated['allocation_day'] = $request->allocation_day;
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
+        $validated['year_type'] = $request->year_type;
+        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
 
         $leaveType->update($validated);
         

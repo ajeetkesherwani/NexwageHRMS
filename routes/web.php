@@ -643,6 +643,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('leaves/update', [LeaveController::class, 'update'])->name('leaves.update');
         Route::post('leaves/company-dependent-data', [LeaveController::class, 'companyDependentData'])->name('leaves.company-dependent-data');
+        Route::get('leaves/get-balance', [LeaveController::class, 'getBalance'])->name('leaves.get-balance');
         Route::resource('leaves', LeaveController::class)->except(['destroy', 'create', 'update']);
         Route::get('leaves/{id}/delete', [LeaveController::class, 'destroy'])->name('leaves.destroy');
         Route::post('leaves/delete/selected', [LeaveController::class, 'delete_by_selection'])->name('mass_delete_leaves');
@@ -1049,8 +1050,19 @@ Route::group(['middleware' => ['XSS']], function () {
 });
 
 
-Route::group(['prefix' => 'auth'], function () {
+Route::group(['middleware' => ['auth']], function () {
+    Route::resource('reimbursement_categories', \App\Http\Controllers\ReimbursementCategoryController::class)->except(['create', 'show', 'edit']);
+    Route::get('reimbursement_categories/{id}/delete', [\App\Http\Controllers\ReimbursementCategoryController::class, 'destroy'])->name('reimbursement_categories.destroy');
 
+    Route::resource('reimbursements', \App\Http\Controllers\ReimbursementAdminController::class)->except(['create', 'edit']);
+    Route::post('reimbursements/{id}/status', [\App\Http\Controllers\ReimbursementAdminController::class, 'updateStatus'])->name('reimbursements.status');
+    Route::get('reimbursements/company-data/{id}', [\App\Http\Controllers\ReimbursementAdminController::class, 'getCompanyData'])->name('reimbursements.company_data');
+    
+    // Employee Web Route
+    Route::get('employee-reimbursements', [\App\Http\Controllers\EmployeeReimbursementController::class, 'index'])->name('employee-reimbursements.index');
+});
+
+Route::group(['prefix' => 'auth'], function () {
     Route::group(['prefix' => 'google'], function () {
         Route::controller(GoogleAuthController::class)->group(function () {
             Route::get('/redirect', 'redirect')->name('auth.redirect.google');

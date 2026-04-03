@@ -81,8 +81,7 @@
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label>{{__('Branch')}} *</label>
-                                <select name="company_id" class="form-control" required>
-                                    <option value="" selected disabled>{{__('Select Branch')}}</option>
+                                <select name="company_id" class="form-control selectpicker" required data-live-search="true" title="{{__('Select Branch')}}">
                                     @foreach($companies as $company)
                                         <option value="{{ $company->id }}">{{ $company->company_name }}</option>
                                     @endforeach
@@ -142,6 +141,14 @@
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Name')}} *</label>
                                 <input type="text" name="name" id="name" required class="form-control">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Branch')}} *</label>
+                                <select name="company_id" id="company_id_edit" class="form-control selectpicker" required data-live-search="true" title="{{__('Select Branch')}}">
+                                    @foreach($companies as $company)
+                                        <option value="{{ $company->id }}">{{ $company->company_name }}</option>
+                                    @endforeach
+                                </select>
                             </div>
                         </div>
                         <div class="row">
@@ -471,6 +478,7 @@
                     success: function (html) {
                         $('#name').val(html.data.name);
                         $('#description').val(html.data.description);
+                        $('#company_id_edit').selectpicker('val', html.data.company_id);
                         $('.selectpicker').selectpicker('refresh');
 
                         if (html.data.is_active == 1) {

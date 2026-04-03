@@ -20,6 +20,23 @@
                             placeholder="{{ __('Leave Code') }}" value="{{ old('leave_code') }}">
                     </div>
                     <div class="col-md-3 form-group">
+                        <label for="year_type">{{ __('Year Type') }} *</label>
+                        <select name="year_type" id="year_type" class="form-control selectpicker" required onchange="leaveTypeToggleYearTypeFields('create')">
+                            <option value="financial" selected>{{ __('Financial Year') }}</option>
+                            <option value="calendar">{{ __('Calendar Year') }}</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group" id="financial_year_start_month_wrapper">
+                        <label for="financial_year_start_month">{{ __('Financial Year Start Month') }} *</label>
+                        <select name="financial_year_start_month" id="financial_year_start_month" class="form-control selectpicker" data-live-search="true">
+                            @foreach(range(1, 12) as $month)
+                                <option value="{{ $month }}" {{ $month == 4 ? 'selected' : '' }}>
+                                    {{ \Carbon\Carbon::create(null, $month, 1)->format('F') }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-3 form-group">
                         <label for="allocation_frequency">{{ __('Allocation Frequency') }} *</label>
                         <select name="allocation_frequency" id="allocation_frequency" class="form-control selectpicker" data-live-search="false">
                             <option value="yearly" {{ old('allocation_frequency') == 'yearly' ? 'selected' : '' }}>{{ __('Yearly') }}</option>
@@ -237,6 +254,23 @@
                             <label for="leave_code_edit">{{ __('Leave Code') }}</label>
                             <input type="text" name="leave_code_edit" id="leave_code_edit" class="form-control"
                                 placeholder="{{ __('Leave Code') }}" value="{{ old('leave_code_edit') }}">
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label for="year_type_edit">{{ __('Year Type') }} *</label>
+                            <select name="year_type_edit" id="year_type_edit" class="form-control selectpicker" required onchange="leaveTypeToggleYearTypeFields('edit')">
+                                <option value="financial">{{ __('Financial Year') }}</option>
+                                <option value="calendar">{{ __('Calendar Year') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 form-group" id="financial_year_start_month_wrapper_edit">
+                            <label for="financial_year_start_month_edit">{{ __('Financial Year Start Month') }} *</label>
+                            <select name="financial_year_start_month_edit" id="financial_year_start_month_edit" class="form-control selectpicker" data-live-search="true">
+                                @foreach(range(1, 12) as $month)
+                                    <option value="{{ $month }}">
+                                        {{ \Carbon\Carbon::create(null, $month, 1)->format('F') }}
+                                    </option>
+                                @endforeach
+                            </select>
                         </div>
                         <div class="col-md-3 form-group">
                             <label for="allocation_frequency_edit">{{ __('Allocation Frequency') }} *</label>

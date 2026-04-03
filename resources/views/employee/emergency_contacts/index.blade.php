@@ -67,24 +67,6 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" name="is_primary"
-                                           id="contact_is_primary" value="1">
-                                    <label class="custom-control-label"
-                                           for="contact_is_primary">{{trans('file.Primary')}}</label>
-                                </div>
-
-                                <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" name="is_dependent"
-                                           id="contact_is_dependent" value="1">
-                                    <label class="custom-control-label"
-                                           for="contact_is_dependent">{{trans('file.Dependent')}}</label>
-                                </div>
-
-                            </div>
-
-
-                            <div class="col-md-6 form-group">
                                 <label>{{trans('file.Name')}} *</label>
                                 <input type="text" name="contact_name" id="contact_name"
                                        placeholder="{{trans('file.Name')}}"
@@ -92,64 +74,16 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label>{{trans('file.Address')}} *</label>
-                                <input type="text" name="address_1" id="contact_address_1"
-                                       placeholder="{{__('Address Line 1')}}"
-                                       required class="form-control mb-2">
-                                <input type="text" name="address_2" id="contact_address_2"
-                                       placeholder="{{__('Address Line 2')}}"
-                                       class="form-control">
-                            </div>
-
-                            <div class="col-md-6 form-group">
-                                <label>{{trans('file.Mobile')}} *</label>
+                                <label>{{trans('file.Phone')}} *</label>
                                 <input type="text" name="work_phone" id="contact_work_phone"
                                        placeholder="{{trans('file.Work')}}"
                                        class="form-control mb-2">
-                                <input type="text" name="work_phone_ext" id="contact_work_phone_ext"
-                                       placeholder="{{trans('file.Ext')}}"
-                                       class="form-control mb-2">
                                 <input type="text" name="personal_phone" id="contact_personal_phone"
-                                       placeholder="{{trans('file.Mobile')}}"
+                                       placeholder="{{trans('file.Personal')}}"
                                        required class="form-control mb-2">
                                 <input type="text" name="home_phone" id="contact_home_phone"
                                        placeholder="{{trans('file.Home')}}"
                                        class="form-control ">
-                            </div>
-
-
-                            <div class="col-md-4 form-group">
-                                <label>{{trans('file.City')}} </label>
-                                <input type="text" name="city" id="contact_city" placeholder="{{trans('file.City')}}"
-                                       required class="form-control">
-                            </div>
-
-                            <div class="col-md-4 form-group">
-                                <label>{{trans('file.State/Province')}} </label>
-                                <input type="text" name="state" id="contact_state"
-                                       placeholder="{{trans('file.State/Province')}}"
-                                       required class="form-control">
-                            </div>
-
-                            <div class="col-md-4 form-group">
-                                <label>{{trans('file.ZIP')}} </label>
-                                <input type="text" name="zip" id="contact_zip" placeholder="{{trans('file.ZIP')}}"
-                                       required class="form-control">
-                            </div>
-
-
-                            <div class="col-md-4">
-                                <div class="form-group">
-                                    <label>{{trans('file.Country')}}</label>
-                                    <select name="country_id" id="contact_country" required
-                                            class="form-control selectpicker"
-                                            data-live-search="true" data-live-search-style="contains"
-                                            title='{{__('Selecting',['key'=>trans('file.Country')])}}...'>
-                                        @foreach($countries as $country)
-                                            <option value="{{$country->id}}" {{ ($employee->country == $country->id) ? "selected" : '' }}>{{$country->name}}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
                             </div>
 
 

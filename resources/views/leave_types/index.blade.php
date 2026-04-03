@@ -33,7 +33,7 @@
                                     <th>{{ __('Name') }}</th>
                                     <th>{{ __('Frequency') }}</th>
                                     <th>{{ __('Allocation') }}</th>
-                                    <th>{{ __('Accrual') }}</th>
+                                    <th>{{ __('Accrual') }}</th> 
                                     <th>{{ __('Carry Forward') }}</th>
                                     <th>{{ __('Pro Rata') }}</th>
                                     <th>{{ __('Action') }}</th>

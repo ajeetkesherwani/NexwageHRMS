@@ -64,31 +64,16 @@ class EmployeeContactController extends Controller
 		$logged_user = auth()->user();
 		if ($logged_user->can('store-details-employee')||$logged_user->id==$employee)
 		{
-			$validator = Validator::make($request->only( 'work_email','relation','personal_email','contact_name',
-				'work_phone','home_phone','personal_phone','document_file','country'),
+			$validator = Validator::make($request->all(),
 				[
-					'personal_email' => 'required|email',
-					'relation' => 'required',
-					'work_email' => 'email|nullable',
-					'contact_name' => 'required',
-					'personal_phone' => 'required|numeric',
-					'home_phone' => 'nullable|numeric',
-					'work_phone' => 'nullable|numeric',
+					'relation' => 'required|string|max:255',
+					'contact_name' => 'required|string|max:255',
+					'personal_phone' => 'required|string|max:255',
+					'personal_email' => 'required|email|max:255',
+					// 'work_email' => 'nullable|email|max:255',
+					// 'home_phone' => 'nullable|string|max:255',
+					// 'work_phone' => 'nullable|string|max:255',
 				]
-//				,
-//				[
-//					'personal_email.required' => 'Personal Email is required',
-//					'personal_email.email' => 'Incorrect Email format',
-//					'relation.required' => 'Please select document Type',
-//					'work_email.email' => 'Incorrect Email format',
-//					'name.required' => 'Name is required',
-//					'personal_phone.required' => 'Personal Phone is required',
-//					'personal_phone.numeric' => 'Personal Phone is required',
-//					'home_phone.required' => 'Home Phone is required',
-//					'home_phone.numeric' => 'Home Phone is required',
-//					'work_phone.required' => 'Work Phone is required',
-//					'work_phone.numeric' => 'Work Phone is required',
-//				]
 			);
 
 
@@ -98,25 +83,16 @@ class EmployeeContactController extends Controller
 			}
 
 
-			$data = [];
-
-			$data['relation'] =  $request->relation;
+			$data = $request->only([
+				'relation',
+				'contact_name',
+				'personal_phone',
+				'personal_email',
+				'work_email',
+				'home_phone',
+				'work_phone'
+			]);
 			$data['employee_id'] =  $employee;
-			$data['is_primary'] = $request->is_primary;
-			$data['is_dependent'] = $request->is_dependent;
-			$data['contact_name'] = $request->contact_name;
-			$data['work_email'] = $request->work_email;
-			$data['personal_email'] = $request->personal_email;
-			$data['address1'] = $request->address_1;
-			$data['address2'] = $request->address_2;
-			$data['work_phone'] = $request->work_phone;
-			$data['work_phone_ext'] = $request->work_phone_ext;
-			$data['personal_phone'] = $request->personal_phone;
-			$data['home_phone'] = $request->home_phone;
-			$data['city'] = $request->city;
-			$data['state'] = $request->state;
-			$data['zip'] = $request->zip;
-			$data['country_id'] =  $request->country_id;
 
 
 			EmployeeContact::create($data);
@@ -143,31 +119,16 @@ class EmployeeContactController extends Controller
 		$logged_user = auth()->user();
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
-			$validator = Validator::make($request->only( 'work_email','relation','personal_email','contact_name',
-				'work_phone','home_phone','personal_phone','document_file','country'),
+			$validator = Validator::make($request->all(),
 				[
-					'personal_email' => 'required|email',
-					'relation' => 'required',
-					'work_email' => 'email',
-					'contact_name' => 'required',
-					'personal_phone' => 'required|numeric',
-					'home_phone' => 'nullable|numeric',
-					'work_phone' => 'nullable|numeric',
+					'relation' => 'required|string|max:255',
+					'contact_name' => 'required|string|max:255',
+					'personal_phone' => 'required|string|max:255',
+					'personal_email' => 'required|email|max:255',
+					// 'work_email' => 'nullable|email|max:255',
+					// 'home_phone' => 'nullable|string|max:255',
+					// 'work_phone' => 'nullable|string|max:255',
 				]
-//				,
-//				[
-//					'personal_email.required' => 'Personal Email is required',
-//					'personal_email.email' => 'Incorrect Email format',
-//					'relation.required' => 'Please select document Type',
-//					'work_email.email' => 'Incorrect Email format',
-//					'name.required' => 'Name is required',
-//					'personal_phone.required' => 'Personal Phone is required',
-//					'personal_phone.numeric' => 'Personal Phone is required',
-//					'home_phone.required' => 'Home Phone is required',
-//					'home_phone.numeric' => 'Home Phone is required',
-//					'work_phone.required' => 'Work Phone is required',
-//					'work_phone.numeric' => 'Work Phone is required',
-//				]
 			);
 
 			if ($validator->fails())
@@ -176,24 +137,15 @@ class EmployeeContactController extends Controller
 			}
 
 
-			$data = [];
-
-			$data['relation'] =  $request->relation;
-			$data['is_primary'] = $request->is_primary;
-			$data['is_dependent'] = $request->is_dependent;
-			$data['contact_name'] = $request->contact_name;
-			$data['work_email'] = $request->work_email;
-			$data['personal_email'] = $request->personal_email;
-			$data['address1'] = $request->address_1;
-			$data['address2'] = $request->address_2;
-			$data['work_phone'] = $request->work_phone;
-			$data['work_phone_ext'] = $request->work_phone_ext;
-			$data['personal_phone'] = $request->personal_phone;
-			$data['home_phone'] = $request->home_phone;
-			$data['city'] = $request->city;
-			$data['state'] = $request->state;
-			$data['zip'] = $request->zip;
-			$data['country_id'] =  $request->country_id;
+			$data = $request->only([
+				'relation',
+				'contact_name',
+				'personal_phone',
+				'personal_email',
+				'work_email',
+				'home_phone',
+				'work_phone'
+			]);
 
 			EmployeeContact::whereId($id)->update($data);
 

@@ -73,6 +73,7 @@
                                         </option>
                                     @endforeach
                                 </select>
+                                <small id="available_balance_text" class="text-info"></small>
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -132,13 +133,13 @@
                                 </select>
                             </div>
 
-                            {{-- <div class="col-md-6 form-group">
+                            <div class="col-md-6 form-group">
                                 <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" name="is_half" id="is_half"
+                                    <input type="checkbox" class="custom-control-input" name="is_half_day" id="is_half_day"
                                            value="1">
-                                    <label class="custom-control-label" for="is_half">{{__('Half Day')}}</label>
+                                    <label class="custom-control-label" for="is_half_day">{{__('Half Day')}}</label>
                                 </div>
-                            </div> --}}
+                            </div>
 
                             <div class="col-md-6 form-group">
                                 <div class="custom-control custom-checkbox">
@@ -246,7 +247,7 @@
 
                                     <tr>
                                         <th>{{__('Half Day')}}</th>
-                                        <td id="is_half_id"></td>
+                                        <td id="is_half_day_id"></td>
                                     </tr>
 
                                     <tr>
@@ -407,6 +408,13 @@
             });
 
             const getDateResult = ()  => {
+                if ($('#is_half_day').is(':checked')) {
+                    totalDaysInput.val(0.5);
+                    if (startDateInput.val()) {
+                        endDateInput.val(startDateInput.val());
+                    }
+                    return;
+                }
 
                 // Convert Date formate to YYYY-MM-DD
                 if (!startDateInput.val() || !endDateInput.val()) {
@@ -428,6 +436,10 @@
                 }
             }
 
+            $('#is_half_day').on('change', function() {
+                getDateResult();
+            });
+
             const convertDataFormat = getDateValue => {
                 const inputDate = getDateValue;
                 const parts = inputDate.split("-");
@@ -435,6 +447,30 @@
                 const outputDate = date.toISOString().substring(0, 10);
                 return outputDate;
             }
+
+            const fetchBalance = () => {
+                let employeeId = $('#employee_id').val();
+                let leaveTypeId = $('#leave_type').val();
+                if (employeeId && leaveTypeId) {
+                    $.ajax({
+                        url: "{{ url('leaves/get-balance') }}",
+                        method: "GET",
+                        data: {
+                            employee_id: employeeId,
+                            leave_type_id: leaveTypeId
+                        },
+                        success: function (data) {
+                            $('#available_balance_text').text("{{__('Available Balance')}}: " + data.balance + " Days");
+                        }
+                    });
+                } else {
+                    $('#available_balance_text').text("");
+                }
+            };
+
+            $('#employee_id, #leave_type').on('change', function() {
+                fetchBalance();
+            });
 
 
             let table_table = $('#leave-table').DataTable({
@@ -738,10 +774,10 @@
                     $('#leave_reason_id').html(result.data.leave_reason);
                     $('#remarks_id').html(result.data.remarks);
 
-                    if (result.data.is_half == 1)
-                        $('#is_half_id').html('Yes');
+                    if (result.data.is_half_day == 1)
+                        $('#is_half_day_id').html('Yes');
                     else {
-                        $('#is_half_id').html('No');
+                        $('#is_half_day_id').html('No');
                     }
                     if (result.data.is_notify == 1)
                         $('#is_notify_id').html('On');
@@ -788,10 +824,10 @@
                     $('#end_date').val(html.data.end_date);
                     $('#total_days').val(html.data.total_days);
 
-                    if (html.data.is_half == 1) {
-                        $('#is_half').prop('checked', true);
+                    if (html.data.is_half_day == 1) {
+                        $('#is_half_day').prop('checked', true);
                     } else {
-                        $('#is_half').prop('checked', false);
+                        $('#is_half_day').prop('checked', false);
                     }
 
                     if (html.data.is_notify == 1) {

@@ -183,28 +183,11 @@
                 $('#contact_name').val(html.data.contact_name);
                 $('#contact_work_email').val(html.data.work_email);
                 $('#contact_personal_email').val(html.data.personal_email);
-                $('#contact_address_1').val(html.data.address1);
-                $('#contact_address_2').val(html.data.address2);
                 $('#contact_work_phone').val(html.data.work_phone);
-                $('#contact_work_phone_ext').val(html.data.work_phone_ext);
                 $('#contact_personal_phone').val(html.data.personal_phone);
                 $('#contact_home_phone').val(html.data.home_phone);
-                $('#contact_city').val(html.data.city);
-                $('#contact_state').val(html.data.state);
-                $('#contact_zip').val(html.data.zip);
-                if (html.data.is_primary == 1) {
-                    $('#contact_is_primary').prop('checked', true);
-                } else {
-                    $('#contact_is_primary').prop('checked', false);
-                }
-                if (html.data.is_dependent == 1) {
-                    $('#contact_is_dependent').prop('checked', true);
-                } else {
-                    $('#contact_is_dependent').prop('checked', false);
-                }
 
                 $('#contact_relation').selectpicker('val', html.data.relation);
-                $('#contact_country').selectpicker('val', html.data.country_id);
 
 
                 $('#contact_hidden_id').val(html.data.id);

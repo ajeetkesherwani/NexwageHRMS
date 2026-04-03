@@ -80,12 +80,74 @@ Route::prefix('employee')->group(function () {
             Route::get('daily-report', [\App\Http\Controllers\API\Employee\ReportController::class, 'dailyReport'])
                 ->name('api.employee.reports.daily_report');
         });
+
+        // Leave APIs
+        Route::get('leave-summary', [\App\Http\Controllers\API\Employee\LeaveController::class, 'leaveSummary'])
+            ->name('api.employee.leave_summary');
+        Route::post('leaves/apply', [\App\Http\Controllers\API\Employee\LeaveController::class, 'apply'])
+            ->name('api.employee.leaves.apply');
+        Route::get('leaves/types', [\App\Http\Controllers\API\Employee\LeaveController::class, 'leaveTypes'])
+            ->name('api.employee.leaves.leave_types');
+        Route::get('leaves/withdraw/{id}', [\App\Http\Controllers\API\Employee\LeaveController::class, 'withdraw'])
+            ->name('api.employee.leaves.withdraw');
+
+        // Employee Detail Profile CRUDs
+        Route::prefix('profile')->group(function () {
+            Route::get('all-details', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getAllDetails']);
+
+            // Contacts
+            Route::get('contacts', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getContacts']);
+            Route::post('contacts', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'storeContact']);
+            Route::get('contacts/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getContact']);
+            Route::put('contacts/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateContact']);
+            Route::post('contacts/{id}/update', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateContact']);
+            Route::delete('contacts/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'deleteContact']);
+
+            // Documents
+            Route::get('documents', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getDocuments']);
+            Route::post('documents', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'storeDocument']);
+            Route::get('documents/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getDocument']);
+            Route::put('documents/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateDocument']);
+            Route::post('documents/{id}/update', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateDocument']);
+            Route::delete('documents/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'deleteDocument']);
+
+            // Qualifications
+            Route::get('qualifications', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getQualifications']);
+            Route::post('qualifications', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'storeQualification']);
+            Route::get('qualifications/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getQualification']);
+            Route::put('qualifications/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateQualification']);
+            Route::post('qualifications/{id}/update', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateQualification']);
+            Route::delete('qualifications/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'deleteQualification']);
+
+            // Work Experience
+            Route::get('work-experiences', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getWorkExperiences']);
+            Route::post('work-experiences', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'storeWorkExperience']);
+            Route::get('work-experiences/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getWorkExperience']);
+            Route::put('work-experiences/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateWorkExperience']);
+            Route::delete('work-experiences/{id}', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'deleteWorkExperience']);
+
+            // Bank Account
+            Route::get('bank-details', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'getBankDetails']);
+            Route::put('bank-details', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateBankDetails']);
+            Route::post('bank-details', [\App\Http\Controllers\API\Employee\EmployeeDetailController::class, 'updateBankDetails']);
+        });
+
+        // Reimbursements
+        Route::prefix('reimbursements')->group(function () {
+            Route::get('categories', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'categories']);
+            Route::get('/', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'index']);
+            Route::post('/', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'store']);
+            Route::get('{id}', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'show']);
+            Route::post('{id}', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'update']);
+            Route::delete('{id}', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'destroy']);
+        });
     });
 
-    // Leave Summary route
-    Route::get('{employee_id}/leave-summary', [\App\Http\Controllers\API\Employee\LeaveController::class, 'leaveSummary'])
-        ->name('api.employee.leave_summary');
+
 });
+
+// Master Data (Document Types, Skills, Languages) filtered by company_id
+Route::middleware('auth:sanctum')->get('/master-data', [\App\Http\Controllers\API\MasterDataController::class, 'index']);
 
 // General CMS Pages
 Route::get('cms', [\App\Http\Controllers\API\CmsController::class, 'index']);

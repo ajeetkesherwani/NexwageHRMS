@@ -111,6 +111,18 @@
                                     <td>{{config('variable.currency')}} {{$basic_salary}} </td>
                                 @endif
                             </tr>
+                            <tr>
+                                <th>{{__('Statutory Info')}}</th>
+                                <td>
+                                    ESIC : {{$esic_number}} <br>
+                                    PF : {{$pf_number}} <br>
+                                    UAN : {{$uan_number}} <br>
+                                    PAN : {{$pan_number}} <br>
+                                    Aadhaar : {{$aadhaar_number}} <br>
+                                    Tax Regime : {{ucfirst($tax_regime)}} <br>
+                                    Professional Tax State : {{$professional_tax_state}}
+                                </td>
+                            </tr>
                         </table>
 
                     </div>

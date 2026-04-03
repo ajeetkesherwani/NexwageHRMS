@@ -6,7 +6,9 @@ const leaveTypeDefaults = {
     allow_exceed: false,
     requires_approval: true,
     allow_half_day: true,
-    is_system_generated: false
+    is_system_generated: false,
+    year_type: 'financial',
+    financial_year_start_month: 4
 };
 
 function leaveTypeToBoolean(value) {
@@ -24,6 +26,20 @@ function leaveTypeToggleDependentFields(mode) {
 
     $('#accrual_per_month_wrapper' + suffix).toggle(accrualVisible);
     $('#max_carry_forward_wrapper' + suffix).toggle(carryForwardVisible);
+}
+ 
+function leaveTypeToggleYearTypeFields(mode) {
+    const suffix = mode === 'edit' ? '_edit' : '';
+    const yearType = $('#year_type' + suffix).val();
+    const wrapper = $('#financial_year_start_month_wrapper' + suffix);
+    const input = $('#financial_year_start_month' + suffix);
+    if (yearType === 'financial') {
+        wrapper.show();
+        // input.attr('required', 'required'); // selectpicker handle required slightly differently sometimes but let's keep it consistent
+    } else {
+        wrapper.hide();
+        // input.removeAttr('required');
+    }
 }
 
 function leaveTypeToggleFrequencyFields(mode) {
@@ -73,6 +89,8 @@ function leaveTypeApplyDefaults(mode) {
     $('#allocation_month' + suffix).val('');
     $('#allocation_offset_days' + suffix).val(0);
     $('#pro_rata_applicable' + suffix).val(0);
+    $('#year_type' + suffix).val(leaveTypeDefaults.year_type);
+    $('#financial_year_start_month' + suffix).val(leaveTypeDefaults.financial_year_start_month);
 
     if (mode === 'edit') {
         $('#hidden_leave_id').val('');
@@ -82,6 +100,7 @@ function leaveTypeApplyDefaults(mode) {
     $('.selectpicker').selectpicker('refresh');
     leaveTypeToggleDependentFields(mode);
     leaveTypeToggleFrequencyFields(mode);
+    leaveTypeToggleYearTypeFields(mode);
 }
 
 function leaveTypePopulateEditForm(data) {
@@ -110,9 +129,13 @@ function leaveTypePopulateEditForm(data) {
     $('#is_system_generated_edit').prop('checked', leaveTypeToBoolean(data.is_system_generated));
     $('#hidden_leave_id').val(data.id);
 
+    $('#year_type_edit').val(data.year_type || leaveTypeDefaults.year_type);
+    $('#financial_year_start_month_edit').val(data.financial_year_start_month || leaveTypeDefaults.financial_year_start_month);
+
     $('.selectpicker').selectpicker('refresh');
     leaveTypeToggleDependentFields('edit');
     leaveTypeToggleFrequencyFields('edit');
+    leaveTypeToggleYearTypeFields('edit');
 }
 
 function leaveTypeRenderMessage(target, type, message) {
@@ -242,8 +265,10 @@ new $.fn.dataTable.FixedHeader(table_table);
 leaveTypeToggleDependentFields('create');
 leaveTypeToggleDependentFields('edit');
 
-leaveTypeToggleFrequencyFields('create');
 leaveTypeToggleFrequencyFields('edit');
+ 
+leaveTypeToggleYearTypeFields('create');
+leaveTypeToggleYearTypeFields('edit');
 
 $(document).on('change', '#is_accrual_based, #carry_forward_allowed', function () {
     leaveTypeToggleDependentFields('create');
@@ -259,6 +284,14 @@ $(document).on('change', '#allocation_frequency', function () {
 
 $(document).on('change', '#allocation_frequency_edit', function () {
     leaveTypeToggleFrequencyFields('edit');
+});
+ 
+$(document).on('change', '#year_type', function () {
+    leaveTypeToggleYearTypeFields('create');
+});
+ 
+$(document).on('change', '#year_type_edit', function () {
+    leaveTypeToggleYearTypeFields('edit');
 });
 
 $('#leave_type_form').on('submit', function (event) {

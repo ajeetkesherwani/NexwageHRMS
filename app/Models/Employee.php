@@ -61,7 +61,14 @@ class Employee extends Model
 		'remaining_leave',
 		'pension_type',
 		'pension_amount',
-		'on_site_attendance'
+		'on_site_attendance',
+		'esic_number',
+		'pf_number',
+		'uan_number',
+		'pan_number',
+		'aadhaar_number',
+		'tax_regime',
+		'professional_tax_state'
 	];
 
 	public function getFullNameAttribute()
@@ -76,7 +83,7 @@ class Employee extends Model
 
 	public function department()
 	{
-		return $this->hasOne('App\Models\department', 'id', 'department_id', 'department_head');
+		return $this->hasOne('App\Models\department', 'id', 'department_id');
 	}
 
 	public function officeShift()
@@ -215,6 +222,11 @@ class Employee extends Model
 	public function subordinates()
 	{
 		return $this->hasMany(Employee::class, 'reporting_to');
+	}
+
+	public function bankAccount()
+	{
+		return $this->hasOne(EmployeeBankAccount::class, 'employee_id', 'id');
 	}
 
 }
