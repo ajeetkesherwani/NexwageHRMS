@@ -35,7 +35,13 @@ class EmployeeWorkExperienceController extends Controller
 							return '';
 						}
 					})
-					->rawColumns(['action'])
+					->addColumn('attachment', function ($row) {
+						if ($row->attachment) {
+							return '<a href="' . asset('storage/work_experience/' . $row->attachment) . '" target="_blank">' . __('Download/View') . '</a>';
+						}
+						return 'N/A';
+					})
+					->rawColumns(['action', 'attachment'])
 					->make(true);
 			}
 		}
@@ -47,12 +53,13 @@ class EmployeeWorkExperienceController extends Controller
 		if ($logged_user->can('store-details-employee')||$logged_user->id==$employee)
 		{
 			$validator = Validator::make($request->only( 'company_name','from_date','to_date',
-				'description','post'),
+				'description','post', 'remark', 'attachment'),
 				[
 					'company_name' => 'required',
 					'post' => 'required',
 					'from_date' =>'required',
 					'to_date' =>'required',
+					'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:2048',
 				]
 //				,
 //				[
@@ -78,6 +85,14 @@ class EmployeeWorkExperienceController extends Controller
 			$data ['from_year'] = $request->from_date;
 			$data ['to_year'] = $request->to_date;
 			$data ['description'] = $request->description;
+			$data['remark'] = $request->remark;
+
+			if ($request->hasFile('attachment')) {
+				$file = $request->file('attachment');
+				$file_name = time() . '_' . $file->getClientOriginalName();
+				$file->storeAs('public/work_experience', $file_name);
+				$data['attachment'] = $file_name;
+			}
 
 			EmployeeWorkExperience::create($data);
 
@@ -105,12 +120,13 @@ class EmployeeWorkExperienceController extends Controller
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
 			$validator = Validator::make($request->only( 'company_name','from_date','to_date',
-				'description','post'),
+				'description','post', 'remark', 'attachment'),
 				[
 					'company_name' => 'required',
 					'post' => 'required',
 					'from_date' =>'required',
 					'to_date' =>'required',
+					'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:2048',
 				]
 //				,
 //				[
@@ -135,8 +151,21 @@ class EmployeeWorkExperienceController extends Controller
 			$data ['from_year'] = $request->from_date;
 			$data ['to_year'] = $request->to_date;
 			$data ['description'] = $request->description;
+			$data['remark'] = $request->remark;
 
-			EmployeeWorkExperience::find($id)->update($data);
+			$experience = EmployeeWorkExperience::findOrFail($id);
+
+			if ($request->hasFile('attachment')) {
+				if ($experience->attachment) {
+					\Illuminate\Support\Facades\Storage::delete('public/work_experience/' . $experience->attachment);
+				}
+				$file = $request->file('attachment');
+				$file_name = time() . '_' . $file->getClientOriginalName();
+				$file->storeAs('public/work_experience', $file_name);
+				$data['attachment'] = $file_name;
+			}
+
+			$experience->update($data);
 
 			return response()->json(['success' => __('Data is successfully updated')]);
 		} else
@@ -149,14 +178,18 @@ class EmployeeWorkExperienceController extends Controller
 	 * Remove the specified resource from storage.
 	 *
 	 * @param int $id
-	 * @return \Illuminate\Http\Response
+	 * @return \Illuminate\Http\JsonResponse
 	 */
 	public function destroy($id)
 	{
 		$logged_user = auth()->user();
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
-			EmployeeWorkExperience::whereId($id)->delete();
+			$experience = EmployeeWorkExperience::findOrFail($id);
+			if ($experience->attachment) {
+				\Illuminate\Support\Facades\Storage::delete('public/work_experience/' . $experience->attachment);
+			}
+			$experience->delete();
 			return response()->json(['success' => __('Data is successfully deleted')]);
 
 		}

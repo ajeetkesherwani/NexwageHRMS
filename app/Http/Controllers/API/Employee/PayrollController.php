@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Http\Controllers\API\Employee;
+
+use App\Http\Controllers\Controller;
+use App\Models\PayrollBatchItem;
+use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf as PDF;
+
+class PayrollController extends Controller
+{
+    /**
+     * Get list of payslips for authenticated employee
+     */
+    public function index(Request $request)
+    {
+        $employeeId = $request->user()->emp_id; // Mapping from User to Employee
+        
+        $payslips = PayrollBatchItem::with('batch')
+            ->where('employee_id', $employeeId)
+            ->whereHas('batch', function($q) {
+                $q->where('status', 'locked'); // Only show locked/confirmed payroll
+            })
+            ->latest()
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'data' => $payslips->map(function($item) {
+                return [
+                    'id' => $item->id,
+                    'month_year' => $item->batch->month_year,
+                    'net_salary' => $item->net_salary,
+                    'gross_earnings' => $item->gross_earnings,
+                    'total_deductions' => $item->total_deductions,
+                    'processing_date' => $item->batch->processing_date,
+                ];
+            })
+        ]);
+    }
+
+    /**
+     * Get details of a specific payslip
+     */
+    public function show(Request $request, $id)
+    {
+        $employeeId = $request->user()->emp_id;
+        
+        $item = PayrollBatchItem::with('batch', 'employee.designation', 'employee.company')
+            ->where('id', $id)
+            ->where('employee_id', $employeeId)
+            ->firstOrFail();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'item' => $item,
+                'earnings' => $item->earnings_breakdown,
+                'deductions' => $item->deductions_breakdown,
+                'statutory' => $item->statutory_breakdown,
+            ]
+        ]);
+    }
+
+    /**
+     * Get Secure Signed URL for Payslip Download
+     */
+    public function download(Request $request, $id)
+    {
+        $employeeId = $request->user()->emp_id;
+        $companyId = $request->user()->company_id;
+        
+        $item = PayrollBatchItem::with('batch')
+            ->where('id', $id)
+            ->where('employee_id', $employeeId)
+            ->firstOrFail();
+
+        // 1. Storage hardening (assuming files moved to private/)
+        $filePath = "private/payroll/payslips/payslip_{$id}.pdf"; 
+
+        // 2. Generate Temporary Signed URL (5 minutes)
+        $url = \URL::temporarySignedRoute(
+            'api.download.private', 
+            now()->addMinutes(5), 
+            [
+                'file' => $filePath,
+                'company_id' => $companyId,
+                'employee_id' => $employeeId
+            ]
+        );
+
+        return response()->json([
+            'success' => true,
+            'download_url' => $url
+        ]);
+    }
+}

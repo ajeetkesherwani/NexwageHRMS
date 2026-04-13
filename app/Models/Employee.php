@@ -42,7 +42,7 @@ class Employee extends Model
 		'fb_id',
 		'twitter_id',
 		'linkedIn_id',
-		'blogger_id',
+		'whatsapp_id',
 		'basic_salary',
 		'payslip_type',
 		'leave_id',
@@ -68,8 +68,18 @@ class Employee extends Model
 		'pan_number',
 		'aadhaar_number',
 		'tax_regime',
-		'professional_tax_state'
+		'professional_tax_state',
+		'blood_grp',
 	];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'pf_number' => 'encrypted',
+        'uan_number' => 'encrypted',
+        'pan_number' => 'encrypted',
+        'aadhaar_number' => 'encrypted',
+        'esic_number' => 'encrypted',
+    ];
 
 	public function getFullNameAttribute()
 	{

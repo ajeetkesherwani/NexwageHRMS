@@ -50,13 +50,14 @@ class EmployeeBankAccountController extends Controller
 		if ($logged_user->can('store-details-employee')||$logged_user->id==$employee)
 		{
 			$validator = Validator::make($request->only( 'account_title','account_number','bank_name',
-				'bank_code','bank_branch'),
+				'bank_code','bank_branch', 'account_type'),
 				[
 					'account_title' => 'required',
 					'bank_branch' => 'required',
 					'account_number' =>'required',
 					'bank_name' =>'required',
-					'bank_code' =>'required'
+					'bank_code' =>'required',
+					'account_type' => 'nullable|in:Savings,Current,Salary'
 				]
 //				,
 //				[
@@ -83,6 +84,7 @@ class EmployeeBankAccountController extends Controller
 			$data ['account_number'] = $request->account_number;
 			$data ['bank_name'] = $request->bank_name;
 			$data ['bank_code'] = $request->bank_code;
+			$data['account_type'] = $request->account_type;
 
 			EmployeeBankAccount::create($data);
 
@@ -111,13 +113,14 @@ class EmployeeBankAccountController extends Controller
 		{
 
 			$validator = Validator::make($request->only( 'account_title','account_number','bank_name',
-				'bank_code','bank_branch'),
+				'bank_code','bank_branch', 'account_type'),
 				[
 					'account_title' => 'required',
 					'bank_branch' => 'required',
 					'account_number' =>'required',
 					'bank_name' =>'required',
 					'bank_code' =>'required',
+					'account_type' => 'nullable|in:Savings,Current,Salary'
 				]
 //				,
 //				[
@@ -143,6 +146,7 @@ class EmployeeBankAccountController extends Controller
 			$data ['account_number'] = $request->account_number;
 			$data ['bank_name'] = $request->bank_name;
 			$data ['bank_code'] = $request->bank_code;
+			$data['account_type'] = $request->account_type;
 
 			EmployeeBankAccount::whereId($id)->update($data);
 
@@ -158,7 +162,7 @@ class EmployeeBankAccountController extends Controller
 	 * Remove the specified resource from storage.
 	 *
 	 * @param int $id
-	 * @return \Illuminate\Http\Response
+	 * @return \Illuminate\Http\JsonResponse
 	 */
 	public function destroy($id)
 	{

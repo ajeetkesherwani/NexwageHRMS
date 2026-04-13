@@ -62,8 +62,12 @@
 
             },
             {
-                data: 'description',
-                name: 'description',
+                data: 'attachment',
+                name: 'attachment',
+            },
+            {
+                data: 'remark',
+                name: 'remark',
             },
             {
                 data: 'action',
@@ -102,6 +106,7 @@
         $('.modal-title').text('{{__('Add Work Experience')}}');
         $('#work_experience_action_button').val('{{trans('file.Add')}}');
         $('#work_experience_action').val('{{trans('file.Add')}}');
+        $('#work_experience_attachment_download').html('');
         $('#WorkExperienceformModal').modal('show');
     });
 
@@ -197,9 +202,14 @@
                 $('#work_experience_from_date').val(html.data.from_year);
                 $('#work_experience_to_date').val(html.data.to_year);
                 $('#work_experience_description').val(html.data.description);
+                $('#work_experience_remark').val(html.data.remark);
                 $('#work_post').val(html.data.post);
 
-
+                if (html.data.attachment) {
+                    $('#work_experience_attachment_download').html('<a href="{{url("/")}}/storage/work_experience/' + html.data.attachment + '" class="btn btn-link" target="_blank">{{__("Download/View")}}</a>');
+                } else {
+                    $('#work_experience_attachment_download').html('');
+                }
 
 
     $('#work_experience_hidden_id').val(html.data.id);

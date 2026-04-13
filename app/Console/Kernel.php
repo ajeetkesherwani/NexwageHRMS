@@ -35,7 +35,15 @@ class Kernel extends ConsoleKernel
         $schedule->command('officialDocument:expiry')->everyMinute();
         $schedule->command('employeeImmigration:expiry')->everyMinute();
         $schedule->command('hrms:audit-attendance-leave --auto-close-missed')->dailyAt('00:05');
-	}
+
+        // Production Hardening: Daily Backups
+        $schedule->call(function () {
+            (new \App\Services\BackupService())->createDatabaseBackup();
+        })->dailyAt('02:00');
+
+        // Cleanup failed jobs older than 7 days
+        $schedule->command('queue:prune-failed --hours=168')->daily();
+    }
 
     /**
      * Register the commands for the application.

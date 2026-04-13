@@ -58,6 +58,10 @@
                 name: 'education_level',
             },
             {
+                data: 'attachment',
+                name: 'attachment',
+            },
+            {
                 data: 'action',
                 name: 'action',
                 orderable: false
@@ -78,7 +82,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 3],
+                'targets': [0, 4],
             },
         ],
 
@@ -94,6 +98,7 @@
         $('.modal-title').text('{{__('Add Qualification')}}');
         $('#qualification_action_button').val('{{trans('file.Add')}}');
         $('#qualification_action').val('{{trans('file.Add')}}');
+        $('#qualification_attachment_download').html('');
         $('#QualificationformModal').modal('show');
     });
 
@@ -192,6 +197,12 @@
                 $('#education_level_id').selectpicker('val', html.data.education_level_id);
                 $('#language_skill_id').selectpicker('val', html.data.language_skill_id);
                 $('#general_skill_id').selectpicker('val', html.data.general_skill_id);
+
+                if (html.data.attachment) {
+                    $('#qualification_attachment_download').html('<a href="{{url("/")}}/storage/qualifications/' + html.data.attachment + '" class="btn btn-link" target="_blank">{{__("Download/View")}}</a>');
+                } else {
+                    $('#qualification_attachment_download').html('');
+                }
 
 
 

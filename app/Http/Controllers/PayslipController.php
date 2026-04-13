@@ -270,6 +270,10 @@ class PayslipController extends Controller {
 
 	public function printPdf(Payslip $payslip)
 	{
+        $user = auth()->user();
+        if ($user->company_id !== $payslip->company_id && !$user->can('super-admin')) {
+            abort(403);
+        }
 		$month_year = $payslip->month_year;
 		$first_date = date('Y-m-d', strtotime('first day of ' . $month_year));
 		$last_date  = date('Y-m-d', strtotime('last day of ' . $month_year));

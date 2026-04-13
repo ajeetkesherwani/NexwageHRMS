@@ -603,11 +603,7 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::put('{id}', [BranchJoiningLeaveRuleController::class, 'update'])->name('update');
         });
 
-    Route::prefix('timesheet')->group(function () {
-        // Route::get('attendances', 'AttendanceController@index')->name('attendances.index');
-        // Route::get('date_wise_attendances', 'AttendanceController@dateWiseAttendance')->name('date_wise_attendances.index');
-        // Route::get('monthly_attendances', 'AttendanceController@monthlyAttendance')->name('monthly_attendances.index');
-
+    Route::prefix('timesheet')->middleware(['payroll.lock'])->group(function () {
         Route::get('update_attendances', [AttendanceController::class, 'updateAttendance'])->name('update_attendances.index');
         Route::get('update_attendances/{id}/get', [AttendanceController::class, 'updateAttendanceGet'])->name('update_attendances.get');
         Route::post('update_attendances/store', [AttendanceController::class, 'updateAttendanceStore'])->name('update_attendances.store');
@@ -617,7 +613,11 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('attendances/page/import', [AttendanceController::class, 'import'])->name('attendances.import');
         Route::post('attendances/page/import_device', [AttendanceController::class, 'importDeviceCsv'])->name('attendances.importDeviceCsv');
         Route::post('attendances/page/import', [AttendanceController::class, 'importPost'])->name('attendances.importPost');
-        Route::post('attendance/employee/{id}', [AttendanceController::class, 'employeeAttendance'])->name('employee_attendance.post');
+    });
+
+    Route::prefix('timesheet')->middleware(['payroll.lock'])->group(function () {
+        Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('attendance/employee/{id}', [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
 
         Route::get('office-shifts', [OfficeShiftController::class, 'index'])->name('office-shifts.index');
         Route::get('office-shifts/create', [OfficeShiftController::class, 'create'])->name('office-shifts.create');
@@ -672,6 +672,20 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('payslip/delete/{payslip}', [PayslipController::class, 'delete'])->name('payslip.destroy');
         Route::get('payslip/id/{payslip}', [PayslipController::class, 'show'])->name('payslip_details.show');
         Route::get('payslip/pdf/id/{payslip}', [PayslipController::class, 'printPdf'])->name('payslip.pdf');
+
+        // New Production-Ready Payroll Routes
+        Route::prefix('admin')->middleware(['payroll.subscription'])->group(function() {
+            Route::get('batches', [\App\Http\Controllers\PayrollAdminController::class, 'index'])->name('payroll.admin.batches.index');
+            Route::post('batches', [\App\Http\Controllers\PayrollAdminController::class, 'store'])->name('payroll.admin.batches.store');
+            Route::post('batches/{id}/process', [\App\Http\Controllers\PayrollAdminController::class, 'process'])->name('payroll.admin.batches.process');
+            
+            // Final Features
+            Route::get('dashboard', [\App\Http\Controllers\PayrollAdminController::class, 'dashboard'])->name('payroll.admin.dashboard');
+            Route::resource('loans', \App\Http\Controllers\LoanController::class);
+            Route::resource('variable-payments', \App\Http\Controllers\VariablePayController::class);
+            Route::resource('pt-slabs', \App\Http\Controllers\PTSlabController::class);
+            Route::post('employee/salary-structure', [\App\Http\Controllers\PayrollAdminController::class, 'updateSalaryStructure'])->name('payroll.admin.update_structure');
+        });
 
     });
 

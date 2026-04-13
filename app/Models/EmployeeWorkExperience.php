@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class EmployeeWorkExperience extends Model
 {
 	protected $guarded=[];
+	protected $appends = ['attachment_url'];
 
 	protected $table ='employee_work_experience';
 
@@ -33,5 +34,13 @@ class EmployeeWorkExperience extends Model
 	public function getToYearAttribute($value)
 	{
 		return Carbon::parse($value)->format(env('Date_Format'));
+	}
+
+	public function getAttachmentUrlAttribute()
+	{
+		if ($this->attachment) {
+			return asset('storage/work_experience/' . $this->attachment);
+		}
+		return null;
 	}
 }

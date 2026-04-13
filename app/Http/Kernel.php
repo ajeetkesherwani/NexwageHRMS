@@ -19,6 +19,7 @@ class Kernel extends HttpKernel
         \Illuminate\Foundation\Http\Middleware\ValidatePostSize::class,
         \App\Http\Middleware\TrimStrings::class,
         \Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull::class,
+        \App\Http\Middleware\SecurityHeadersMiddleware::class,
     ];
 
     /**
@@ -67,6 +68,9 @@ class Kernel extends HttpKernel
         'admin'               => \App\Http\Middleware\CheckAdmin::class,
         'company'             => \App\Http\Middleware\CompanyMiddleware::class,
         'attendance.ratelimit'=> \App\Http\Middleware\AttendanceRateLimit::class,
+        'payroll.subscription' => \App\Http\Middleware\CheckPayrollSubscription::class,
+        'payroll.lock' => \App\Http\Middleware\CheckPayrollLock::class,
+        'permission' => \App\Http\Middleware\CheckPermission::class,
 
 
 

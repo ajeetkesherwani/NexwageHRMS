@@ -40,7 +40,8 @@
                         <th class="not-exported"></th>
                         <th>{{__('Employee')}}</th>
                         <th>{{__('Category')}}</th>
-                        <th>{{__('Date')}}</th>
+                        <th>{{__('Start Date')}}</th>
+                        <th>{{__('End Date')}}</th>
                         <th>{{__('Amount')}}</th>
                         <th>{{__('Receipt')}}</th>
                         <th>{{trans('file.Status')}}</th>
@@ -53,9 +54,10 @@
                             <td>{{$key}}</td>
                             <td>{{$reimbursement->employee->first_name}} {{$reimbursement->employee->last_name}}</td>
                             <td>{{$reimbursement->category->name ?? ''}}</td>
-                            <td>{{$reimbursement->expense_date}}</td>
+                            <td>{{$reimbursement->start_date}}</td>
+                            <td>{{$reimbursement->end_date}}</td>
                             <td>{{$reimbursement->amount}}</td>
-                            <td>
+﻿                            <td>
                                 @if($reimbursement->receipt_file)
                                     <a href="{{asset('uploads/reimbursements/' . $reimbursement->receipt_file)}}" target="_blank"
                                         class="btn btn-sm btn-info"><i class="fa fa-file"></i> View</a>
@@ -181,9 +183,15 @@
                                 @endforeach
                             </select>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Expense Date')}} *</label>
-                            <input type="text" name="expense_date" required class="form-control date">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Start Date')}} *</label>
+                                <input type="text" name="start_date" required class="form-control date">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('End Date')}} *</label>
+                                <input type="text" name="end_date" required class="form-control date">
+                            </div>
                         </div>
                         <div class="form-group">
                             <label>{{__('Amount')}} *</label>
@@ -228,7 +236,7 @@
                 'columnDefs': [
                     {
                         "orderable": false,
-                        'targets': [0, 5, 7]
+                        'targets': [0, 6, 8]
                     }
                 ],
                 'select': { style: 'multi', selector: 'td:first-child' },

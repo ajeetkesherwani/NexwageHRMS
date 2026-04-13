@@ -29,17 +29,19 @@ Route::get('fetch-data-general', [DemoAutoUpdateController::class, 'fetchDataGen
 Route::get('fetch-data-upgrade', [DemoAutoUpdateController::class, 'fetchDataForAutoUpgrade'])->name('data-read');
 Route::get('fetch-data-bugs', [DemoAutoUpdateController::class, 'fetchDataForBugs'])->name('fetch-data-bugs');
 
-// Employee Self Service (ESS) APIs
-Route::prefix('employee')->group(function () {
+$essRoutes = function () {
     // Public routes
-    Route::post('login', [\App\Http\Controllers\API\Employee\AuthController::class, 'login']);
+    Route::post('login', [\App\Http\Controllers\API\Employee\AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::get('system/health', [\App\Http\Controllers\API\System\HealthCheckController::class, 'check']);
+    Route::get('download/private', [\App\Http\Controllers\API\System\DownloadController::class, 'download'])->name('api.download.private')->middleware(['auth:sanctum', 'signed']);
     Route::get('cms', [\App\Http\Controllers\API\Employee\CmsController::class, 'getCmsDetails']);
 
     // Protected routes
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('profile', [\App\Http\Controllers\API\Employee\ProfileController::class, 'profile']);
-        Route::put('profile', [\App\Http\Controllers\API\Employee\ProfileController::class, 'updateProfile']);
+        Route::match(['post', 'put', 'patch'], 'profile', [\App\Http\Controllers\API\Employee\ProfileController::class, 'updateProfile']);
         Route::post('logout', [\App\Http\Controllers\API\Employee\AuthController::class, 'logout']);
+        Route::post('change-password', [\App\Http\Controllers\API\Employee\AuthController::class, 'changePassword']);
 
         // ── Home (dashboard summary) ───────────────────────────────────────────
         Route::get('home', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'home'])
@@ -141,9 +143,34 @@ Route::prefix('employee')->group(function () {
             Route::post('{id}', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'update']);
             Route::delete('{id}', [\App\Http\Controllers\API\Employee\ReimbursementController::class, 'destroy']);
         });
+
+        // Payroll & Payslips
+        Route::prefix('payroll')->middleware(['payroll.subscription', 'throttle:30,1'])->group(function () {
+            Route::get('payslips', [\App\Http\Controllers\API\Employee\PayrollController::class, 'index']);
+            Route::get('payslips/{id}', [\App\Http\Controllers\API\Employee\PayrollController::class, 'show']);
+            Route::get('payslips/{id}/download', [\App\Http\Controllers\API\Employee\PayrollController::class, 'download']);
+
+            // Extended Features
+            Route::get('settlement', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'settlement']);
+            Route::get('form16', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'form16']);
+
+            // Final Features
+            Route::get('dashboard', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'dashboard']);
+            Route::get('loans', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'loans']);
+        });
     });
+};
 
+Route::prefix('v1')->group(function () use ($essRoutes) {
+    Route::prefix('employee')->group($essRoutes);
+});
 
+// Legacy routes for backward compatibility
+Route::prefix('employee')->group($essRoutes);
+Route::prefix('employee')->group(function () {
+    Route::get('form16', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'form16']);
+    Route::get('dashboard', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'dashboard']);
+    Route::get('loans', [\App\Http\Controllers\API\Employee\ExtendedPayrollController::class, 'loans']);
 });
 
 // Master Data (Document Types, Skills, Languages) filtered by company_id

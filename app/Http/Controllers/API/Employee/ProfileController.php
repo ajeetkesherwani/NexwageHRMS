@@ -6,6 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Models\User;
+use Illuminate\Support\Facades\Validator;
 
 class ProfileController extends Controller
 {
@@ -34,6 +37,14 @@ class ProfileController extends Controller
             ], 404);
         }
 
+        // Fetch profile photo from users table where emp_id matches user id
+        $userData = User::where('emp_id', $user->id)->first();
+        $profile_photo = $userData ? $userData->profile_photo : null;
+
+        if ($profile_photo) {
+            $profile_photo = asset('uploads/profile_photos/' . $profile_photo);
+        }
+
         // Return employee profile
         return response()->json([
             'status' => true,
@@ -44,11 +55,20 @@ class ProfileController extends Controller
                 'first_name' => $employee->first_name,
                 'last_name' => $employee->last_name,
                 'email' => $employee->email,
+                'profile_photo' => $profile_photo,
                 'staff_id' => $employee->staff_id,
                 'phone' => $employee->contact_no,
                 'gender' => $employee->gender,
                 'date_of_birth' => $employee->getRawOriginal('date_of_birth'), // Get raw Y-m-d if needed, else formatted is fine.
+                'address' => $employee->address,
                 'date_of_birth_formatted' => $employee->date_of_birth,
+                'marital_status' => $employee->marital_status,
+                'blood_grp' => $employee->blood_grp,
+                'skype_id' => $employee->skype_id,
+                'fb_id' => $employee->fb_id,
+                'twitter_id' => $employee->twitter_id,
+                'linkedIn_id' => $employee->linkedIn_id,
+                'whatsapp_id' => $employee->whatsapp_id,
                 'department' => $employee->department ? [
                     'id' => $employee->department->id,
                     'department_name' => $employee->department->department_name, // verify column name in migration
@@ -129,29 +149,30 @@ class ProfileController extends Controller
             ], 404);
         }
 
-        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'first_name' => 'nullable|string|max:191',
-            'last_name' => 'nullable|string|max:191',
-            'email' => 'nullable|email|unique:users,email,' . $user->id,
-            'contact_no' => 'nullable|string|max:20',
-            'date_of_birth' => 'nullable|date',
-            'gender' => 'nullable|string|in:male,female,other,Male,Female,Other',
-            'address' => 'nullable|string|max:255',
-            'city' => 'nullable|string|max:100',
-            'state' => 'nullable|string|max:100',
-            'country' => 'nullable|string|max:100',
-            'zip_code' => 'nullable|string|max:20',
-        ]);
+        // $validator = Validator::make($request->all(), [
+        //     'first_name' => 'nullable|string|max:191',
+        //     'last_name' => 'nullable|string|max:191',
+        //     'email' => 'nullable|email|unique:users,email,' . $user->id,
+        //     'contact_no' => 'nullable|string|max:20',
+        //     'date_of_birth' => 'nullable|date',
+        //     'gender' => 'nullable|string|in:male,female,other,Male,Female,Other',
+        //     'address' => 'nullable|string|max:255',
+        //     'city' => 'nullable|string|max:100',
+        //     'state' => 'nullable|string|max:100',
+        //     'country' => 'nullable|string|max:100',
+        //     'zip_code' => 'nullable|string|max:20',
+        //     'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+        // ]);
 
-        if ($validator->fails()) {
-            return response()->json([
-                'status' => false,
-                'message' => 'Validation error',
-                'data' => $validator->errors()
-            ], 422);
-        }
+        // if ($validator->fails()) {
+        //     return response()->json([
+        //         'status' => false,
+        //         'message' => 'Validation error',
+        //         'data' => $validator->errors()
+        //     ], 422);
+        // }
 
-        \Illuminate\Support\Facades\DB::beginTransaction();
+        DB::beginTransaction();
         try {
             // Update fields in Employee model
             $employee->update($request->only([
@@ -165,24 +186,61 @@ class ProfileController extends Controller
                 'city',
                 'state',
                 'country',
-                'zip_code'
+                'zip_code',
+                'blood_grp',
+                'marital_status',
+                'fb_id',
+                'twitter_id',
+                'linkedIn_id',
+                'whatsapp_id',
+                'skype_id',
             ]));
 
             // If email changed, update User model email too (primary login)
             if ($request->has('email')) {
-                \App\Models\User::whereId($user->id)->update(['email' => $request->email]);
+                User::whereId($user->id)->update(['email' => $request->email]);
             }
 
-            \Illuminate\Support\Facades\DB::commit();
+            // Handle profile photo upload
+            if ($request->hasFile('profile_photo')) {
+                $validator = Validator::make($request->all(), [
+                    'profile_photo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+                ]);
+
+                if ($validator->fails()) {
+                    return response()->json([
+                        'status' => false,
+                        'message' => 'Validation error',
+                        'data' => $validator->errors()
+                    ], 422);
+                }
+                $photo = $request->file('profile_photo');
+                $photoName = 'profile_' . $user->id . '_' . time() . '.' . $photo->getClientOriginalExtension();
+                $photo->move(public_path('uploads/profile_photos'), $photoName);
+
+                // Update the user record where emp_id matches token user id
+                User::where('emp_id', $user->id)->update(['profile_photo' => $photoName]);
+            }
+
+            DB::commit();
+
+            // Fetch current profile photo
+            $userData = User::where('emp_id', $user->id)->first();
+            $profile_photo = $userData ? $userData->profile_photo : null;
+            if ($profile_photo) {
+                $profile_photo = asset('uploads/profile_photos/' . $profile_photo);
+            }
 
             return response()->json([
                 'status' => true,
                 'message' => 'Profile updated successfully',
-                'data' => $employee->fresh()
+                'data' => array_merge($employee->fresh()->toArray(), [
+                    'profile_photo' => $profile_photo
+                ])
             ], 200);
 
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\DB::rollback();
+            DB::rollback();
 
             return response()->json([
                 'status' => false,

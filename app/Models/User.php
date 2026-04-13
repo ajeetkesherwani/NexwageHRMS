@@ -34,6 +34,7 @@ class User extends Authenticatable
         'last_login_ip',
         'last_login_date',
         'google_id',
+        'emp_id',
     ];
 
     /**
@@ -42,7 +43,8 @@ class User extends Authenticatable
      * @var array
      */
     protected $hidden = [
-        'password', 'remember_token',
+        'password',
+        'remember_token',
     ];
 
     /**
@@ -55,18 +57,18 @@ class User extends Authenticatable
     ];
 
 
-	public function RoleUser()
-	{
-		// return $this->hasone('App\Models\Role_User','id',"role_users_id");
-        return $this->hasone('Spatie\Permission\Models\Role','id',"role_users_id");
-	}
+    public function RoleUser()
+    {
+        // return $this->hasone('App\Models\Role_User','id',"role_users_id");
+        return $this->hasone('Spatie\Permission\Models\Role', 'id', "role_users_id");
+    }
 
     public function company()
     {
-        return $this->hasone('App\Models\company','id',"company_id");
+        return $this->hasone('App\Models\company', 'id', "company_id");
     }
 
-//	public function scopeActive($query)
+    //	public function scopeActive($query)
 //	{
 //		return $query->where('is_active',1);
 //	}
@@ -77,16 +79,14 @@ class User extends Authenticatable
 
 
 
-	public function getLastLoginDateAttribute($value)
-	{
-		if ($value)
-		{
-			return Carbon::parse($value)->format(env('Date_Format').'--H:i');
-		}
-		else {
-			return null;
-		}
-	}
+    public function getLastLoginDateAttribute($value)
+    {
+        if ($value) {
+            return Carbon::parse($value)->format(env('Date_Format') . '--H:i');
+        } else {
+            return null;
+        }
+    }
 
 }
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API\Employee;
 use App\Http\Controllers\Controller;
 use App\Models\Reimbursement;
 use App\Models\ReimbursementCategory;
+use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
@@ -13,12 +14,14 @@ class ReimbursementController extends Controller
 {
     public function categories(Request $request)
     {
-        $employee = $request->user()->employee;
-        $company_id = $employee ? $employee->company_id : $request->user()->company_id;
+        $employee = $request->user();
+        $employee = Employee::where('id', $employee->id)->first();
+        $company_id = $employee->company_id;
+
 
         $categories = ReimbursementCategory::where('company_id', $company_id)
-            ->where('is_active', true)
-            ->get();
+            ->where('is_active', '1')
+            ->get(['name', 'id']);
 
         return response()->json(['status' => true, 'data' => $categories]);
     }
@@ -30,7 +33,7 @@ class ReimbursementController extends Controller
             $employee_id = $request->user()->id; // Fallback if user structure is different
         }
 
-        $reimbursements = Reimbursement::with('category')->where('employee_id', $employee_id)->orderBy('id', 'desc')->get();
+        $reimbursements = Reimbursement::with('category:id,name')->where('employee_id', $employee_id)->orderBy('id', 'desc')->get(['id', 'start_date', 'end_date', 'amount', 'description', 'receipt_file', 'status', 'category_id']);
         foreach ($reimbursements as $reimbursement) {
             if ($reimbursement->receipt_file) {
                 $reimbursement->receipt_file = asset('uploads/reimbursements/' . $reimbursement->receipt_file);
@@ -44,7 +47,8 @@ class ReimbursementController extends Controller
         $validator = Validator::make($request->all(), [
             'category_id' => 'required|exists:reimbursement_categories,id',
             'amount' => 'required|numeric|min:0.01',
-            'expense_date' => 'required',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
             'receipt_file' => 'nullable|file|max:10240|mimes:jpeg,png,jpg,pdf',
         ]);
 
@@ -62,11 +66,12 @@ class ReimbursementController extends Controller
             ], 422);
         }
 
-        $employee = $request->user()->employee;
-        $company_id = $employee ? $employee->company_id : $request->user()->company_id;
-        $employee_id = $employee ? $employee->id : $request->user()->id;
+        $employee = $request->user();
+        $employee = Employee::where('id', $employee->id)->first();
+        $company_id = $employee->company_id;
+        $employee_id = $employee->id;
 
-        $data = $request->only(['category_id', 'amount', 'description', 'expense_date']);
+        $data = $request->only(['category_id', 'amount', 'description', 'start_date', 'end_date']);
         $data['company_id'] = $company_id;
         $data['employee_id'] = $employee_id;
         $data['status'] = 'Pending';
@@ -118,7 +123,8 @@ class ReimbursementController extends Controller
         $validator = Validator::make($request->all(), [
             'category_id' => 'required|exists:reimbursement_categories,id',
             'amount' => 'required|numeric|min:0.01',
-            'expense_date' => 'required',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
             'receipt_file' => 'nullable|file|max:10240|mimes:jpeg,png,jpg,pdf',
         ]);
 
@@ -136,7 +142,7 @@ class ReimbursementController extends Controller
             ], 422);
         }
 
-        $data = $request->only(['category_id', 'amount', 'description', 'expense_date']);
+        $data = $request->only(['category_id', 'amount', 'description', 'start_date', 'end_date']);
 
         if ($request->hasFile('receipt_file')) {
             if ($reimbursement->receipt_file) {

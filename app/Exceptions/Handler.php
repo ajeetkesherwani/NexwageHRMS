@@ -48,9 +48,33 @@ class Handler extends ExceptionHandler
      *
      * @throws \Throwable
      */
-    public function render($request, Throwable  $exception)
+    public function render($request, Throwable $exception)
     {
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return $this->handleApiException($request, $exception);
+        }
+
         return parent::render($request, $exception);
+    }
+
+    /**
+     * Standardized API error response format
+     */
+    protected function handleApiException($request, Throwable $exception)
+    {
+        $status = $this->isHttpException($exception) ? $exception->getStatusCode() : 500;
+        
+        $response = [
+            'status' => 'error',
+            'message' => $exception->getMessage() ?: 'Something went wrong',
+            'code' => $status
+        ];
+
+        if (config('app.debug')) {
+            $response['trace'] = $exception->getTrace();
+        }
+
+        return response()->json($response, $status);
     }
 
     /**

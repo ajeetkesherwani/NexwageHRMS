@@ -58,6 +58,10 @@ $('#bank_account-table').DataTable().clear().destroy();
                 name: 'bank_code',
             },
             {
+                data: 'account_type',
+                name: 'account_type',
+            },
+            {
                 data: 'action',
                 name: 'action',
                 orderable: false
@@ -78,7 +82,7 @@ $('#bank_account-table').DataTable().clear().destroy();
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 5],
+                'targets': [0, 6],
             },
         ],
 
@@ -186,6 +190,7 @@ $('#bank_account-table').DataTable().clear().destroy();
                 $('#bank_bank_name').val(html.data.bank_name);
                 $('#bank_bank_code').val(html.data.bank_code);
                 $('#bank_bank_branch').val(html.data.bank_branch);
+                $('#bank_account_type').selectpicker('val', html.data.account_type);
 
 
                 $('#bank_account_hidden_id').val(html.data.id);

@@ -18,6 +18,7 @@
                 <th>{{trans('file.School/University')}}</th>
                 <th>{{__('Time Period')}}</th>
                 <th>{{__('Education Level')}}</th>
+                <th>{{__('Attachment')}}</th>
                 <th class="not-exported">{{trans('file.action')}}</th>
             </tr>
             </thead>
@@ -37,7 +38,7 @@
 
                 <div class="modal-body">
                     <span id="qualification_form_result"></span>
-                    <form method="post" id="qualification_sample_form" class="form-horizontal" autocomplete="off">
+                    <form method="post" id="qualification_sample_form" class="form-horizontal" autocomplete="off" enctype="multipart/form-data">
 
                         @csrf
                         <div class="row">
@@ -105,6 +106,12 @@
                                     <textarea class="form-control" name="description" id="qualification_description"
                                               rows="3"></textarea>
                                 </div>
+                            </div>
+                            
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Attachment')}}</label>
+                                <input type="file" name="attachment" id="qualification_attachment" class="form-control">
+                                <span id="qualification_attachment_download"></span>
                             </div>
 
 

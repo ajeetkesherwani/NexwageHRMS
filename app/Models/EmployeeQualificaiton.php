@@ -7,20 +7,25 @@ use Illuminate\Database\Eloquent\Model;
 
 class EmployeeQualificaiton extends Model
 {
-	protected $guarded=[];
+	protected $guarded = [];
+	protected $appends = ['attachment_url'];
 
-	public function employee(){
-		return $this->hasOne('App\Models\Employee','id','employee_id');
+	public function employee()
+	{
+		return $this->hasOne('App\Models\Employee', 'id', 'employee_id');
 	}
 
-	public function EducationLevel(){
-		return $this->hasOne('App\Models\QualificationEducationLevel','id','education_level_id');
+	public function EducationLevel()
+	{
+		return $this->hasOne('App\Models\QualificationEducationLevel', 'id', 'education_level_id');
 	}
-	public function LanguageSkill(){
-		return $this->hasOne('App\Models\QualificationLanguage','id','language_skill_id');
+	public function LanguageSkill()
+	{
+		return $this->hasOne('App\Models\QualificationLanguage', 'id', 'language_skill_id');
 	}
-	public function GeneralSkill(){
-		return $this->hasOne('App\Models\QualificationSkill','id','general_skill_id');
+	public function GeneralSkill()
+	{
+		return $this->hasOne('App\Models\QualificationSkill', 'id', 'general_skill_id');
 	}
 
 	public function setFromYearAttribute($value)
@@ -41,5 +46,13 @@ class EmployeeQualificaiton extends Model
 	public function getToYearAttribute($value)
 	{
 		return Carbon::parse($value)->format(env('Date_Format'));
+	}
+
+	public function getAttachmentUrlAttribute()
+	{
+		if ($this->attachment) {
+			return asset('storage/qualifications/' . $this->attachment);
+		}
+		return null;
 	}
 }

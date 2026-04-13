@@ -19,7 +19,8 @@
                 <th>{{__('From Date')}}</th>
                 <th>{{__('To Date')}}</th>
                 <th>{{trans('file.Post')}}</th>
-                <th>{{trans('file.Description')}}</th>
+                <th>{{__('Attachment')}}</th>
+                <th>{{__('Remark')}}</th>
                 <th class="not-exported">{{trans('file.action')}}</th>
             </tr>
             </thead>
@@ -39,7 +40,7 @@
 
                 <div class="modal-body">
                     <span id="work_experience_form_result"></span>
-                    <form method="post" id="work_experience_sample_form" class="form-horizontal" autocomplete="off">
+                    <form method="post" id="work_experience_sample_form" class="form-horizontal" autocomplete="off" enctype="multipart/form-data">
 
                         @csrf
                         <div class="row">
@@ -74,6 +75,20 @@
                                 <div class="form-group">
                                     <label>{{trans('file.Description')}}</label>
                                     <textarea class="form-control" name="description" id="work_experience_description"
+                                              rows="3"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Attachment')}}</label>
+                                <input type="file" name="attachment" id="work_experience_attachment" class="form-control">
+                                <span id="work_experience_attachment_download"></span>
+                            </div>
+
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>{{__('Remark')}}</label>
+                                    <textarea class="form-control" name="remark" id="work_experience_remark"
                                               rows="3"></textarea>
                                 </div>
                             </div>

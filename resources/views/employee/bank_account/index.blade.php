@@ -20,6 +20,7 @@
                 <th>{{__('Bank Name')}}</th>
                 <th>{{__('Branch Name')}}</th>
                 <th>{{__('IFSC Code')}}</th>
+                <th>{{__('Account Type')}}</th>
                 <th class="not-exported">{{trans('file.action')}}</th>
             </tr>
             </thead>
@@ -74,6 +75,16 @@
                                 <label>{{__('IFSC Code')}} *</label>
                                 <input type="text" name="bank_code" id="bank_bank_code" placeholder="{{__('IFSC Code')}}"
                                        required class="form-control">
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Account Type')}}</label>
+                                <select name="account_type" id="bank_account_type" class="form-control selectpicker">
+                                    <option value="">{{__('Select Account Type')}}</option>
+                                    <option value="Savings">{{__('Savings')}}</option>
+                                    <option value="Current">{{__('Current')}}</option>
+                                    <option value="Salary">{{__('Salary')}}</option>
+                                </select>
                             </div>
 
 

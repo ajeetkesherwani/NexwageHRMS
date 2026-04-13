@@ -12,7 +12,8 @@
                 <tr>
                     <th>{{__('ID')}}</th>
                     <th>{{__('Category')}}</th>
-                    <th>{{__('Date')}}</th>
+                    <th>{{__('Start Date')}}</th>
+                    <th>{{__('End Date')}}</th>
                     <th>{{__('Amount')}}</th>
                     <th>{{__('Receipt')}}</th>
                     <th>{{trans('file.Status')}}</th>
@@ -44,9 +45,15 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label>{{__('Expense Date')}} *</label>
-                        <input type="text" name="expense_date" required class="form-control date">
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Start Date')}} *</label>
+                            <input type="text" name="start_date" required class="form-control date">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>{{__('End Date')}} *</label>
+                            <input type="text" name="end_date" required class="form-control date">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>{{__('Amount')}} *</label>
@@ -86,9 +93,15 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group">
-                        <label>{{__('Expense Date')}} *</label>
-                        <input type="text" name="expense_date" id="edit_expense_date" required class="form-control date">
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Start Date')}} *</label>
+                            <input type="text" name="start_date" id="edit_start_date" required class="form-control date">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>{{__('End Date')}} *</label>
+                            <input type="text" name="end_date" id="edit_end_date" required class="form-control date">
+                        </div>
                     </div>
                     <div class="form-group">
                         <label>{{__('Amount')}} *</label>
@@ -131,7 +144,8 @@
         columns: [
             { data: 'id' },
             { data: 'category.name', defaultContent: 'N/A' },
-            { data: 'expense_date' },
+            { data: 'start_date' },
+            { data: 'end_date' },
             { data: 'amount' },
             { 
                 data: 'receipt_file',
@@ -207,7 +221,8 @@
         
         $('#edit_id').val(rowData.id);
         $('#edit_category_id').val(rowData.category_id).selectpicker('refresh');
-        $('#edit_expense_date').val(rowData.expense_date);
+        $('#edit_start_date').val(rowData.start_date);
+        $('#edit_end_date').val(rowData.end_date);
         $('#edit_amount').val(rowData.amount);
         $('#edit_description').val(rowData.description);
         

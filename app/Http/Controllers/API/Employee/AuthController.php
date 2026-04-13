@@ -62,7 +62,7 @@ class AuthController extends Controller
 
         // 6. Fetch employee details with company
         $employee = Employee::with('company')->find($user->id);
-        $company  = $employee?->company;
+        $company = $employee?->company;
 
         return response()->json([
             'status' => true,
@@ -70,28 +70,28 @@ class AuthController extends Controller
             'data' => [
                 'token' => $token,
                 'employee' => [
-                    'id'            => $user->id,
-                    'first_name'    => $user->first_name,
-                    'last_name'     => $user->last_name,
-                    'full_name'     => $employee ? $employee->full_name : ($user->first_name . ' ' . $user->last_name),
-                    'email'         => $user->email,
-                    'username'      => $user->username,
+                    'id' => $user->id,
+                    'first_name' => $user->first_name,
+                    'last_name' => $user->last_name,
+                    'full_name' => $employee ? $employee->full_name : ($user->first_name . ' ' . $user->last_name),
+                    'email' => $user->email,
+                    'username' => $user->username,
                     'profile_photo' => $user->profile_photo,
                 ],
                 'company' => $company ? [
-                    'id'                    => $company->id,
-                    'company_name'          => $company->company_name,
-                    'trading_name'          => $company->trading_name,
-                    'email'                 => $company->email,
-                    'contact_no'            => $company->contact_no,
-                    'website'               => $company->website,
-                    'company_logo'          => $company->company_logo,
-                    'office_latitude'       => $company->office_latitude  ? (float) $company->office_latitude  : null,
-                    'office_longitude'      => $company->office_longitude ? (float) $company->office_longitude : null,
-                    'attendance_radius'     => $company->attendance_radius,
-                    'allow_outside_location'=> (bool) $company->allow_outside_location,
-                    'allow_work_on_leave'   => (bool) $company->allow_work_on_leave,
-                    'overtime_min_minutes'  => $company->overtime_min_minutes,
+                    'id' => $company->id,
+                    'company_name' => $company->company_name,
+                    'trading_name' => $company->trading_name,
+                    'email' => $company->email,
+                    'contact_no' => $company->contact_no,
+                    'website' => $company->website,
+                    'company_logo' => $company->company_logo,
+                    'office_latitude' => $company->office_latitude ? (float) $company->office_latitude : null,
+                    'office_longitude' => $company->office_longitude ? (float) $company->office_longitude : null,
+                    'attendance_radius' => $company->attendance_radius,
+                    'allow_outside_location' => (bool) $company->allow_outside_location,
+                    'allow_work_on_leave' => (bool) $company->allow_work_on_leave,
+                    'overtime_min_minutes' => $company->overtime_min_minutes,
                 ] : null,
             ]
         ], 200);
@@ -107,6 +107,46 @@ class AuthController extends Controller
         return response()->json([
             'status' => true,
             'message' => 'Successfully logged out',
+            'data' => null
+        ], 200);
+    }
+
+    /**
+     * Change Password API
+     */
+    public function changePassword(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'current_password' => 'required',
+            'new_password' => 'required|string|min:6|current_password',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Validation error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = Auth::user();
+
+        // Check current password
+        if (!Hash::check($request->current_password, $user->password)) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Current password does not match',
+                'data' => null
+            ], 401);
+        }
+
+        // Update password
+        $user->password = Hash::make($request->new_password);
+        $user->save();
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Password changed successfully',
             'data' => null
         ], 200);
     }

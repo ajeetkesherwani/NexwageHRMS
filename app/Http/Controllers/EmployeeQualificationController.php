@@ -41,7 +41,13 @@ class EmployeeQualificationController extends Controller
 							return '';
 						}
 					})
-					->rawColumns(['action'])
+					->addColumn('attachment', function ($row) {
+						if ($row->attachment) {
+							return '<a href="' . asset('storage/qualifications/' . $row->attachment) . '" target="_blank">' . __('Download/View') . '</a>';
+						}
+						return 'N/A';
+					})
+					->rawColumns(['action', 'attachment'])
 					->make(true);
 			}
 		}
@@ -59,6 +65,7 @@ class EmployeeQualificationController extends Controller
 					'education_level_id' => 'required',
 					'from_date' =>'required',
 					'to_date' =>'required',
+					'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:2048',
 				]
 //				,
 //				[
@@ -86,6 +93,13 @@ class EmployeeQualificationController extends Controller
 			$data ['from_year'] = $request->from_date;
 			$data ['to_year'] = $request->to_date;
 			$data ['description'] = $request->description;
+
+			if ($request->hasFile('attachment')) {
+				$file = $request->file('attachment');
+				$file_name = time() . '_' . $file->getClientOriginalName();
+				$file->storeAs('public/qualifications', $file_name);
+				$data['attachment'] = $file_name;
+			}
 
 			EmployeeQualificaiton::create($data);
 
@@ -119,6 +133,7 @@ class EmployeeQualificationController extends Controller
 					'education_level_id' => 'required',
 					'from_date' =>'required',
 					'to_date' =>'required',
+					'attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:2048',
 				]
 //				,
 //				[
@@ -146,8 +161,19 @@ class EmployeeQualificationController extends Controller
 			$data ['to_year'] = $request->to_date;
 			$data ['description'] = $request->description;
 
+			$qualification = EmployeeQualificaiton::findOrFail($id);
 
-			EmployeeQualificaiton::find($id)->update($data);
+			if ($request->hasFile('attachment')) {
+				if ($qualification->attachment) {
+					\Illuminate\Support\Facades\Storage::delete('public/qualifications/' . $qualification->attachment);
+				}
+				$file = $request->file('attachment');
+				$file_name = time() . '_' . $file->getClientOriginalName();
+				$file->storeAs('public/qualifications', $file_name);
+				$data['attachment'] = $file_name;
+			}
+
+			$qualification->update($data);
 
 			return response()->json(['success' => __('Data is successfully updated')]);
 		} else
@@ -161,14 +187,18 @@ class EmployeeQualificationController extends Controller
 	 * Remove the specified resource from storage.
 	 *
 	 * @param int $id
-	 * @return \Illuminate\Http\Response
+	 * @return \Illuminate\Http\JsonResponse
 	 */
 	public function destroy($id)
 	{
 		$logged_user = auth()->user();
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
-			EmployeeQualificaiton::whereId($id)->delete();
+			$qualification = EmployeeQualificaiton::findOrFail($id);
+			if ($qualification->attachment) {
+				\Illuminate\Support\Facades\Storage::delete('public/qualifications/' . $qualification->attachment);
+			}
+			$qualification->delete();
 			return response()->json(['success' => __('Data is successfully deleted')]);
 
 		}
