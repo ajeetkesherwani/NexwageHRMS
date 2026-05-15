@@ -35,78 +35,33 @@ class EmployeeController extends Controller
 
     protected function getEmployees($request, $currentDate)
     {
-        if ($request->company_id && $request->department_id && $request->designation_id && $request->office_shift_id) {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->where('company_id', '=', $request->company_id)
-                ->where('department_id', '=', $request->department_id)
-                ->where('designation_id', '=', $request->designation_id)
-                ->where('office_shift_id', '=', $request->office_shift_id)
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
-        } elseif ($request->company_id && $request->department_id && $request->designation_id) {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->where('company_id', '=', $request->company_id)
-                ->where('department_id', '=', $request->department_id)
-                ->where('designation_id', '=', $request->designation_id)
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
-        } elseif ($request->company_id && $request->department_id) {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->where('company_id', '=', $request->company_id)
-                ->where('department_id', '=', $request->department_id)
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
-        } elseif ($request->company_id && $request->office_shift_id) {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->where('company_id', '=', $request->company_id)
-                ->where('office_shift_id', '=', $request->office_shift_id)
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
-        } elseif ($request->company_id) {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->where('company_id', '=', $request->company_id)
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
-        } else {
-            $employees = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
-                ->orderBy('company_id')
-                ->where('is_active', 1)
-                ->where(function ($query) use ($currentDate) {
-                    $query->whereNull('exit_date')
-                        ->orWhere('exit_date', '>=', $currentDate)
-                        ->orWhere('exit_date', '0000-00-00');
-                })
-                ->get();
+        $query = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
+            ->where('is_active', 1)
+            ->where(function ($query) use ($currentDate) {
+                $query->whereNull('exit_date')
+                    ->orWhere('exit_date', '>=', $currentDate)
+                    ->orWhere('exit_date', '0000-00-00');
+            });
+
+        dd($query);
+        if ($request->company_id) {
+            $query->where('company_id', $request->company_id);
+        }
+        if ($request->department_id) {
+            $query->where('department_id', $request->department_id);
+        }
+        if ($request->designation_id) {
+            $query->where('designation_id', $request->designation_id);
+        }
+        if ($request->office_shift_id) {
+            $query->where('office_shift_id', $request->office_shift_id);
         }
 
-        // dd($employees);
-        return $employees;
+        $query->orderBy('company_id');
+        dd($query);
+        return $query;
     }
+
 
     protected function getAssignableRoles(?int $companyId = null)
     {
@@ -147,6 +102,7 @@ class EmployeeController extends Controller
 
     public function index(Request $request)
     {
+
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
@@ -168,7 +124,7 @@ class EmployeeController extends Controller
                         return $row->id;
                     })
                     ->addColumn('name', function ($row) {
-                        if ($row->user->profile_photo) {
+                        if ($row->user && $row->user->profile_photo) {
                             $url = url('uploads/profile_photos/' . $row->user->profile_photo);
                             $profile_photo = '<img src="' . $url . '" class="profile-photo md" style="height:35px;width:35px"/>';
                         } else {
@@ -176,14 +132,15 @@ class EmployeeController extends Controller
                             $profile_photo = '<img src="' . $url . '" class="profile-photo md" style="height:35px;width:35px"/>';
                         }
                         $name = '<span><a href="employees/' . $row->id . '" class="d-block text-bold" style="color:#24ABF2">' . $row->full_name . '</a></span>';
-                        $username = '<span>' . __('file.Username') . ': ' . ($row->user->username ?? '') . '</span>';
+                        $username = '<span>' . __('file.Username') . ': ' . ($row->user?->username ?? '') . '</span>';
                         $staff_id = '<span>' . __('file.Staff Id') . ': ' . ($row->staff_id ?? '') . '</span>';
                         $gender = '';
                         if ($row->gender != null) {
-                            $gender = '<span>' . __('file.Gender') . ': ' . __('file.' . $row->gender ?? '') . '</span></br>';
+                            $gender = '<span>' . __('file.Gender') . ': ' . ($row->gender ?? '') . '</span><br>';
                         }
 
-                        $shift = '<span>' . __('file.Shift') . ': ' . ($row->officeShift->shift_name ?? '') . '</span>';
+                        $shift = '<span>' . __('file.Shift') . ': ' . ($row->officeShift?->shift_name ?? '') . '</span>';
+
                         if (config('variable.currency_format') == 'suffix') {
                             $salary = '<span>' . __('file.Salary') . ': ' . ($row->basic_salary ?? '') . ' ' . config('variable.currency') . '</span>';
                         } else {
@@ -197,32 +154,36 @@ class EmployeeController extends Controller
                         }
 
                         return "<div class='d-flex'>
-                                        <div class='mr-2'>" . $profile_photo . '</div>
-                                        <div>'
-                            . $name . '</br>' . $username . '</br>' . $staff_id . '</br>' . $gender . $shift . '</br>' . $salary . '</br>' . $payslip_type;
+                                        <div class='mr-2'>" . $profile_photo . "</div>
+                                        <div>"
+                            . $name . '<br>' . $username . '<br>' . $staff_id . '<br>' . $gender . $shift . '<br>' . $salary . '<br>' . $payslip_type . "</div></div>";
 
                     })
                     ->addColumn('company', function ($row) {
-                        $company = "<span class='text-bold'>" . strtoupper($row->company->company_name ?? '') . '</span>';
-                        $department = '<span>' . __('file.Department') . ' : ' . ($row->department->department_name ?? '') . '</span>';
-                        $designation = '<span>' . __('file.Designation') . ' : ' . ($row->designation->designation_name ?? '') . '</span>';
+                        $company = "<span class='text-bold'>" . strtoupper($row->company?->company_name ?? '') . '</span>';
+                        $department = '<span>' . __('file.Department') . ' : ' . ($row->department?->department_name ?? '') . '</span>';
+                        $designation = '<span>' . __('file.Designation') . ' : ' . ($row->designation?->designation_name ?? '') . '</span>';
 
-                        return $company . '</br>' . $department . '</br>' . $designation;
+                        return $company . '<br>' . $department . '<br>' . $designation;
                     })
+
+
                     ->addColumn('contacts', function ($row) {
                         $email = "<i class='fa fa-envelope text-muted' title='Email'></i> " . $row->email;
                         $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
                         $skype_id = "<i class='text-muted fa fa-skype' title='Skype'></i> " . $row->skype_id;
                         $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->whatsapp_id;
 
-                        return $email . '</br>' . $contact_no . '</br>' . $skype_id . '</br>' . $whatsapp_id;
+                        return $email . '<br>' . $contact_no . '<br>' . $skype_id . '<br>' . $whatsapp_id;
                     })
+
                     ->addColumn('action', function ($data) {
                         $button = '';
                         if (auth()->user()->can('view-details-employee')) {
-                            $button .= '<a href="employees/' . $data->id . '"  class="edit btn btn-primary btn-sm" data-toggle="tooltip" data-placement="top" title="View Details"><i class="dripicons-preview"></i></button></a>';
+                            $button .= '<a href="employees/' . $data->id . '"  class="edit btn btn-primary btn-sm" data-toggle="tooltip" data-placement="top" title="View Details"><i class="dripicons-preview"></i></a>';
                             $button .= '&nbsp;&nbsp;&nbsp;';
                         }
+
                         if (auth()->user()->can('modify-details-employee')) {
                             if ($data->role_users_id != 1) {
                                 $button .= '<button type="button" name="delete" id="' . $data->id . '" class="delete btn btn-danger btn-sm" data-toggle="tooltip" data-placement="top" title="Delete"><i class="dripicons-trash"></i></button>';
@@ -234,7 +195,18 @@ class EmployeeController extends Controller
 
                         return $button;
                     })
+                    ->filterColumn('name', function ($query, $keyword) {
+                        $query->where(function ($q) use ($keyword) {
+                            $q->where('first_name', 'like', "%{$keyword}%")
+                                ->orWhere('last_name', 'like', "%{$keyword}%")
+                                ->orWhereRaw("CONCAT(first_name,' ',last_name) like ?", ["%{$keyword}%"]);
+                        });
+                    })
+                    ->orderColumn('name', function ($query, $order) {
+                        $query->orderBy('first_name', $order)->orderBy('last_name', $order);
+                    })
                     ->rawColumns(['name', 'company', 'contacts', 'action'])
+                    ->only(['id', 'name', 'company', 'contacts', 'action'])
                     ->make(true);
             }
             return view('employee.index', compact('companies', 'roles'));

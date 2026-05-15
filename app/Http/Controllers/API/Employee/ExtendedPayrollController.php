@@ -15,44 +15,42 @@ class ExtendedPayrollController extends Controller
      */
     public function settlement(Request $request)
     {
-        $employeeId = $request->user()->emp_id;
+        $user = $request->user();
 
-        $settlement = FinalSettlement::where('employee_id', $employeeId)->first();
+        $settlement = FinalSettlement::where('company_id', $user->company_id)
+            ->where('employee_id', $user->emp_id)
+            ->first();
 
         if (!$settlement) {
             return response()->json(['success' => false, 'message' => 'No settlement record found.'], 404);
         }
 
+        return response()->json(['success' => true, 'data' => $settlement]);
+    }
+
+    public function form16(Request $request)
+    {
+        $user = $request->user();
+
+        $records = Form16Record::with('financialYear')
+            ->where('company_id', $user->company_id)
+            ->where('employee_id', $user->emp_id)
+            ->latest()
+            ->paginate(20);
+
         return response()->json([
             'success' => true,
-            'data' => $settlement
+            'data' => collect($records->items())->map(fn($r) => [
+                'id'             => $r->id,
+                'financial_year' => $r->financialYear->name ?? 'N/A',
+                'total_income'   => $r->total_taxable_income,
+                'total_tax'      => $r->total_tax_deducted,
+                'download_url'   => Storage::url($r->file_path),
+            ]),
+            'meta' => ['current_page' => $records->currentPage(), 'last_page' => $records->lastPage()],
         ]);
     }
 
-    /**
-     * List and Download Form 16
-     */
-    public function form16(Request $request)
-    {
-        $employeeId = $request->user()->emp_id;
-
-        $records = Form16Record::with('financialYear')
-            ->where('employee_id', $employeeId)
-            ->latest()
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $records->map(function($record) {
-                return [
-                    'id' => $record->id,
-                    'financial_year' => $record->financialYear->name ?? 'N/A',
-                    'total_income' => $record->total_taxable_income,
-                    'total_tax' => $record->total_tax_deducted,
-                    'download_url' => Storage::url($record->file_path)
-                ];
-            })
-        ]);
     /**
      * Employee Payroll Dashboard
      */
@@ -72,13 +70,13 @@ class ExtendedPayrollController extends Controller
      */
     public function loans(Request $request)
     {
-        $employeeId = $request->user()->emp_id;
+        $user = $request->user();
 
-        $loans = \App\Models\EmployeeLoan::where('employee_id', $employeeId)->get();
+        $loans = \App\Models\EmployeeLoan::where('company_id', $user->company_id)
+            ->where('employee_id', $user->emp_id)
+            ->whereIn('status', ['active', 'paused'])
+            ->get();
 
-        return response()->json([
-            'success' => true,
-            'data' => $loans
-        ]);
+        return response()->json(['success' => true, 'data' => $loans]);
     }
 }
