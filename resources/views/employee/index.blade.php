@@ -30,7 +30,7 @@
                             <!-- Company -->
                             <div class="col-md-3">
                                 <div class="form-group">
-                                    <label class="text-bold"><strong>{{trans('file.Company')}}</strong></label>
+                                    <label class="text-bold"><strong>{{ __('Branch') }}</strong></label>
                                     <select name="company_id" id="company_id_filter"
                                         class="form-control selectpicker dynamic" data-live-search="true"
                                         data-live-search-style="contains" data-shift_name="shift_name"
@@ -341,6 +341,15 @@
                                     <option value="old">{{__('Old')}}</option>
                                 </select>
                             </div>
+                            <div class="col-md-4 form-group">
+                                <label class="text-bold">{{__('HRA city type (rent accommodation)')}}</label>
+                                <select name="hra_residence_city_type" id="hra_residence_city_type_create" class="selectpicker form-control"
+                                    title="{{__('Select...')}}">
+                                    <option value="non_metro" selected>{{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
+                                    <option value="metro">{{__('Metro city (50% of basic for HRA suggestion)')}}</option>
+                                </select>
+                                <small class="text-muted">{{__('Used when mapping HRA allowance; default is non-metro.') }}</small>
+                            </div>
                             <div class="col-md-6 form-group">
                                 <label class="text-bold">{{__('Professional Tax State')}}</label>
                                 <input type="text" name="professional_tax_state" id="professional_tax_state"
@@ -456,6 +465,16 @@
 
             if (window.location.href.indexOf('#formModal') != -1) {
                 $('#formModal').modal('show');
+            }
+
+            var params = new URLSearchParams(window.location.search);
+            var branchId = params.get('company_id');
+            if (branchId) {
+                $('#company_id_filter').selectpicker('val', branchId);
+                $('#collapseExample').collapse('show');
+                setTimeout(function () {
+                    $('#filterSubmit').trigger('click');
+                }, 300);
             }
 
             var date = $('.date');

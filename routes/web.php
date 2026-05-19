@@ -90,6 +90,11 @@ use App\Http\Controllers\ProjectTaskController;
 use App\Http\Controllers\PromotionController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ResignationController;
+use App\Http\Controllers\Payroll\DesignationSalaryDefaultController;
+use App\Http\Controllers\Payroll\EmployeeSalaryAssignmentController;
+use App\Http\Controllers\Payroll\PerquisiteDefinitionController;
+use App\Http\Controllers\Payroll\SalaryComponentController;
+use App\Http\Controllers\Payroll\SalaryStructureController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RouteClosureHandlerController;
 use App\Http\Controllers\SalaryAllowanceController;
@@ -310,6 +315,8 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('bank_account/{id}/delete', [EmployeeBankAccountController::class, 'destroy'])->name('bank_account.destroy');
 
         Route::post('employees/{employee}/storeSalary', [EmployeeController::class, 'storeSalary'])->name('employees_basicSalary.store');
+        Route::get('payroll_setup/{employee}/load', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'load'])->name('employee.payroll_setup.load');
+        Route::post('payroll_setup/{employee}', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'store'])->name('employee.payroll_setup.store');
 
         Route::get('salary_basic', [SalaryBasicController::class, 'index'])->name('salary_basic.index');
         Route::get('salary_basic/{employee}', [SalaryBasicController::class, 'show'])->name('salary_basic.show');
@@ -875,6 +882,40 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('general_settings/change-theme/{theme}', [GeneralSettingController::class, 'change_theme'])->name('change_theme');
         Route::resource('variables', VariableController::class);
         Route::resource('variables_method', VariableMethodController::class);
+
+        Route::post('salary_components/update', [SalaryComponentController::class, 'update'])->name('salary_components.update');
+        Route::get('salary_components/{id}/delete', [SalaryComponentController::class, 'destroy'])->name('salary_components.destroy');
+        Route::get('salary_components/{id}/restore', [SalaryComponentController::class, 'restore'])->name('salary_components.restore');
+        Route::resource('salary_components', SalaryComponentController::class)->except(['create', 'update', 'destroy', 'show']);
+
+        Route::get('allowance_master', [SalaryComponentController::class, 'allowanceIndex'])->name('allowance_master.index');
+        Route::post('allowance_master', [SalaryComponentController::class, 'store'])->name('allowance_master.store');
+        Route::post('allowance_master/update', [SalaryComponentController::class, 'update'])->name('allowance_master.update');
+        Route::get('allowance_master/{id}/edit', [SalaryComponentController::class, 'edit'])->name('allowance_master.edit');
+        Route::get('allowance_master/{id}/delete', [SalaryComponentController::class, 'destroy'])->name('allowance_master.destroy');
+        Route::get('allowance_master/{id}/restore', [SalaryComponentController::class, 'restore'])->name('allowance_master.restore');
+
+        Route::post('salary_structures/update', [SalaryStructureController::class, 'update'])->name('salary_structures.update');
+        Route::get('salary_structures/{id}/delete', [SalaryStructureController::class, 'destroy'])->name('salary_structures.destroy');
+        Route::post('salary_structures/import', [SalaryStructureController::class, 'import'])->name('salary_structures.import');
+        Route::get('salary_structures/template/download', [SalaryStructureController::class, 'downloadTemplate'])->name('salary_structures.template');
+        Route::resource('salary_structures', SalaryStructureController::class)->except(['create', 'update', 'destroy', 'show']);
+
+        Route::post('perquisite_definitions/update', [PerquisiteDefinitionController::class, 'update'])->name('perquisite_definitions.update');
+        Route::get('perquisite_definitions/{id}/delete', [PerquisiteDefinitionController::class, 'destroy'])->name('perquisite_definitions.destroy');
+        Route::get('perquisite_definitions/{id}/restore', [PerquisiteDefinitionController::class, 'restore'])->name('perquisite_definitions.restore');
+        Route::resource('perquisite_definitions', PerquisiteDefinitionController::class)->except(['create', 'update', 'destroy', 'show']);
+
+        Route::get('designation_salary_defaults', [DesignationSalaryDefaultController::class, 'index'])->name('designation_salary_defaults.index');
+        Route::post('designation_salary_defaults/load', [DesignationSalaryDefaultController::class, 'load'])->name('designation_salary_defaults.load');
+        Route::post('designation_salary_defaults', [DesignationSalaryDefaultController::class, 'store'])->name('designation_salary_defaults.store');
+
+        Route::get('employee_salary_assign', [EmployeeSalaryAssignmentController::class, 'index'])->name('employee_salary_assign.index');
+        Route::post('employee_salary_assign/preview', [EmployeeSalaryAssignmentController::class, 'preview'])->name('employee_salary_assign.preview');
+        Route::post('employee_salary_assign', [EmployeeSalaryAssignmentController::class, 'store'])->name('employee_salary_assign.store');
+        Route::post('employee_salary_assign/import', [EmployeeSalaryAssignmentController::class, 'import'])->name('employee_salary_assign.import');
+        Route::get('employee_salary_assign/template', [EmployeeSalaryAssignmentController::class, 'downloadTemplate'])->name('employee_salary_assign.template');
+
         Route::get('/empty_database', [GeneralSettingController::class, 'emptyDatabase'])->name('empty_database');
         Route::get('/export_database', [GeneralSettingController::class, 'exportDatabase'])->name('export_database');
 

@@ -7,9 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 class EmployeeSalaryStructure extends Model
 {
     protected $fillable = [
-        'company_id', 'employee_id', 'salary_component_id', 
-        'amount', 'effective_from', 'effective_to', 'is_active'
+        'company_id', 'employee_id', 'salary_structure_id', 'salary_component_id',
+        'amount', 'designation_max_amount', 'effective_from', 'effective_to', 'is_active',
     ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+        'designation_max_amount' => 'decimal:2',
+        'is_active' => 'boolean',
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+    ];
+
+    public function salaryStructure()
+    {
+        return $this->belongsTo(SalaryStructure::class);
+    }
 
     public function employee()
     {

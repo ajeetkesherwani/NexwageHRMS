@@ -1,7 +1,8 @@
 <?php
 
 namespace App\Models;
-
+ 
+use App\Casts\LegacyEncrypted;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Notifications\Notifiable;
@@ -69,16 +70,17 @@ class Employee extends Model
 		'aadhaar_number',
 		'tax_regime',
 		'professional_tax_state',
+		'hra_residence_city_type',
 		'blood_grp',
 	];
 
     protected $casts = [
         'is_active' => 'boolean',
-        'pf_number' => 'encrypted',
-        'uan_number' => 'encrypted',
-        'pan_number' => 'encrypted',
-        'aadhaar_number' => 'encrypted',
-        'esic_number' => 'encrypted',
+        'pf_number' => LegacyEncrypted::class,
+        'uan_number' => LegacyEncrypted::class,
+        'pan_number' => LegacyEncrypted::class,
+        'aadhaar_number' => LegacyEncrypted::class,
+        'esic_number' => LegacyEncrypted::class,
     ];
 
 	public function getFullNameAttribute()
