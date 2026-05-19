@@ -10,34 +10,50 @@
         return '<' + tag + ' class="alert alert-' + type + '">' + message + '</' + tag + '>';
     }
 
-    function toggleCalcBaseFields($scope) {
+    function togglePayrollCalcFields($scope) {
         ($scope || $(document)).find('.js-calc-type').each(function () {
-            var isPercentage = $(this).val() === 'percentage';
+            var calcType = $(this).val();
             var $container = $(this).closest('form, .modal-body, .card-body, section');
+            var isPercentage = calcType === 'percentage';
+            var isPerUnit = calcType === 'per_unit';
             var $baseFields = $container.find('.calc-base-field');
+            var $unitFields = $container.find('.calc-unit-field');
+            var $fixedFields = $container.find('.calc-fixed-field');
+
             $baseFields.toggle(isPercentage);
+            $unitFields.toggle(isPerUnit);
+            $fixedFields.toggle(!isPerUnit);
+
             if (!isPercentage) {
                 $baseFields.find('input[name="calculation_base"], input[name="calculation_base_edit"]').val('');
+            }
+            if (!isPerUnit) {
+                $unitFields.find('select[name="unit_type"], select[name="unit_type_edit"]').val('none');
+            }
+
+            var $hint = $container.find('.js-default-hint').first();
+            if ($hint.length) {
+                if (isPercentage) {
+                    $hint.text('{{ __("Percentage e.g. 40") }}');
+                } else if (isPerUnit) {
+                    $hint.text('{{ __("Auto from rate × units if blank") }}');
+                } else {
+                    $hint.text('{{ __("Amount in ₹") }}');
+                }
             }
         });
     }
 
     function updateDefaultValueHint($select) {
-        var isPercentage = $select.val() === 'percentage';
-        var $container = $select.closest('form, .modal-body, .card-body');
-        var $defaultInput = $container.find('input[name="default_value"], input[name="default_value_edit"]').first();
-        if ($defaultInput.length) {
-            $defaultInput.attr('placeholder', isPercentage ? '{{ __("Percentage e.g. 40") }}' : '{{ __("Amount in rupees") }}');
-        }
+        togglePayrollCalcFields($select.closest('form, .modal-body, .card-body, section'));
     }
 
     $(document).on('change', '.js-calc-type', function () {
-        toggleCalcBaseFields($(this).closest('form, .modal-body, .card-body, section'));
-        updateDefaultValueHint($(this));
+        togglePayrollCalcFields($(this).closest('form, .modal-body, .card-body, section'));
     });
 
-    toggleCalcBaseFields($('#{{ $formId }}').closest('section'));
-    toggleCalcBaseFields($('#ComponentEditModal'));
+    togglePayrollCalcFields($('#{{ $formId }}').closest('section'));
+    togglePayrollCalcFields($('#ComponentEditModal'));
 
     if ($.fn.DataTable.isDataTable('#{{ $tableId }}')) {
         $('#{{ $tableId }}').DataTable().clear().destroy();
@@ -52,7 +68,8 @@
         columns: isAllowance ? [
             { data: 'name', name: 'name' },
             { data: 'code', name: 'code' },
-            { data: 'calculation_type', name: 'calculation_type' },
+            { data: 'payment_frequency', name: 'payment_frequency', orderable: false },
+            { data: 'basis', name: 'basis', orderable: false },
             { data: 'default_value', name: 'default_value' },
             statusColumn,
             { data: 'company', name: 'company' },
@@ -94,7 +111,7 @@
                 if (response.success) {
                     html = alertHtml('success', response.success);
                     $('#{{ $formId }}')[0].reset();
-                    toggleCalcBaseFields($('#{{ $formId }}').closest('section'));
+                    togglePayrollCalcFields($('#{{ $formId }}').closest('section'));
                     table.ajax.reload();
                 }
                 $('.{{ $resultClass }}').html(html).slideDown(300).delay(5000).slideUp(300);
@@ -110,13 +127,18 @@
             success: function (response) {
                 var d = response.data;
                 $('#component_hidden_id').val(d.id);
-                $('#component_company_id_edit').val(d.company_id);
+                $('input[name="company_id_edit"]').val(d.company_id);
                 $('#component_name_edit').val(d.name);
                 $('#component_code_edit').val(d.code);
                 $('#component_type_edit').val(d.type);
                 $('#component_category_edit').val(d.category);
+                $('#component_payment_frequency_edit').val(d.payment_frequency || 'monthly');
                 $('#component_calculation_type_edit').val(d.calculation_type);
                 $('#component_calculation_base_edit').val(d.calculation_base);
+                $('#component_unit_type_edit').val(d.unit_type || 'none');
+                $('#component_unit_rate_edit').val(d.unit_rate);
+                $('#component_units_per_period_edit').val(d.units_per_period);
+                $('#component_exempt_limit_edit').val(d.exempt_limit);
                 $('#component_default_value_edit').val(d.default_value);
                 $('#component_is_taxable_edit').prop('checked', !!d.is_taxable);
                 $('#component_is_active_edit').prop('checked', !!d.is_active);
@@ -127,8 +149,7 @@
                     $('.component-type-field, .component-category-field').show();
                 }
                 $('.selectpicker').selectpicker('refresh');
-                toggleCalcBaseFields($('#ComponentEditModal'));
-                updateDefaultValueHint($('#component_calculation_type_edit'));
+                togglePayrollCalcFields($('#ComponentEditModal'));
                 $('#ComponentEditModal').modal('show');
             }
         });
@@ -183,7 +204,7 @@
 
     $('.component-modal-close').on('click', function () {
         $('#component_form_edit')[0].reset();
-        toggleCalcBaseFields($('#ComponentEditModal'));
+        togglePayrollCalcFields($('#ComponentEditModal'));
     });
 })(jQuery);
 </script>

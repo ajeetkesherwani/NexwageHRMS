@@ -2,7 +2,7 @@
     <div class="card mb-0">
         <div class="card-body">
             <h3 class="card-title">{{ __('Add Leave Type') }}</h3>
-            <form method="post" id="leave_type_form" class="form-horizontal">
+            <form method="post" id="leave_type_form" class="form-horizontal" novalidate>
                 @csrf
                 <div class="row">
                     <div class="col-md-3 form-group">
@@ -236,7 +236,7 @@
             <span class="leave_result_edit"></span>
 
             <div class="modal-body">
-                <form method="post" id="leave_type_form_edit" class="form-horizontal" enctype="multipart/form-data">
+                <form method="post" id="leave_type_form_edit" class="form-horizontal" enctype="multipart/form-data" novalidate>
                     @csrf
                     <input type="hidden" name="hidden_leave_id" id="hidden_leave_id">
 

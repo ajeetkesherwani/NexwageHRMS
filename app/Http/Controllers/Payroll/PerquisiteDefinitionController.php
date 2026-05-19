@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Models\CompanyPerquisiteDefinition;
+use App\Services\Payroll\ComponentAmountResolver;
+use App\Services\Payroll\PayrollOrganizationScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -25,12 +27,36 @@ class PerquisiteDefinitionController extends Controller
             $query = $this->scopedQuery()
                 ->select(
                     'id', 'company_id', 'code', 'name', 'category', 'valuation_method',
-                    'fixed_amount', 'percentage_value', 'is_active', 'deleted_at'
+                    'fixed_amount', 'percentage_value', 'percentage_base',
+                    'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period',
+                    'is_active', 'deleted_at'
                 );
 
             return datatables()->of($query->with('company:id,company_name')->get())
                 ->setRowId(fn ($row) => $row->id)
                 ->addColumn('company', fn ($data) => $data->company->company_name ?? '')
+                ->addColumn('payment_frequency', fn ($data) => ComponentAmountResolver::paymentFrequencyLabel($data->payment_frequency ?? 'monthly'))
+                ->addColumn('basis', function ($data) {
+                    if ($data->valuation_method === 'per_unit') {
+                        $label = ComponentAmountResolver::unitTypeLabel($data->unit_type ?? 'none');
+                        $rate = (float) ($data->unit_rate ?? 0);
+                        $units = (float) ($data->units_per_period ?? 0);
+                        if ($rate > 0 && $units > 0) {
+                            return $label.' · ₹'.number_format($rate, 2).' × '.number_format($units, 0);
+                        }
+
+                        return $label;
+                    }
+                    if ($data->valuation_method === 'percentage') {
+                        return __(':pct% of :base', [
+                            'pct' => number_format((float) ($data->percentage_value ?? 0), 2),
+                            'base' => $data->percentage_base ?: '—',
+                        ]);
+                    }
+
+                    return __('Fixed');
+                })
+                ->addColumn('default_amount', fn ($data) => '₹'.number_format(ComponentAmountResolver::resolveDefaultMonthly($data), 2))
                 ->addColumn('status', function ($data) {
                     if ($data->trashed()) {
                         return '<span class="badge badge-danger">'.__('Deleted').'</span>';
@@ -61,6 +87,8 @@ class PerquisiteDefinitionController extends Controller
             return abort(403, __('You are not authorized'));
         }
 
+        $this->applyMasterCompanyId($request);
+
         $validator = $this->validator($request);
 
         if ($validator->fails()) {
@@ -89,6 +117,7 @@ class PerquisiteDefinitionController extends Controller
 
         $id = $request->get('hidden_id');
         $this->normalizeEditRequest($request);
+        $this->applyMasterCompanyId($request);
         $validator = $this->validator($request, $id);
 
         if ($validator->fails()) {
@@ -122,11 +151,25 @@ class PerquisiteDefinitionController extends Controller
     {
         $query = CompanyPerquisiteDefinition::withTrashed();
 
-        if (auth()->user()->company_id) {
-            $query->where('company_id', auth()->user()->company_id);
+        $masterCompanyId = PayrollOrganizationScope::masterCompanyId();
+        if ($masterCompanyId) {
+            $query->where('company_id', $masterCompanyId);
         }
 
         return $query;
+    }
+
+    protected function applyMasterCompanyId(Request $request): void
+    {
+        $masterCompanyId = PayrollOrganizationScope::masterCompanyId();
+        if (! $masterCompanyId) {
+            return;
+        }
+
+        $request->merge([
+            'company_id' => $masterCompanyId,
+            'company_id_edit' => $masterCompanyId,
+        ]);
     }
 
     protected function normalizeEditRequest(Request $request): void
@@ -140,6 +183,11 @@ class PerquisiteDefinitionController extends Controller
             'fixed_amount' => $request->input('fixed_amount') ?? $request->input('fixed_amount_edit'),
             'percentage_base' => $request->input('percentage_base') ?? $request->input('percentage_base_edit'),
             'percentage_value' => $request->input('percentage_value') ?? $request->input('percentage_value_edit'),
+            'payment_frequency' => $request->input('payment_frequency') ?? $request->input('payment_frequency_edit'),
+            'unit_type' => $request->input('unit_type') ?? $request->input('unit_type_edit'),
+            'unit_rate' => $request->input('unit_rate') ?? $request->input('unit_rate_edit'),
+            'units_per_period' => $request->input('units_per_period') ?? $request->input('units_per_period_edit'),
+            'exempt_limit' => $request->input('exempt_limit') ?? $request->input('exempt_limit_edit'),
         ]);
     }
 
@@ -158,6 +206,11 @@ class PerquisiteDefinitionController extends Controller
             'name' => 'required|max:191',
             'category' => 'required|max:50',
             'valuation_method' => 'required|in:fixed,percentage,per_unit',
+            'payment_frequency' => 'required|in:monthly,quarterly,half_yearly,annual,one_time',
+            'unit_type' => 'nullable|in:none,per_meal,per_day,per_km,per_unit',
+            'unit_rate' => 'nullable|numeric|min:0',
+            'units_per_period' => 'nullable|numeric|min:0',
+            'exempt_limit' => 'nullable|numeric|min:0',
             'fixed_amount' => 'nullable|numeric|min:0',
             'percentage_value' => 'nullable|numeric|min:0',
         ]);
@@ -181,6 +234,27 @@ class PerquisiteDefinitionController extends Controller
             'is_active' => $request->boolean('is_active') || $request->boolean('is_active_edit', true),
             'effective_from' => $request->input('effective_from'),
             'effective_to' => $request->input('effective_to'),
+            'payment_frequency' => $request->input('payment_frequency', 'monthly'),
+            'unit_type' => $request->input('unit_type', 'none'),
+            'unit_rate' => $request->input('unit_rate'),
+            'units_per_period' => $request->input('units_per_period'),
+            'exempt_limit' => $request->input('exempt_limit'),
+            'fixed_amount' => $this->resolvedFixedAmount($request),
         ];
+    }
+
+    protected function resolvedFixedAmount(Request $request): ?float
+    {
+        if ($request->input('valuation_method') === 'per_unit') {
+            $rate = (float) ($request->input('unit_rate') ?? 0);
+            $units = (float) ($request->input('units_per_period') ?? 0);
+            if ($rate > 0 && $units > 0) {
+                return round($rate * $units, 2);
+            }
+        }
+
+        $amount = $request->input('fixed_amount');
+
+        return $amount !== null && $amount !== '' ? (float) $amount : null;
     }
 }

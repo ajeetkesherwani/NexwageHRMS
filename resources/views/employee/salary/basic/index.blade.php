@@ -1,7 +1,10 @@
+@php
+    $defaultHraCity = ($employee->hra_residence_city_type ?? 'non_metro');
+@endphp
+
 <section>
 
     <span id="allowance_general_result"></span>
-
 
     <div class="mb-3">
         @can('set-salary')
@@ -15,13 +18,17 @@
             <table id="basic_table" class="table ">
                 <thead>
                     <tr>
-                        <th>{{__('Month-Year')}}</th>
                         <th>{{__('Payslip Type')}}</th>
                         @if(config('variable.currency_format')=='suffix')
+                            <th>{{__('CTC')}} ({{config('variable.currency')}})</th>
                             <th>{{__('Basic Salary')}} ({{config('variable.currency')}})</th>
+                            <th>{{__('HRA')}} ({{config('variable.currency')}})</th>
                         @else
+                            <th>({{config('variable.currency')}}) {{__('CTC')}}</th>
                             <th>({{config('variable.currency')}}) {{__('Basic Salary')}}</th>
+                            <th>({{config('variable.currency')}}) {{__('HRA')}}</th>
                         @endif
+                        <th>{{__('City (HRA)')}}</th>
                         <th class="not-exported">{{trans('file.action')}}</th>
                     </tr>
                 </thead>
@@ -30,7 +37,7 @@
     </div>
 
     <div id="basicSalaryformModal" class="modal fade" role="dialog">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
 
                 <div class="modal-header">
@@ -48,17 +55,30 @@
 
                         <div class="row">
                             <div class="col-md-6 form-group">
-                                <label>{{__('Month Year')}} *</label>
-                                <input class="form-control month_year"  name="month_year" type="text" id="month_year">
-                            </div>
-
-                            <div class="col-md-6 form-group">
                                 <label>{{__('Payslip Type')}} *</label>
                                 <select name="payslip_type" id="payslip_type_edit" required class="selectpicker form-control" title="{{__('Selecting',['key'=>__('Payslip Type')])}}...">
                                     <option value="Monthly">{{__('Monthly Payslip')}}</option>
                                     <option value="Hourly">{{__('Hourly Payslip')}}</option>
                                 </select>
                             </div>
+
+                            <div class="col-md-6 form-group">
+                                @if(config('variable.currency_format')=='suffix')
+                                    <label>{{__('CTC (Cost to Company)')}} ({{config('variable.currency')}})</label>
+                                @else
+                                    <label>({{config('variable.currency')}}) {{__('CTC (Cost to Company)')}}</label>
+                                @endif
+                                <input type="number" step="0.01" min="0" name="ctc" id="ctc_edit" placeholder="{{__('Annual or monthly CTC as per your policy')}}" class="form-control">
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('HRA city type')}} *</label>
+                                <select name="hra_city_type" id="basic_salary_hra_city_type" required class="selectpicker form-control" title="{{__('Select...')}}">
+                                    <option value="non_metro" @selected($defaultHraCity === 'non_metro')>{{__('Non-metro (40% of basic)')}}</option>
+                                    <option value="metro" @selected($defaultHraCity === 'metro')>{{__('Metro (50% of basic)')}}</option>
+                                </select>
+                            </div>
+
                             <div class="col-md-6 form-group">
                                 @if(config('variable.currency_format')=='suffix')
                                     <label>{{__('Basic Salary')}} ({{config('variable.currency')}}) *</label>
@@ -66,12 +86,21 @@
                                     <label>({{config('variable.currency')}}) {{__('Basic Salary')}} *</label>
                                 @endif
 
-                                <input type="text" name="basic_salary" id="basic_salary_edit" placeholder="{{__('0.00')}}"  class="form-control">
+                                <input type="number" step="0.01" min="0" name="basic_salary" id="basic_salary_edit" placeholder="{{__('0.00')}}"  class="form-control" required>
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                @if(config('variable.currency_format')=='suffix')
+                                    <label>{{__('HRA')}} ({{config('variable.currency')}})</label>
+                                @else
+                                    <label>({{config('variable.currency')}}) {{__('HRA')}}</label>
+                                @endif
+                                <input type="number" step="0.01" min="0" name="hra_amount" id="hra_amount_edit" placeholder="{{__('0.00')}}" class="form-control">
+                                <small class="text-muted">{{ __('Auto-filled from basic and city; you can increase or decrease before save.') }}</small>
                             </div>
 
                             <div class="container">
                                 <br><br>
-                                <span class="text-danger"><i></i></span> <br><br>
                                 <div class="form-group" align="center">
                                     <input type="hidden" name="action" id="basic_salary_action"/>
                                     <input type="hidden" name="hidden_id" id="basic_salary_hidden_id"/>
@@ -109,4 +138,3 @@
 
 
 </section>
-

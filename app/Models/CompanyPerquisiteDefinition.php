@@ -15,11 +15,15 @@ class CompanyPerquisiteDefinition extends Model
         'taxable_new_regime', 'taxable_old_regime',
         'show_on_payslip', 'payslip_label', 'is_active',
         'effective_from', 'effective_to',
+        'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period', 'exempt_limit',
     ];
 
     protected $casts = [
         'fixed_amount' => 'decimal:2',
         'percentage_value' => 'decimal:2',
+        'unit_rate' => 'decimal:2',
+        'units_per_period' => 'decimal:2',
+        'exempt_limit' => 'decimal:2',
         'taxable_new_regime' => 'boolean',
         'taxable_old_regime' => 'boolean',
         'show_on_payslip' => 'boolean',

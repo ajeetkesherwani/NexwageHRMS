@@ -112,12 +112,12 @@
                             </li>
                         @endcan
                         @can('customize-setting')
-                            <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
+                            {{-- <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li> --}}
                             <li id="allowance_master"><a href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
                             <li id="perquisite_definitions"><a href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
                             <li id="designation_salary_defaults"><a href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults') }}</a></li>
                             <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary Structure') }}</a></li>
-                            <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{ __('Assign Employee Salary') }}</a></li>
+                            {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{ __('Assign Employee Salary') }}</a></li> --}}
                         @endcan
                         @can('access-variable_method')
                             <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>

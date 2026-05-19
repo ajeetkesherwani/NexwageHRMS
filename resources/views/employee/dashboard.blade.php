@@ -418,6 +418,15 @@
                                                         </select>
                                                     </div>
                                                     <div class="col-md-4 form-group">
+                                                        <label class="text-bold">{{__('HRA city type')}}</label>
+                                                        <input type="hidden" name="hra_residence_city_type_hidden" value="{{ $employee->hra_residence_city_type ?? 'non_metro' }}"/>
+                                                        <select name="hra_residence_city_type" id="hra_residence_city_type" class="selectpicker form-control" title="{{__('Select...')}}">
+                                                            <option value="non_metro">{{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
+                                                            <option value="metro">{{__('Metro city (50% of basic for HRA suggestion)')}}</option>
+                                                        </select>
+                                                        <small class="text-muted">{{__('Default: non-metro. Edit anytime; used in payroll allowance mapping.') }}</small>
+                                                    </div>
+                                                    <div class="col-md-4 form-group">
                                                         <label class="text-bold">{{__('Professional Tax State')}}</label>
                                                         <input type="text" name="professional_tax_state" id="professional_tax_state" placeholder="{{__('Professional Tax State')}}" class="form-control" value="{{$employee->professional_tax_state}}">
                                                     </div>
@@ -679,6 +688,7 @@
     $('#status_id').selectpicker('val', $('input[name="status_id_hidden"]').val());
     $('#office_shift_id').selectpicker('val', $('input[name="office_shift_id_hidden"]').val());
     $('#tax_regime').selectpicker('val', $('input[name="tax_regime_hidden"]').val());
+    $('#hra_residence_city_type').selectpicker('val', $('input[name="hra_residence_city_type_hidden"]').val() || 'non_metro');
     $('#account_type').selectpicker('val', $('input[name="account_type_hidden"]').val());
 
 
@@ -747,33 +757,19 @@
        @include('employee.salary.basic.index_js') //employee.salary.index_js.blade.php - both are same
     });
 
-    $('#salary_allowance-tab').one('click', function (e) {
-        @include('employee.salary.allowance.index_js')
+    $('#payroll_allowances-tab').on('shown.bs.tab', function () {
+        if (typeof window.initEmployeePayrollAllowances === 'function') {
+            window.initEmployeePayrollAllowances();
+        }
     });
 
-    $('#salary_commission-tab').one('click', function (e) {
-        @include('employee.salary.commission.index_js')
+    $('#payroll_perquisites-tab').on('shown.bs.tab', function () {
+        if (typeof window.initEmployeePayrollPerquisites === 'function') {
+            window.initEmployeePayrollPerquisites();
+        }
     });
 
-    $('#salary_loan-tab').one('click', function (e) {
-        @include('employee.salary.loan.index_js')
-    });
-
-    $('#salary_deduction-tab').one('click', function (e) {
-        @include('employee.salary.deduction.index_js')
-    });
-
-   $('#other_payment-tab').one('click', function (e) {
-        @include('employee.salary.other_payment.index_js')
-    });
-
-    $('#salary_overtime-tab').one('click', function (e) {
-        @include('employee.salary.overtime.index_js')
-    });
-
-    $('#salary_pension-tab').one('click', function (e) {
-        @include('employee.salary.pension_amount_js')
-    });
+    {{-- Legacy salary sub-tab loaders removed (use Allowances & Perquisites tab) --}}
 
 
     $('#leave-tab').one('click', function (e) {

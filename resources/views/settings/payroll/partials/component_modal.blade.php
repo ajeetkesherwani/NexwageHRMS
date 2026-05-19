@@ -1,5 +1,5 @@
 <div id="ComponentEditModal" class="modal fade" role="dialog">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">{{ trans('file.Edit') }}</h5>
@@ -12,11 +12,11 @@
                     <input type="hidden" name="hidden_id" id="component_hidden_id">
                     <input type="hidden" name="is_allowance_form" id="component_is_allowance_form" value="0">
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{ trans('file.Company') }}</label>
-                            <x-company-dropdown name="company_id_edit" id="component_company_id_edit" />
+                        <div class="col-md-4 form-group">
+                            <label>{{ __('Company') }}</label>
+                            @include('settings.payroll.partials.payroll_company_field', ['fieldName' => 'company_id_edit'])
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label>{{ __('Name') }} *</label>
                             <input type="text" name="name_edit" id="component_name_edit" class="form-control">
                         </div>
@@ -42,22 +42,7 @@
                                 <option value="other">{{ __('Other') }}</option>
                             </select>
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label>{{ __('Calculation') }}</label>
-                            <select name="calculation_type_edit" id="component_calculation_type_edit" class="form-control selectpicker js-calc-type">
-                                <option value="fixed">{{ __('Fixed') }}</option>
-                                <option value="percentage">{{ __('Percentage') }}</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 form-group calc-base-field" style="display:none;">
-                            <label>{{ __('Base code') }}</label>
-                            <input type="text" name="calculation_base_edit" id="component_calculation_base_edit" class="form-control" placeholder="{{ __('e.g. BASIC') }}">
-                            <small class="text-muted">{{ __('% of this component code') }}</small>
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>{{ __('Default value') }}</label>
-                            <input type="number" step="0.01" min="0" name="default_value_edit" id="component_default_value_edit" class="form-control">
-                        </div>
+                        @include('settings.payroll.partials.payroll_master_fields', ['suffix' => '_edit', 'idPrefix' => 'component_'])
                         <div class="col-md-12 form-group">
                             <label><input type="checkbox" name="is_taxable_edit" id="component_is_taxable_edit" value="1"> {{ __('Taxable') }}</label>
                             <label class="ml-3"><input type="checkbox" name="is_active_edit" id="component_is_active_edit" value="1"> {{ __('Active') }}</label>
@@ -69,3 +54,4 @@
         </div>
     </div>
 </div>
+

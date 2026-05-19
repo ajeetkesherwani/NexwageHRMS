@@ -315,6 +315,8 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('bank_account/{id}/delete', [EmployeeBankAccountController::class, 'destroy'])->name('bank_account.destroy');
 
         Route::post('employees/{employee}/storeSalary', [EmployeeController::class, 'storeSalary'])->name('employees_basicSalary.store');
+        Route::get('payroll_setup/{employee}/load', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'load'])->name('employee.payroll_setup.load');
+        Route::post('payroll_setup/{employee}', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'store'])->name('employee.payroll_setup.store');
 
         Route::get('salary_basic', [SalaryBasicController::class, 'index'])->name('salary_basic.index');
         Route::get('salary_basic/{employee}', [SalaryBasicController::class, 'show'])->name('salary_basic.show');

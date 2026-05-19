@@ -70,6 +70,7 @@ class Employee extends Model
 		'aadhaar_number',
 		'tax_regime',
 		'professional_tax_state',
+		'hra_residence_city_type',
 		'blood_grp',
 	];
 

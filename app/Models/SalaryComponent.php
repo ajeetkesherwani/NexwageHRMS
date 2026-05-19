@@ -28,11 +28,19 @@ class SalaryComponent extends Model
         'is_part_of_ctc',
         'show_on_payslip',
         'payslip_order',
+        'payment_frequency',
+        'unit_type',
+        'unit_rate',
+        'units_per_period',
+        'exempt_limit',
         'is_active',
     ];
 
     protected $casts = [
         'default_value' => 'decimal:2',
+        'unit_rate' => 'decimal:2',
+        'units_per_period' => 'decimal:2',
+        'exempt_limit' => 'decimal:2',
         'is_statutory' => 'boolean',
         'is_taxable' => 'boolean',
         'is_pf_applicable' => 'boolean',

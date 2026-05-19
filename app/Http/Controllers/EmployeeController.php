@@ -13,6 +13,7 @@ use App\Models\office_shift;
 use App\Models\QualificationEducationLevel;
 use App\Models\QualificationLanguage;
 use App\Models\QualificationSkill;
+use App\Models\EmployeeLeaveTypeDetail;
 use App\Models\LeaveType;
 use App\Models\status;
 use App\Models\User;
@@ -248,6 +249,7 @@ class EmployeeController extends Controller
                         'aadhaar_number',
                         'tax_regime',
                         'professional_tax_state',
+                        'hra_residence_city_type',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -275,6 +277,7 @@ class EmployeeController extends Controller
                         'pan_number' => 'nullable|regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/',
                         'aadhaar_number' => 'nullable|numeric|digits:12',
                         'tax_regime' => 'required|in:old,new',
+                        'hra_residence_city_type' => 'nullable|in:non_metro,metro',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
                         'ifsc_code' => 'nullable',
@@ -317,6 +320,7 @@ class EmployeeController extends Controller
                 $data['aadhaar_number'] = $request->aadhaar_number;
                 $data['tax_regime'] = $request->tax_regime;
                 $data['professional_tax_state'] = $request->professional_tax_state;
+                $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
                 $data['is_active'] = 1;
 
                 $bank_account_data = [];
@@ -550,6 +554,7 @@ class EmployeeController extends Controller
                         'aadhaar_number',
                         'tax_regime',
                         'professional_tax_state',
+                        'hra_residence_city_type',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -576,6 +581,7 @@ class EmployeeController extends Controller
                         'pan_number' => 'nullable|regex:/^[A-Z]{5}[0-9]{4}[A-Z]{1}$/',
                         'aadhaar_number' => 'nullable|numeric|digits:12',
                         'tax_regime' => 'required|in:old,new',
+                        'hra_residence_city_type' => 'nullable|in:non_metro,metro',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
                         'ifsc_code' => 'nullable',
@@ -629,6 +635,7 @@ class EmployeeController extends Controller
                 $data['aadhaar_number'] = $request->aadhaar_number;
                 $data['tax_regime'] = $request->tax_regime;
                 $data['professional_tax_state'] = $request->professional_tax_state;
+                $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
 
                 $bank_account_data = [];
                 if ($request->bank_name || $request->account_number) {
@@ -673,10 +680,14 @@ class EmployeeController extends Controller
                 $user['contact_no'] = $request->contact_no;
                 $user['is_active'] = 1;
 
+                $existingEmployee = Employee::find($employee);
+                $previousCompanyId = $existingEmployee?->company_id;
+
                 DB::beginTransaction();
                 try {
                     User::whereId($employee)->update($user);
-                    employee::find($employee)->update($data);
+                    $updatedEmployee = employee::find($employee);
+                    $updatedEmployee->update($data);
 
                     if (!empty($bank_account_data)) {
                         EmployeeBankAccount::updateOrCreate(
@@ -687,6 +698,12 @@ class EmployeeController extends Controller
 
                     $usertest = User::find($employee); //--new--
                     $usertest->syncRoles($data['role_users_id']); //--new--
+
+                    if ($previousCompanyId != $data['company_id']) {
+                        $this->initializeLeaveBalancesForEmployee($updatedEmployee->fresh());
+                    } else {
+                        $this->syncEmployeeLeaveTypeDetailFromMasters($updatedEmployee->fresh());
+                    }
 
                     DB::commit();
                 } catch (Exception $e) {
@@ -1146,11 +1163,58 @@ class EmployeeController extends Controller
                 );
             }
 
+            $this->syncEmployeeLeaveTypeDetailFromMasters($employee);
+
             DB::commit();
 
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;
         }
+    }
+
+    protected function syncEmployeeLeaveTypeDetailFromMasters(Employee $employee): void
+    {
+        $currentYear = Carbon::now()->year;
+
+        $leaveTypes = LeaveType::query()
+            ->where(function ($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)
+                    ->orWhereNull('company_id');
+            })
+            ->get();
+
+        if ($leaveTypes->isEmpty()) {
+            return;
+        }
+
+        $dataLeaveType = [];
+        foreach ($leaveTypes as $leaveType) {
+            $balance = DB::table('employee_leave_balances')
+                ->where('employee_id', $employee->id)
+                ->where('leave_type_id', $leaveType->id)
+                ->where('year', $currentYear)
+                ->first();
+
+            $allocated = $balance
+                ? (float) $balance->opening_balance
+                : (float) ($leaveType->allocation_value ?: $leaveType->allocated_day);
+
+            $remaining = $balance
+                ? (float) $balance->remaining
+                : $allocated;
+
+            $dataLeaveType[] = [
+                'leave_type_id' => $leaveType->id,
+                'leave_type' => $leaveType->leave_type,
+                'allocated_day' => round($allocated, 2),
+                'remaining_allocated_day' => round(max($remaining, 0), 2),
+            ];
+        }
+
+        EmployeeLeaveTypeDetail::updateOrCreate(
+            ['employee_id' => $employee->id],
+            ['leave_type_detail' => serialize($dataLeaveType)]
+        );
     }
 }

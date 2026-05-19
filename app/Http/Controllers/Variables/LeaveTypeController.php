@@ -8,6 +8,9 @@ use App\Models\LeaveType;
 use App\Models\Company;
 use App\Models\Employee;
 use App\Models\EmployeeLeaveAllocation;
+use App\Models\EmployeeLeaveBalance;
+use App\Models\EmployeeLeaveTypeDetail;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class LeaveTypeController extends Controller
@@ -85,10 +88,16 @@ class LeaveTypeController extends Controller
 
     public function store(Request $request)
     {
+        $this->normalizeLeaveTypeInputs($request);
+
         $validated = $request->validate([
             'company_id' => 'nullable|exists:companies,id',
             'leave_type' => 'required|string|max:255',
             'leave_code' => 'nullable|string|max:50',
+            'allocated_day' => 'nullable|numeric|min:0',
+            'max_per_month' => 'nullable|numeric|min:0',
+            'max_consecutive_days' => 'nullable|integer|min:1',
+            'applicable_gender' => 'nullable|in:all,male,female',
             'allocation_frequency' => 'required|in:onboarding,monthly,quarterly,yearly',
             'allocation_value' => 'required|numeric|min:0',
             'pro_rata_applicable' => 'nullable|in:0,1',
@@ -97,6 +106,8 @@ class LeaveTypeController extends Controller
             'carry_forward_allowed' => 'nullable|in:0,1',
             'max_carry_forward' => 'nullable|numeric|min:0',
             'is_paid' => 'nullable|boolean',
+            'allow_exceed' => 'nullable|boolean',
+            'is_system_generated' => 'nullable|boolean',
             'allow_half_day' => 'nullable|boolean',
             'requires_approval' => 'nullable|boolean',
             'allocation_day' => 'nullable|integer|min:1|max:31',
@@ -119,9 +130,11 @@ class LeaveTypeController extends Controller
         $validated['pro_rata_applicable'] = $request->pro_rata_applicable ?? 0;
         $validated['is_accrual_based'] = $request->is_accrual_based ?? 0;
         $validated['carry_forward_allowed'] = $request->carry_forward_allowed ?? 0;
-        $validated['is_paid'] = $request->has('is_paid');
-        $validated['allow_half_day'] = $request->has('allow_half_day');
-        $validated['requires_approval'] = $request->has('requires_approval');
+        $validated['is_paid'] = $request->boolean('is_paid');
+        $validated['allow_exceed'] = $request->boolean('allow_exceed');
+        $validated['is_system_generated'] = $request->boolean('is_system_generated');
+        $validated['allow_half_day'] = $request->boolean('allow_half_day');
+        $validated['requires_approval'] = $request->boolean('requires_approval');
 
         // Capture new fields
         $validated['allocation_day'] = $request->allocation_day;
@@ -158,6 +171,8 @@ class LeaveTypeController extends Controller
                     ]);
                 }
             }
+
+            $this->syncLeaveBalancesForLeaveType($leaveType);
             DB::commit();
 
             if ($request->ajax()) {
@@ -202,10 +217,16 @@ class LeaveTypeController extends Controller
             $request->merge($mapped);
         }
 
+        $this->normalizeLeaveTypeInputs($request);
+
         $validated = $request->validate([
             'company_id' => 'nullable|exists:companies,id',
             'leave_type' => 'required|string|max:255',
             'leave_code' => 'nullable|string|max:50',
+            'allocated_day' => 'nullable|numeric|min:0',
+            'max_per_month' => 'nullable|numeric|min:0',
+            'max_consecutive_days' => 'nullable|integer|min:1',
+            'applicable_gender' => 'nullable|in:all,male,female',
             'allocation_frequency' => 'required|in:onboarding,monthly,quarterly,yearly',
             'allocation_value' => 'required|numeric|min:0',
             'pro_rata_applicable' => 'nullable|in:0,1',
@@ -214,6 +235,8 @@ class LeaveTypeController extends Controller
             'carry_forward_allowed' => 'nullable|in:0,1',
             'max_carry_forward' => 'nullable|numeric|min:0',
             'is_paid' => 'nullable|boolean',
+            'allow_exceed' => 'nullable|boolean',
+            'is_system_generated' => 'nullable|boolean',
             'allow_half_day' => 'nullable|boolean',
             'requires_approval' => 'nullable|boolean',
             'allocation_day' => 'nullable|integer|min:1|max:31',
@@ -236,9 +259,11 @@ class LeaveTypeController extends Controller
         $validated['pro_rata_applicable'] = $request->pro_rata_applicable ?? 0;
         $validated['is_accrual_based'] = $request->is_accrual_based ?? 0;
         $validated['carry_forward_allowed'] = $request->carry_forward_allowed ?? 0;
-        $validated['is_paid'] = $request->has('is_paid');
-        $validated['allow_half_day'] = $request->has('allow_half_day');
-        $validated['requires_approval'] = $request->has('requires_approval');
+        $validated['is_paid'] = $request->boolean('is_paid');
+        $validated['allow_exceed'] = $request->boolean('allow_exceed');
+        $validated['is_system_generated'] = $request->boolean('is_system_generated');
+        $validated['allow_half_day'] = $request->boolean('allow_half_day');
+        $validated['requires_approval'] = $request->boolean('requires_approval');
 
         // Capture new fields
         $validated['allocation_day'] = $request->allocation_day;
@@ -248,6 +273,7 @@ class LeaveTypeController extends Controller
         $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
 
         $leaveType->update($validated);
+        $this->syncLeaveBalancesForLeaveType($leaveType->fresh());
         
         if ($request->ajax()) {
             return response()->json(['success' => __('Data is successfully updated')]);
@@ -265,5 +291,171 @@ class LeaveTypeController extends Controller
             return response()->json(['success' => __('Data is successfully deleted')]);
         }
         return redirect()->route('leave_type.index')->with('success', __('Leave type deleted successfully.'));
+    }
+
+    protected function normalizeLeaveTypeInputs(Request $request): void
+    {
+        $frequency = $request->input('allocation_frequency');
+        $allocatedDay = (float) $request->input('allocated_day', 0);
+        $allocationValue = (float) $request->input('allocation_value', 0);
+
+        $normalized = [];
+
+        if ($allocationValue <= 0 && $allocatedDay > 0) {
+            $normalized['allocation_value'] = $allocatedDay;
+        }
+
+        if (! in_array($frequency, ['monthly', 'yearly'], true)) {
+            $normalized['allocation_day'] = null;
+        }
+
+        if ($frequency !== 'yearly') {
+            $normalized['allocation_month'] = null;
+        }
+
+        if ($frequency !== 'quarterly') {
+            $normalized['allocation_offset_days'] = null;
+        }
+
+        if ($request->input('year_type') !== 'financial') {
+            $normalized['financial_year_start_month'] = null;
+        }
+
+        foreach (['allocated_day', 'max_per_month', 'accrual_per_month', 'max_carry_forward'] as $field) {
+            if ($request->input($field) === '') {
+                $normalized[$field] = null;
+            }
+        }
+
+        if ($request->input('max_consecutive_days') === '') {
+            $normalized['max_consecutive_days'] = null;
+        }
+
+        if (! $request->filled('applicable_gender')) {
+            $normalized['applicable_gender'] = 'all';
+        }
+
+        if ($normalized) {
+            $request->merge($normalized);
+        }
+    }
+
+    protected function syncLeaveBalancesForLeaveType(LeaveType $leaveType): void
+    {
+        $currentYear = Carbon::now()->year;
+
+        $employeesQuery = Employee::query()->where('is_active', 1);
+        if ($leaveType->company_id) {
+            $employeesQuery->where('company_id', $leaveType->company_id);
+        }
+
+        $employeesQuery->chunkById(100, function ($employees) use ($leaveType, $currentYear) {
+            foreach ($employees as $employee) {
+                $openingBalance = $this->calculateOpeningBalance($leaveType, $employee, $currentYear);
+
+                $existing = EmployeeLeaveBalance::where('employee_id', $employee->id)
+                    ->where('leave_type_id', $leaveType->id)
+                    ->where('year', $currentYear)
+                    ->first();
+
+                $used = (float) ($existing->used ?? 0);
+
+                EmployeeLeaveBalance::updateOrCreate(
+                    [
+                        'employee_id' => $employee->id,
+                        'leave_type_id' => $leaveType->id,
+                        'year' => $currentYear,
+                    ],
+                    [
+                        'opening_balance' => $openingBalance,
+                        'used' => $used,
+                        'remaining' => max($openingBalance - $used, 0),
+                    ]
+                );
+
+                $this->syncEmployeeLeaveTypeDetail($employee);
+            }
+        });
+    }
+
+    protected function calculateOpeningBalance(LeaveType $leaveType, Employee $employee, int $currentYear): float
+    {
+        if ($leaveType->is_accrual_based) {
+            return 0;
+        }
+
+        $allocationValue = (float) ($leaveType->allocation_value ?: $leaveType->allocated_day);
+        $joiningDate = $this->employeeJoiningDate($employee);
+        $isNewJoinerThisYear = $joiningDate->year === $currentYear;
+
+        $yearEnd = Carbon::create($currentYear, 12, 31);
+        $daysInYear = $joiningDate->isLeapYear() ? 366 : 365;
+        $remainingDays = $joiningDate->greaterThan($yearEnd) ? 0 : $joiningDate->diffInDays($yearEnd) + 1;
+        $proRataFactor = min($remainingDays / $daysInYear, 1);
+
+        $remainingQuarters = 4 - (int) ceil($joiningDate->month / 3) + 1;
+
+        $openingBalance = match ($leaveType->allocation_frequency) {
+            'onboarding' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? $allocationValue * $proRataFactor
+                : $allocationValue,
+            'quarterly' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? ($allocationValue / 4) * $remainingQuarters
+                : $allocationValue,
+            'monthly', 'yearly' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? $allocationValue * $proRataFactor
+                : $allocationValue,
+            default => $allocationValue,
+        };
+
+        return round(max($openingBalance, 0), 2);
+    }
+
+    protected function employeeJoiningDate(Employee $employee): Carbon
+    {
+        try {
+            return $employee->joining_date ? Carbon::parse($employee->joining_date) : Carbon::now();
+        } catch (\Throwable) {
+            return Carbon::now();
+        }
+    }
+
+    protected function syncEmployeeLeaveTypeDetail(Employee $employee): void
+    {
+        $currentYear = Carbon::now()->year;
+
+        $rows = LeaveType::query()
+            ->leftJoin('employee_leave_balances', function ($join) use ($employee, $currentYear) {
+                $join->on('employee_leave_balances.leave_type_id', '=', 'leave_types.id')
+                    ->where('employee_leave_balances.employee_id', '=', $employee->id)
+                    ->where('employee_leave_balances.year', '=', $currentYear);
+            })
+            ->where(function ($query) use ($employee) {
+                $query->where('leave_types.company_id', $employee->company_id)
+                    ->orWhereNull('leave_types.company_id');
+            })
+            ->orderBy('leave_types.leave_type')
+            ->get([
+                'leave_types.id as leave_type_id',
+                'leave_types.leave_type',
+                DB::raw('COALESCE(NULLIF(leave_types.allocation_value, 0), leave_types.allocated_day, employee_leave_balances.opening_balance, 0) as allocated_day'),
+                DB::raw('COALESCE(employee_leave_balances.remaining, COALESCE(NULLIF(leave_types.allocation_value, 0), leave_types.allocated_day, 0)) as remaining_allocated_day'),
+            ])
+            ->map(function ($row) {
+                return [
+                    'leave_type_id' => $row->leave_type_id,
+                    'leave_type' => $row->leave_type,
+                    'allocated_day' => round((float) $row->allocated_day, 2),
+                    'remaining_allocated_day' => round(max((float) $row->remaining_allocated_day, 0), 2),
+                ];
+            })
+            ->all();
+
+        if (! empty($rows)) {
+            EmployeeLeaveTypeDetail::updateOrCreate(
+                ['employee_id' => $employee->id],
+                ['leave_type_detail' => serialize($rows)]
+            );
+        }
     }
 }

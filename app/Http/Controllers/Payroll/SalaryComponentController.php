@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Payroll;
 
 use App\Http\Controllers\Controller;
 use App\Models\SalaryComponent;
+use App\Services\Payroll\ComponentAmountResolver;
+use App\Services\Payroll\PayrollOrganizationScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -35,7 +37,9 @@ class SalaryComponentController extends Controller
             $query = $this->scopedQuery()
                 ->select(
                     'id', 'company_id', 'name', 'code', 'type', 'category',
-                    'calculation_type', 'calculation_base', 'default_value', 'is_active', 'deleted_at'
+                    'calculation_type', 'calculation_base', 'default_value',
+                    'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period',
+                    'is_active', 'deleted_at'
                 );
 
             if ($categoryFilter === 'allowance') {
@@ -45,12 +49,34 @@ class SalaryComponentController extends Controller
             return datatables()->of($query->with('company:id,company_name')->get())
                 ->setRowId(fn ($row) => $row->id)
                 ->addColumn('company', fn ($data) => $data->company->company_name ?? '')
-                ->addColumn('default_value', function ($data) {
+                ->addColumn('payment_frequency', fn ($data) => ComponentAmountResolver::paymentFrequencyLabel($data->payment_frequency ?? 'monthly'))
+                ->addColumn('basis', function ($data) {
+                    if ($data->calculation_type === 'per_unit') {
+                        $label = ComponentAmountResolver::unitTypeLabel($data->unit_type ?? 'none');
+                        $rate = (float) ($data->unit_rate ?? 0);
+                        $units = (float) ($data->units_per_period ?? 0);
+                        if ($rate > 0 && $units > 0) {
+                            return $label.' · ₹'.number_format($rate, 2).' × '.number_format($units, 0);
+                        }
+
+                        return $label.' · '.__('Per unit');
+                    }
                     if ($data->calculation_type === 'percentage') {
-                        return number_format((float) $data->default_value, 2).'%';
+                        return __(':pct% of :base', [
+                            'pct' => number_format((float) $data->default_value, 2),
+                            'base' => $data->calculation_base ?: '—',
+                        ]);
                     }
 
-                    return number_format((float) $data->default_value, 2);
+                    return __('Fixed');
+                })
+                ->addColumn('default_value', function ($data) {
+                    $monthly = ComponentAmountResolver::resolveDefaultMonthly($data);
+                    if ($data->calculation_type === 'percentage') {
+                        return number_format((float) $data->default_value, 2).'% · ≈ ₹'.number_format($monthly, 2);
+                    }
+
+                    return '₹'.number_format($monthly, 2);
                 })
                 ->addColumn('status', function ($data) {
                     if ($data->trashed()) {
@@ -96,6 +122,8 @@ class SalaryComponentController extends Controller
         if (! auth()->user()->can('customize-setting')) {
             return abort(403, __('You are not authorized'));
         }
+
+        $this->applyMasterCompanyId($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -143,6 +171,7 @@ class SalaryComponentController extends Controller
 
         $id = $request->get('hidden_id');
         $this->normalizeEditRequest($request);
+        $this->applyMasterCompanyId($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -178,14 +207,27 @@ class SalaryComponentController extends Controller
 
     protected function scopedQuery()
     {
-        $user = auth()->user();
         $query = SalaryComponent::withTrashed();
 
-        if ($user->company_id) {
-            $query->where('company_id', $user->company_id);
+        $masterCompanyId = PayrollOrganizationScope::masterCompanyId();
+        if ($masterCompanyId) {
+            $query->where('company_id', $masterCompanyId);
         }
 
         return $query;
+    }
+
+    protected function applyMasterCompanyId(Request $request): void
+    {
+        $masterCompanyId = PayrollOrganizationScope::masterCompanyId();
+        if (! $masterCompanyId) {
+            return;
+        }
+
+        $request->merge([
+            'company_id' => $masterCompanyId,
+            'company_id_edit' => $masterCompanyId,
+        ]);
     }
 
     protected function normalizeEditRequest(Request $request): void
@@ -199,6 +241,11 @@ class SalaryComponentController extends Controller
             'calculation_type' => $request->input('calculation_type') ?? $request->input('calculation_type_edit'),
             'calculation_base' => $request->input('calculation_base') ?? $request->input('calculation_base_edit'),
             'default_value' => $request->input('default_value') ?? $request->input('default_value_edit'),
+            'payment_frequency' => $request->input('payment_frequency') ?? $request->input('payment_frequency_edit'),
+            'unit_type' => $request->input('unit_type') ?? $request->input('unit_type_edit'),
+            'unit_rate' => $request->input('unit_rate') ?? $request->input('unit_rate_edit'),
+            'units_per_period' => $request->input('units_per_period') ?? $request->input('units_per_period_edit'),
+            'exempt_limit' => $request->input('exempt_limit') ?? $request->input('exempt_limit_edit'),
         ]);
     }
 
@@ -218,7 +265,12 @@ class SalaryComponentController extends Controller
                     ->ignore($id),
             ],
             'type' => Rule::requiredIf($category !== 'allowance'),
-            'calculation_type' => 'required|in:fixed,percentage',
+            'calculation_type' => 'required|in:fixed,percentage,per_unit',
+            'payment_frequency' => 'required|in:monthly,quarterly,half_yearly,annual,one_time',
+            'unit_type' => 'nullable|in:none,per_meal,per_day,per_km,per_unit',
+            'unit_rate' => 'nullable|numeric|min:0',
+            'units_per_period' => 'nullable|numeric|min:0',
+            'exempt_limit' => 'nullable|numeric|min:0',
             'calculation_base' => [
                 Rule::requiredIf($request->input('calculation_type') === 'percentage'),
                 'nullable',
@@ -245,7 +297,6 @@ class SalaryComponentController extends Controller
             'calculation_base' => $calcType === 'percentage'
                 ? ($request->input('calculation_base') ?? $request->input('calculation_base_edit'))
                 : null,
-            'default_value' => $request->input('default_value') ?? $request->input('default_value_edit'),
             'is_taxable' => $request->boolean('is_taxable') || $request->boolean('is_taxable_edit'),
             'is_pf_applicable' => $request->boolean('is_pf_applicable') || $request->boolean('is_pf_applicable_edit'),
             'is_esic_applicable' => $request->boolean('is_esic_applicable') || $request->boolean('is_esic_applicable_edit'),
@@ -254,6 +305,29 @@ class SalaryComponentController extends Controller
             'show_on_payslip' => $request->boolean('show_on_payslip', true) || $request->boolean('show_on_payslip_edit', true),
             'is_active' => $request->boolean('is_active', true) || $request->boolean('is_active_edit', true),
             'payslip_order' => (int) ($request->input('payslip_order') ?? $request->input('payslip_order_edit') ?? 0),
+            'payment_frequency' => $request->input('payment_frequency', 'monthly'),
+            'unit_type' => $request->input('unit_type', 'none'),
+            'unit_rate' => $request->input('unit_rate'),
+            'units_per_period' => $request->input('units_per_period'),
+            'exempt_limit' => $request->input('exempt_limit'),
+            'default_value' => $this->resolvedDefaultValue($request),
         ];
+    }
+
+    protected function resolvedDefaultValue(Request $request): float
+    {
+        $calcType = $request->input('calculation_type') ?? $request->input('calculation_type_edit');
+        $explicit = $request->input('default_value') ?? $request->input('default_value_edit');
+
+        if ($calcType === 'per_unit') {
+            $rate = (float) ($request->input('unit_rate') ?? $request->input('unit_rate_edit') ?? 0);
+            $units = (float) ($request->input('units_per_period') ?? $request->input('units_per_period_edit') ?? 0);
+
+            if ($rate > 0 && $units > 0) {
+                return round($rate * $units, 2);
+            }
+        }
+
+        return (float) ($explicit ?? 0);
     }
 }

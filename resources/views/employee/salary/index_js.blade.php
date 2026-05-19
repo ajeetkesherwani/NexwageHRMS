@@ -1,4 +1,39 @@
 
+    function salaryBasicFormatMoney(val) {
+        if (val === '' || val === null || val === undefined) {
+            return '—';
+        }
+        var num = parseFloat(val);
+        if (isNaN(num)) {
+            return '—';
+        }
+        var s = num.toFixed(2);
+        if ('{{ config('variable.currency_format') }}' === 'suffix') {
+            return s + ' {{ config('variable.currency') }}';
+        }
+        return '{{ config('variable.currency') }} ' + s;
+    }
+
+    function updateBasicSalaryHraPreview() {
+        var b = parseFloat($('#basic_salary_edit').val());
+        var city = $('#basic_salary_hra_city_type').val() || 'non_metro';
+        var pct = city === 'metro' ? 0.5 : 0.4;
+        if (isNaN(b) || b < 0) {
+            $('#basic_hra_preview').val('—');
+            return;
+        }
+        $('#basic_hra_preview').val(salaryBasicFormatMoney(b * pct));
+    }
+
+    function applyBasicFromCtcIfNeeded() {
+        var c = parseFloat($('#ctc_edit').val());
+        var pct = parseFloat(window.SALARY_BASIC_BASIC_PCT || 40);
+        if (!isNaN(c) && c > 0) {
+            $('#basic_salary_edit').val((c * pct / 100).toFixed(2));
+        }
+        updateBasicSalaryHraPreview();
+    }
+
     $('#basic_table').DataTable().clear().destroy();
 
     var table_table = $('#basic_table').DataTable({
@@ -45,16 +80,35 @@
                 name: 'payslip_type',
             },
             {
+                data: 'ctc_display',
+                name: 'ctc',
+                defaultContent: '',
+                render: function (data) {
+                    if (!data && data !== 0 && data !== '0') {
+                        return '—';
+                    }
+                    return salaryBasicFormatMoney(data);
+                }
+            },
+            {
                 data: 'basic_salary',
                 name: 'basic_salary',
                 render: function (data) {
-                    if ('{{config('variable.currency_format') =='suffix'}}') {
-                        return data + ' {{config('variable.currency')}}';
-                    } else {
-                        return '{{config('variable.currency')}} ' + data;
-
-                    }
+                    return salaryBasicFormatMoney(data);
                 }
+            },
+            {
+                data: 'hra_suggestion',
+                name: 'hra_suggestion',
+                orderable: false,
+                render: function (data) {
+                    return salaryBasicFormatMoney(data);
+                }
+            },
+            {
+                data: 'hra_city_label',
+                name: 'hra_city_type',
+                orderable: false,
             },
             {
                 data: 'action',
@@ -77,7 +131,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 3],
+                'targets': [6],
             },
         ],
 
@@ -87,12 +141,21 @@
     });
     new $.fn.dataTable.FixedHeader(table_table);
 
+    $('#ctc_edit').on('blur', applyBasicFromCtcIfNeeded);
+    $('#basic_salary_edit').on('input change', updateBasicSalaryHraPreview);
+    $('#basic_salary_hra_city_type').on('changed.bs.select', updateBasicSalaryHraPreview);
 
     $('#create_basic_salary_record').click(function () {
 
         $('.modal-title').text('{{__('Add Basic Salary')}}');
         $('#basic_salary_action_button').val('{{trans('file.Add')}}');
         $('#basic_salary_action').val('{{trans('file.Add')}}');
+        $('#basic_salary_sample_form')[0].reset();
+        $('#ctc_edit').val('');
+        $('#basic_salary_edit').val('');
+        $('#basic_salary_hra_city_type').selectpicker('val', @json($employee->hra_residence_city_type ?? 'non_metro'));
+        $('#payslip_type_edit').selectpicker('val', 'Monthly');
+        updateBasicSalaryHraPreview();
         $('#basicSalaryformModal').modal('show');
     });
 
@@ -182,7 +245,10 @@
                 $('#employee_id').val(html.data.employee_id);
                 $('#month_year').val(html.data.month_year);
                 $('#payslip_type_edit').selectpicker('val', html.data.payslip_type);
+                $('#ctc_edit').val(html.data.ctc != null ? html.data.ctc : '');
                 $('#basic_salary_edit').val(html.data.basic_salary);
+                $('#basic_salary_hra_city_type').selectpicker('val', html.data.hra_city_type || 'non_metro');
+                updateBasicSalaryHraPreview();
 
                 $('#basic_salary_hidden_id').val(html.data.id);
                 $('.modal-title').text('{{trans('file.Edit')}}');
