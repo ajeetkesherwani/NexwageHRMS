@@ -1,0 +1,186 @@
+<?php
+
+namespace App\Http\Controllers\Payroll;
+
+use App\Http\Controllers\Controller;
+use App\Models\CompanyPerquisiteDefinition;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
+class PerquisiteDefinitionController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware(['auth']);
+    }
+
+    public function index(Request $request)
+    {
+        if (! auth()->user()->can('customize-setting')) {
+            return abort(403, __('You are not authorized'));
+        }
+
+        if ($request->ajax()) {
+            $query = $this->scopedQuery()
+                ->select(
+                    'id', 'company_id', 'code', 'name', 'category', 'valuation_method',
+                    'fixed_amount', 'percentage_value', 'is_active', 'deleted_at'
+                );
+
+            return datatables()->of($query->with('company:id,company_name')->get())
+                ->setRowId(fn ($row) => $row->id)
+                ->addColumn('company', fn ($data) => $data->company->company_name ?? '')
+                ->addColumn('status', function ($data) {
+                    if ($data->trashed()) {
+                        return '<span class="badge badge-danger">'.__('Deleted').'</span>';
+                    }
+
+                    return $data->is_active
+                        ? '<span class="badge badge-success">'.__('Active').'</span>'
+                        : '<span class="badge badge-warning">'.__('Inactive').'</span>';
+                })
+                ->addColumn('action', function ($data) {
+                    if ($data->trashed()) {
+                        return '<button type="button" class="perquisite_restore btn btn-success btn-sm" id="'.$data->id.'">'.__('Restore').'</button>';
+                    }
+
+                    return '<button type="button" class="perquisite_edit btn btn-primary btn-sm" id="'.$data->id.'"><i class="dripicons-pencil"></i></button>'
+                        .'&nbsp;<button type="button" class="perquisite_delete btn btn-danger btn-sm" id="'.$data->id.'"><i class="dripicons-trash"></i></button>';
+                })
+                ->rawColumns(['action', 'status'])
+                ->make(true);
+        }
+
+        return view('settings.payroll.perquisites.index');
+    }
+
+    public function store(Request $request)
+    {
+        if (! auth()->user()->can('customize-setting')) {
+            return abort(403, __('You are not authorized'));
+        }
+
+        $validator = $this->validator($request);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()->all()]);
+        }
+
+        CompanyPerquisiteDefinition::create($this->payload($request));
+
+        return response()->json(['success' => __('Data Added successfully.')]);
+    }
+
+    public function edit($id)
+    {
+        if (request()->ajax()) {
+            return response()->json([
+                'data' => $this->scopedQuery()->withTrashed()->findOrFail($id),
+            ]);
+        }
+    }
+
+    public function update(Request $request)
+    {
+        if (! auth()->user()->can('customize-setting')) {
+            return abort(403, __('You are not authorized'));
+        }
+
+        $id = $request->get('hidden_id');
+        $this->normalizeEditRequest($request);
+        $validator = $this->validator($request, $id);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()->all()]);
+        }
+
+        $this->scopedQuery()->withTrashed()->where('id', $id)->update($this->payload($request));
+
+        return response()->json(['success' => __('Data is successfully updated')]);
+    }
+
+    public function destroy($id)
+    {
+        if (! env('USER_VERIFIED')) {
+            return response()->json(['error' => 'This feature is disabled for demo!']);
+        }
+
+        $this->scopedQuery()->where('id', $id)->delete();
+
+        return response()->json(['success' => __('Data is successfully deleted')]);
+    }
+
+    public function restore($id)
+    {
+        $this->scopedQuery()->onlyTrashed()->findOrFail($id)->restore();
+
+        return response()->json(['success' => __('Data is successfully restored')]);
+    }
+
+    protected function scopedQuery()
+    {
+        $query = CompanyPerquisiteDefinition::withTrashed();
+
+        if (auth()->user()->company_id) {
+            $query->where('company_id', auth()->user()->company_id);
+        }
+
+        return $query;
+    }
+
+    protected function normalizeEditRequest(Request $request): void
+    {
+        $request->merge([
+            'company_id' => $request->input('company_id') ?? $request->input('company_id_edit'),
+            'code' => $request->input('code') ?? $request->input('code_edit'),
+            'name' => $request->input('name') ?? $request->input('name_edit'),
+            'category' => $request->input('category') ?? $request->input('category_edit'),
+            'valuation_method' => $request->input('valuation_method') ?? $request->input('valuation_method_edit'),
+            'fixed_amount' => $request->input('fixed_amount') ?? $request->input('fixed_amount_edit'),
+            'percentage_base' => $request->input('percentage_base') ?? $request->input('percentage_base_edit'),
+            'percentage_value' => $request->input('percentage_value') ?? $request->input('percentage_value_edit'),
+        ]);
+    }
+
+    protected function validator(Request $request, $id = null)
+    {
+        $companyId = $request->input('company_id');
+
+        return Validator::make($request->all(), [
+            'company_id' => 'required|exists:companies,id',
+            'code' => [
+                'required', 'max:50', 'regex:/^[A-Z0-9_]+$/',
+                Rule::unique('company_perquisite_definitions', 'code')
+                    ->where(fn ($q) => $q->where('company_id', $companyId))
+                    ->ignore($id),
+            ],
+            'name' => 'required|max:191',
+            'category' => 'required|max:50',
+            'valuation_method' => 'required|in:fixed,percentage,per_unit',
+            'fixed_amount' => 'nullable|numeric|min:0',
+            'percentage_value' => 'nullable|numeric|min:0',
+        ]);
+    }
+
+    protected function payload(Request $request): array
+    {
+        return [
+            'company_id' => $request->input('company_id'),
+            'code' => strtoupper($request->input('code')),
+            'name' => $request->input('name'),
+            'category' => $request->input('category'),
+            'valuation_method' => $request->input('valuation_method'),
+            'fixed_amount' => $request->input('fixed_amount'),
+            'percentage_base' => $request->input('percentage_base'),
+            'percentage_value' => $request->input('percentage_value'),
+            'taxable_new_regime' => $request->boolean('taxable_new_regime', true),
+            'taxable_old_regime' => $request->boolean('taxable_old_regime', true),
+            'show_on_payslip' => $request->boolean('show_on_payslip', true),
+            'payslip_label' => $request->input('payslip_label'),
+            'is_active' => $request->boolean('is_active') || $request->boolean('is_active_edit', true),
+            'effective_from' => $request->input('effective_from'),
+            'effective_to' => $request->input('effective_to'),
+        ];
+    }
+}

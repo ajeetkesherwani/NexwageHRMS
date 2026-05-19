@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class CompanyPerquisiteDefinition extends Model
+{
+    use SoftDeletes;
+
+    protected $fillable = [
+        'company_id', 'code', 'name', 'category', 'valuation_method',
+        'fixed_amount', 'percentage_base', 'percentage_value',
+        'taxable_new_regime', 'taxable_old_regime',
+        'show_on_payslip', 'payslip_label', 'is_active',
+        'effective_from', 'effective_to',
+    ];
+
+    protected $casts = [
+        'fixed_amount' => 'decimal:2',
+        'percentage_value' => 'decimal:2',
+        'taxable_new_regime' => 'boolean',
+        'taxable_old_regime' => 'boolean',
+        'show_on_payslip' => 'boolean',
+        'is_active' => 'boolean',
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+    ];
+
+    public function company()
+    {
+        return $this->belongsTo(company::class, 'company_id');
+    }
+}

@@ -31,7 +31,7 @@ class AssignRoleController extends Controller {
 			$user->role_users_id = $role_id['roleId'];
 			$user->update();
 
-			$user->syncRoles($role_id);
+			$user->syncRoles($role_id['roleId']);
 
 			return response()->json(['success' => trans('Role assigned  successfully')]);
 		}

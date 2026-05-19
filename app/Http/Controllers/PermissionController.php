@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 
 class PermissionController extends Controller {
 
@@ -13,11 +13,14 @@ class PermissionController extends Controller {
 		if (auth()->user()->can('set-permission'))
 		{
 			$id = $request['roleId'];
-			$role = Role::findById($id);
-			$all_permissions = $request['checkedId'];
-			$role->syncPermissions($all_permissions);
-
-			return response()->json(['success' => __('Successfully saved the permission')]);
+			try {
+				$role = Role::findById($id);
+				$all_permissions = $request['checkedId'];
+				$role->syncPermissions($all_permissions);
+				return response()->json(['success' => __('Successfully saved the permission')]);
+			} catch (\Exception $e) {
+				return response()->json(['error' => __('Role not found')], 404);
+			}
 		}
 		return response()->json(['success' => __('You are not authorized')]);
 	}
@@ -34,23 +37,31 @@ class PermissionController extends Controller {
             // );
             // //Remove This Part Later
 
-			$role = Role::findById($id);
-			return view('settings.roles.permission',compact('role'));
+			try {
+				$role = Role::findById($id);
+				return view('settings.roles.permission',compact('role'));
+			} catch (\Exception $e) {
+				return response()->json(['error' => __('Role not found')], 404);
+			}
 		}
 		return response()->json(['success' => __('You are not authorized')]);
 	}
 
 	public function permissionDetails($id)
 	{
-		$role = Role::findById($id);
-		$role_permissions = $role->permissions()->select('name')->get();
-        //return response($role_permissions);
+		try {
+			$role = Role::findById($id);
+			$role_permissions = $role->permissions()->select('name')->get();
+            //return response($role_permissions);
 
-		$permissions = array();
-		foreach ($role_permissions as $permission)
-		{
-			$permissions[] = $permission->name;
+			$permissions = array();
+			foreach ($role_permissions as $permission)
+			{
+				$permissions[] = $permission->name;
+			}
+			return json_encode($permissions);
+		} catch (\Exception $e) {
+			return json_encode(['error' => __('Role not found')]);
 		}
-		return json_encode($permissions);
 	}
 }

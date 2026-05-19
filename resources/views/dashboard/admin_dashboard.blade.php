@@ -210,6 +210,6 @@
         let clientCurrrentVersion = {!! json_encode(env("VERSION"))  !!};
         let clientCurrrentBugNo = {!! json_encode(env("BUG_NO"))  !!};
     </script>
-    <script type="text/javascript" src="{{asset('js/admin/common/general_data.js')}}"></script>
-    <script type="text/javascript" src="{{asset('js/admin/dashboard/notification.js')}}"></script>
+    {{-- Commented out: Files don't exist - <script type="text/javascript" src="{{asset('js/admin/common/general_data.js')}}"></script> --}}
+    {{-- Commented out: Files don't exist - <script type="text/javascript" src="{{asset('js/admin/dashboard/notification.js')}}"></script> --}}
 @endpush

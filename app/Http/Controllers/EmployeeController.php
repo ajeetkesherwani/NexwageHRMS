@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
-use Spatie\Permission\Models\Role;
+use App\Models\Role;
 use Throwable;
 use Carbon\Carbon;
 
@@ -43,7 +43,7 @@ class EmployeeController extends Controller
                     ->orWhere('exit_date', '0000-00-00');
             });
 
-        dd($query);
+        
         if ($request->company_id) {
             $query->where('company_id', $request->company_id);
         }
@@ -58,7 +58,7 @@ class EmployeeController extends Controller
         }
 
         $query->orderBy('company_id');
-        dd($query);
+        
         return $query;
     }
 
