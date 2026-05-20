@@ -123,6 +123,10 @@
                             <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
                             </li>
                         @endcan
+                        @can('customize-setting')
+                            <li id="attendance_policies"><a href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
+                            <li id="attendance_penalty_rules"><a href="{{ route('attendance_penalty_rules.index') }}">{{ __('Attendance Penalty Rules') }}</a></li>
+                        @endcan
                         <!-- @can('view-general-setting')
                                                                     <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>
                                                                 @endcan -->
