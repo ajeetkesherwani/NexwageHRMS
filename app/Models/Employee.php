@@ -157,6 +157,10 @@ class Employee extends Model
 	{
 		return $this->hasMany(SalaryOvertime::class);
 	}
+	public function salaryArrears()
+	{
+		return $this->hasMany(SalaryArrear::class);
+	}
 	public function payslips()
 	{
 		return $this->hasMany(Payslip::class);

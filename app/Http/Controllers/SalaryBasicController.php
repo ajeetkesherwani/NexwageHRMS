@@ -109,9 +109,10 @@ class SalaryBasicController extends Controller
                 return response()->json(['errors' => [__('Basic salary cannot be greater than CTC.')]]);
             }
 
+            $hraCityType = $this->employeeHraCityType($employee);
             $hraAmount = $request->filled('hra_amount')
                 ? round((float) $request->hra_amount, 2)
-                : SalaryBasic::suggestedMonthlyHra($request->hra_city_type, $basic);
+                : SalaryBasic::suggestedMonthlyHra($hraCityType, $basic);
 
             $salary_basic = new SalaryBasic;
             $salary_basic->employee_id = $employee->id;
@@ -119,12 +120,12 @@ class SalaryBasicController extends Controller
             $salary_basic->first_date = $this->firstDateForMonthYear($monthYear);
             $salary_basic->payslip_type = $request->payslip_type;
             $salary_basic->ctc = $ctc;
-            $salary_basic->hra_city_type = $request->hra_city_type;
+            $salary_basic->hra_city_type = $hraCityType;
             $salary_basic->basic_salary = $basic;
             $salary_basic->hra_amount = $hraAmount;
             $salary_basic->save();
 
-            $this->syncEmployeeFromLatestSalary($employee->id, $request->hra_city_type);
+            $this->syncEmployeeFromLatestSalary($employee->id);
 
             return response()->json(['success' => __('Data Added successfully.')]);
         }
@@ -166,19 +167,22 @@ class SalaryBasicController extends Controller
                 return response()->json(['errors' => [__('Basic salary cannot be greater than CTC.')]]);
             }
 
+            $salary_basic = SalaryBasic::find($id);
+            $employee = Employee::find($salary_basic->employee_id);
+            $hraCityType = $this->employeeHraCityType($employee);
+
             $hraAmount = $request->filled('hra_amount')
                 ? round((float) $request->hra_amount, 2)
-                : SalaryBasic::suggestedMonthlyHra($request->hra_city_type, $basic);
+                : SalaryBasic::suggestedMonthlyHra($hraCityType, $basic);
 
-            $salary_basic = SalaryBasic::find($id);
             $salary_basic->payslip_type = $request->payslip_type;
             $salary_basic->ctc = $ctc;
-            $salary_basic->hra_city_type = $request->hra_city_type;
+            $salary_basic->hra_city_type = $hraCityType;
             $salary_basic->basic_salary = $basic;
             $salary_basic->hra_amount = $hraAmount;
             $salary_basic->update();
 
-            $this->syncEmployeeFromLatestSalary($salary_basic->employee_id, $request->hra_city_type);
+            $this->syncEmployeeFromLatestSalary($salary_basic->employee_id);
 
             return response()->json(['success' => __('Data is successfully updated')]);
         }
@@ -215,7 +219,7 @@ class SalaryBasicController extends Controller
         return response()->json(['success' => __('You are not authorized')]);
     }
 
-    protected function syncEmployeeFromLatestSalary(int $employeeId, string $hraCityType): void
+    protected function syncEmployeeFromLatestSalary(int $employeeId): void
     {
         $salary_latest = SalaryBasic::where('employee_id', $employeeId)
             ->select('payslip_type', 'basic_salary')
@@ -226,8 +230,14 @@ class SalaryBasicController extends Controller
         if ($salary_latest && $emp) {
             $emp->payslip_type = $salary_latest->payslip_type;
             $emp->basic_salary = $salary_latest->basic_salary;
-            $emp->hra_residence_city_type = $hraCityType;
             $emp->update();
         }
+    }
+
+    protected function employeeHraCityType(?Employee $employee): string
+    {
+        $type = $employee->hra_residence_city_type ?? 'non_metro';
+
+        return in_array($type, ['metro', 'non_metro'], true) ? $type : 'non_metro';
     }
 }

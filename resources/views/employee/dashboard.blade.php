@@ -769,7 +769,25 @@
         }
     });
 
-    {{-- Legacy salary sub-tab loaders removed (use Allowances & Perquisites tab) --}}
+    $('#salary_commission-tab').one('click', function () {
+        @include('employee.salary.commission.index_js')
+    });
+
+    $('#salary_deduction-tab').one('click', function () {
+        @include('employee.salary.deduction.index_js')
+    });
+
+    $('#other_payment-tab').one('click', function () {
+        @include('employee.salary.other_payment.index_js')
+    });
+
+    $('#salary_overtime-tab').one('click', function () {
+        @include('employee.salary.overtime.index_js')
+    });
+
+    $('#salary_arrear-tab').one('click', function () {
+        @include('employee.salary.arrear.index_js')
+    });
 
 
     $('#leave-tab').one('click', function (e) {

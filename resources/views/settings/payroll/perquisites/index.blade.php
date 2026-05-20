@@ -10,13 +10,10 @@
                     @csrf
                     <div class="row px-3 mb-2">
                         <div class="col-md-2">
-                            <label class="d-block small text-muted mb-1">{{ __('Company') }}</label>
                             @include('settings.payroll.partials.payroll_company_field')
                         </div>
-                        <div class="col-md-2"><input type="text" name="name" class="form-control" placeholder="{{ __('Name') }}"></div>
-                        <div class="col-md-2"><input type="text" name="code" class="form-control text-uppercase" placeholder="{{ __('Code') }}"></div>
                         <div class="col-md-2">
-                            <select name="category" class="form-control">
+                            <select name="name" class="form-control js-perq-type">
                                 <option value="vehicle">{{ __('Vehicle') }}</option>
                                 <option value="accommodation">{{ __('Accommodation') }}</option>
                                 <option value="food">{{ __('Food / Meal') }}</option>
@@ -25,6 +22,10 @@
                                 <option value="loan">{{ __('Loan') }}</option>
                                 <option value="other">{{ __('Other') }}</option>
                             </select>
+                            <input type="hidden" name="category" value="vehicle">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="text" name="code" class="form-control text-uppercase js-uppercase-code" placeholder="{{ __('Code') }}">
                         </div>
                         <div class="col-md-2">
                             <select name="valuation_method" class="form-control">
@@ -70,7 +71,10 @@
                         <div class="col-md-2"><input type="number" step="0.01" min="0" name="exempt_limit" class="form-control" placeholder="{{ __('Exempt limit') }}"></div>
                     </div>
                     <div class="row px-3 mb-2">
-                        <div class="col-md-2"><label><input type="checkbox" name="is_active" value="1" checked> {{ __('Active') }}</label></div>
+                        <div class="col-md-3">
+                            <label class="d-block"><input type="checkbox" name="taxable" value="1" checked> {{ __('Taxable') }}</label>
+                            <label class="d-block"><input type="checkbox" name="is_active" value="1" checked> {{ __('Active') }}</label>
+                        </div>
                         <div class="col-md-2"><input type="submit" class="btn btn-success" value="{{ trans('file.Save') }}"></div>
                     </div>
                 </form>
@@ -102,13 +106,10 @@
                     <input type="hidden" name="hidden_id" id="perq_hidden_id">
                     <div class="row">
                         <div class="col-md-6">
-                            <label class="d-block small text-muted mb-1">{{ __('Company') }}</label>
                             @include('settings.payroll.partials.payroll_company_field', ['fieldName' => 'company_id_edit'])
                         </div>
-                        <div class="col-md-6"><input type="text" name="name_edit" id="perq_name_edit" class="form-control"></div>
-                        <div class="col-md-4"><input type="text" name="code_edit" id="perq_code_edit" class="form-control"></div>
                         <div class="col-md-4">
-                            <select name="category_edit" id="perq_category_edit" class="form-control">
+                            <select name="name_edit" id="perq_name_edit" class="form-control js-perq-type">
                                 <option value="vehicle">Vehicle</option>
                                 <option value="accommodation">Accommodation</option>
                                 <option value="food">Food</option>
@@ -117,6 +118,10 @@
                                 <option value="loan">Loan</option>
                                 <option value="other">Other</option>
                             </select>
+                            <input type="hidden" name="category_edit" id="perq_category_edit" value="vehicle">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" name="code_edit" id="perq_code_edit" class="form-control text-uppercase js-uppercase-code">
                         </div>
                         <div class="col-md-4">
                             <select name="valuation_method_edit" id="perq_method_edit" class="form-control">
@@ -154,7 +159,10 @@
                         </div>
                         <div class="col-md-4 perq-field perq-unit" style="display:none;"><input type="number" name="unit_rate_edit" id="perq_unit_rate_edit" class="form-control" placeholder="{{ __('Rate') }}"></div>
                         <div class="col-md-4 perq-field perq-unit" style="display:none;"><input type="number" name="units_per_period_edit" id="perq_units_edit" class="form-control" placeholder="{{ __('Units/month') }}"></div>
-                        <div class="col-md-4"><label><input type="checkbox" name="is_active_edit" id="perq_active_edit" value="1"> Active</label></div>
+                        <div class="col-md-4">
+                            <label class="d-block"><input type="checkbox" name="taxable_edit" id="perq_taxable_edit" value="1"> {{ __('Taxable') }}</label>
+                            <label class="d-block"><input type="checkbox" name="is_active_edit" id="perq_active_edit" value="1"> {{ __('Active') }}</label>
+                        </div>
                     </div>
                     <input type="submit" class="btn btn-success mt-2" value="{{ trans('file.Edit') }}">
                 </form>
@@ -187,6 +195,22 @@
     togglePerqFields($('#perquisite_form'));
     togglePerqFields($('#perquisite_form_edit'));
 
+    function syncPerqType(select) {
+        var form = select.closest('form');
+        var value = select.val();
+        form.find('input[name="category"], input[name="category_edit"]').val(value);
+    }
+
+    $('.js-perq-type').each(function () {
+        syncPerqType($(this));
+    });
+    $(document).on('change', '.js-perq-type', function () {
+        syncPerqType($(this));
+    });
+    $(document).on('input', '.js-uppercase-code', function () {
+        this.value = this.value.toUpperCase();
+    });
+
     $('#perquisite_form select[name="valuation_method"]').on('change', function () {
         togglePerqFields($('#perquisite_form'));
     });
@@ -204,8 +228,10 @@
         $.get("{{ route('perquisite_definitions.index') }}/"+$(this).attr('id')+"/edit",function(r){
             var d=r.data; $('#perq_hidden_id').val(d.id);
             $('input[name="company_id_edit"]').val(d.company_id);
-            $('#perq_name_edit').val(d.name); $('#perq_code_edit').val(d.code);
-            $('#perq_category_edit').val(d.category); $('#perq_method_edit').val(d.valuation_method);
+            $('#perq_name_edit').val(d.category || d.name || 'other');
+            $('#perq_code_edit').val(d.code);
+            $('#perq_category_edit').val(d.category || 'other');
+            $('#perq_method_edit').val(d.valuation_method);
             $('#perq_freq_edit').val(d.payment_frequency || 'monthly');
             $('#perq_fixed_edit').val(d.fixed_amount); $('#perq_pct_edit').val(d.percentage_value);
             $('#perq_pct_base_edit').val(d.percentage_base || '');
@@ -213,6 +239,7 @@
             $('#perq_unit_rate_edit').val(d.unit_rate);
             $('#perq_units_edit').val(d.units_per_period);
             togglePerqFields($('#perquisite_form_edit'));
+            $('#perq_taxable_edit').prop('checked', !!(d.taxable_new_regime || d.taxable_old_regime));
             $('#perq_active_edit').prop('checked',!!d.is_active); $('#PerquisiteEditModal').modal('show');
         });
     });

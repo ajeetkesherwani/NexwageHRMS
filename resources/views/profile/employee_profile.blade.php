@@ -442,6 +442,10 @@
               @include('employee.salary.commission.index_js')
           });
 
+          $('#salary_arrear-tab').one('click', function (e) {
+              @include('employee.salary.arrear.index_js')
+          });
+
           $('#salary_loan-tab').one('click', function (e) {
               @include('employee.salary.loan.index_js')
           });

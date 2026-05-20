@@ -17,6 +17,12 @@ use Illuminate\Support\Str;
 use Throwable;
 use App\Http\traits\MonthlyWorkedHours;
 use App\Models\SalaryBasic;
+use App\Models\SalaryArrear;
+use App\Models\leave;
+use App\Models\Holiday;
+use App\Models\OvertimeRequest;
+use App\Models\Attendance;
+use Carbon\Carbon;
 
 class PayrollController extends Controller {
 
@@ -207,7 +213,7 @@ class PayrollController extends Controller {
                         }
 						return $basicsalary;
 					})
-					->addColumn('net_salary', function ($row)  use ($first_date)
+                    ->addColumn('net_salary', function ($row)  use ($first_date, $selected_date)
 					{
 						//payslip_type & basic_salary
 						foreach ($row->salaryBasic as $salaryBasic) {
@@ -227,10 +233,23 @@ class PayrollController extends Controller {
                         $type              = "getAmount";
 						$allowance_amount  = $this->allowances($row, $first_date, $type);
 						$deduction_amount  = $this->deductions($row, $first_date, $type);
+                        $arrear_amount = $this->monthlyArrears($row->id, $selected_date)->sum('amount');
+                        $leave_meta = $this->leaveDeductionMeta($row, $selected_date, (float) $basicsalary);
+                        $attendance_ot = $this->monthlyAttendanceOvertime($row, $selected_date, (float) $basicsalary);
 
 						//Net Salary
 						if ($payslip_type == 'Monthly'){
-							$total_salary = $this->totalSalary($row, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount);
+							$total_salary = $this->totalSalary(
+                                $row,
+                                $payslip_type,
+                                $basicsalary,
+                                $allowance_amount,
+                                $deduction_amount,
+                                $pension_amount,
+                                1,
+                                $arrear_amount,
+                                $leave_meta['amount']
+                            );
 						}
 						else{
 							$total = 0;
@@ -250,12 +269,22 @@ class PayrollController extends Controller {
 
                             //********** Test End*********/
 
-                            $total_salary = $this->totalSalary($row, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, $total);
+                            $total_salary = $this->totalSalary(
+                                $row,
+                                $payslip_type,
+                                $basicsalary,
+                                $allowance_amount,
+                                $deduction_amount,
+                                $pension_amount,
+                                $total,
+                                $arrear_amount,
+                                $leave_meta['amount']
+                            );
 
 
 						}
 
-						return $total_salary;
+						return round($total_salary + $attendance_ot['amount'], 2);
 
 						// if ($row->payslip_type == 'Monthly')
 						// {
@@ -373,6 +402,21 @@ class PayrollController extends Controller {
         $type          = "getArray";
         $allowances    = $this->allowances($employee, $first_date, $type);
         $deductions    = $this->deductions($employee, $first_date, $type);
+        $attendanceOt = $this->monthlyAttendanceOvertime($employee, $month_year, (float) $basic_salary);
+        $arrears = $this->monthlyArrears($employee->id, $month_year)->map(function ($item) {
+            return [
+                'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                'other_payment_amount' => (float) $item->amount,
+            ];
+        })->values()->all();
+        $leaveMeta = $this->leaveDeductionMeta($employee, $month_year, (float) $basic_salary);
+        if ($leaveMeta['amount'] > 0) {
+            $deductions[] = [
+                'deduction_title' => 'Leave Deduction (LOP '.$leaveMeta['days'].' days)',
+                'deduction_amount' => (float) $leaveMeta['amount'],
+                'deduction_type' => 'LOP',
+            ];
+        }
 		$data = [];
 		$data['basic_salary'] = $basic_salary;
 		$data['basic_total']  = $basic_salary;
@@ -380,8 +424,8 @@ class PayrollController extends Controller {
 		$data['commissions']  = $employee->commissions;
 		$data['loans']        = $employee->loans;
 		$data['deductions']   = $deductions;
-		$data['overtimes']    = $employee->overtimes;
-		$data['other_payments'] = $employee->otherPayments;
+		$data['overtimes']    = array_merge($employee->overtimes->toArray(), $attendanceOt['rows']);
+		$data['other_payments'] = array_merge($employee->otherPayments->toArray(), $arrears);
 		$data['pension_type']   = $employee->pension_type;
         $data['pension_amount'] = $pension_amount;
 
@@ -477,6 +521,9 @@ class PayrollController extends Controller {
 		$type              = "getAmount";
         $allowance_amount  = $this->allowances($employee, $first_date, $type);
         $deduction_amount  = $this->deductions($employee, $first_date, $type);
+        $arrear_amount = (float) $this->monthlyArrears($employee->id, $month_year)->sum('amount');
+        $leaveMeta = $this->leaveDeductionMeta($employee, $month_year, (float) $basic_salary);
+        $attendanceOt = $this->monthlyAttendanceOvertime($employee, $month_year, (float) $basic_salary);
 
 		$data = [];
 		$data['employee']         = $employee->id;
@@ -485,16 +532,19 @@ class PayrollController extends Controller {
 		$data['total_commission'] = $employee->commissions->sum('commission_amount');
 		$data['monthly_payable']  = $employee->loans->sum('monthly_payable');
 		$data['amount_remaining'] = $employee->loans->sum('amount_remaining');
-		$data['total_deduction']  = $deduction_amount;
-		$data['total_overtime']   = $employee->overtimes->sum('overtime_amount');
-		$data['total_other_payment'] =$employee->otherPayments->sum('other_payment_amount');
+		$data['total_deduction']  = $deduction_amount + $leaveMeta['amount'];
+		$data['total_overtime']   = $employee->overtimes->sum('overtime_amount') + $attendanceOt['amount'];
+		$data['total_other_payment'] = $employee->otherPayments->sum('other_payment_amount') + $arrear_amount;
+        $data['total_arrear'] = $arrear_amount;
+        $data['total_leave_deduction'] = $leaveMeta['amount'];
+        $data['lop_days'] = $leaveMeta['days'];
 		$data['payslip_type']     = $payslip_type;
 		$data['pension_amount']   = $pension_amount;
 
 		if ($payslip_type == 'Monthly')
 		{
 			// $data['total_salary'] = $this->totalSalary($employee); //will be deleted----
-			$data['total_salary'] = $this->totalSalary($employee, $payslip_type, $basic_salary, $allowance_amount, $deduction_amount, $pension_amount);
+			$data['total_salary'] = $this->totalSalary($employee, $payslip_type, $basic_salary, $allowance_amount, $deduction_amount, $pension_amount, 1, $arrear_amount, $leaveMeta['amount']) + $attendanceOt['amount'];
 		} else
 		{
 			$total = 0;
@@ -504,7 +554,7 @@ class PayrollController extends Controller {
 			$total += $hour * 60 + $min;
 			$data['total_hours'] = $total_hours;
 			$data['worked_amount'] = ($data['basic_salary'] / 60) * $total;
-			$data['total_salary'] = $this->totalSalary($employee, $payslip_type, $basic_salary, $allowance_amount, $deduction_amount, $pension_amount, $total);
+			$data['total_salary'] = $this->totalSalary($employee, $payslip_type, $basic_salary, $allowance_amount, $deduction_amount, $pension_amount, $total, $arrear_amount, $leaveMeta['amount']) + $attendanceOt['amount'];
 		}
 		return response()->json(['data' => $data]);
 	}
@@ -542,9 +592,9 @@ class PayrollController extends Controller {
                         {
                             $query->where('first_date', $first_date);
                         },
-						'overtimes'=> function ($query) use ($first_date)
+						'overtimes'=> function ($query) use ($request)
 						{
-							$query->where('first_date', $first_date);
+							$query->where('month_year', $request->month_year);
 						}])
 						->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount','company_id')
 						->findOrFail($id);
@@ -553,6 +603,23 @@ class PayrollController extends Controller {
                     $type          = "getArray";
                     $allowances    = $this->allowances($employee, $first_date, $type); //getArray
                     $deductions    = $this->deductions($employee, $first_date, $type);
+                    $arrears = $this->monthlyArrears($employee->id, $request->month_year);
+                    $basicSalaryForLop = (float) ($request->basic_salary ?? 0);
+                    $attendanceOt = $this->monthlyAttendanceOvertime($employee, $request->month_year, $basicSalaryForLop);
+                    $leaveMeta = $this->leaveDeductionMeta($employee, $request->month_year, $basicSalaryForLop);
+                    if ($leaveMeta['amount'] > 0) {
+                        $deductions[] = [
+                            'deduction_title' => 'Leave Deduction (LOP '.$leaveMeta['days'].' days)',
+                            'deduction_amount' => (float) $leaveMeta['amount'],
+                            'deduction_type' => 'LOP',
+                        ];
+                    }
+                    $arrearRows = $arrears->map(function ($item) {
+                        return [
+                            'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                            'other_payment_amount' => (float) $item->amount,
+                        ];
+                    })->values()->all();
 
 					$data = [];
 					$data['payslip_key']    = Str::random('20');
@@ -563,8 +630,8 @@ class PayrollController extends Controller {
 					$data['commissions']    = $employee->commissions;
 					$data['loans']          = $employee->loans;
 					$data['deductions']     = $deductions;
-					$data['overtimes']      = $employee->overtimes;
-					$data['other_payments'] = $employee->otherPayments;
+					$data['overtimes']      = array_merge($employee->overtimes->toArray(), $attendanceOt['rows']);
+					$data['other_payments'] = array_merge($employee->otherPayments->toArray(), $arrearRows);
 					$data['month_year']     = $request->month_year;
 					$data['net_salary']     = $request->net_salary;
 					$data['status']         = 1;
@@ -628,6 +695,9 @@ class PayrollController extends Controller {
 						$data['loans'] = $employee_loan->loans;
 					}
 					Payslip::create($data);
+                    if ($arrears->isNotEmpty()) {
+                        SalaryArrear::whereIn('id', $arrears->pluck('id')->all())->update(['is_processed' => true]);
+                    }
 
 					DB::commit();
 
@@ -686,9 +756,9 @@ class PayrollController extends Controller {
                         {
                             $query->where('first_date', $first_date);
                         },
-						'overtimes'=> function ($query) use ($first_date)
+						'overtimes'=> function ($query) use ($request)
 						{
-							$query->where('first_date', $first_date);
+							$query->where('month_year', $request->month_year);
 						}])
 						->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount','company_id')
 						->where('company_id', $request->filter_company)
@@ -724,9 +794,9 @@ class PayrollController extends Controller {
                         {
                             $query->where('first_date', $first_date);
                         },
-						'overtimes'=> function ($query) use ($first_date)
+						'overtimes'=> function ($query) use ($request)
 						{
-							$query->where('first_date', $first_date);
+							$query->where('month_year', $request->month_year);
 						}])
 						->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount','company_id')
 						->where('company_id', $request->filter_company)
@@ -761,9 +831,9 @@ class PayrollController extends Controller {
                         {
                             $query->where('first_date', $first_date);
                         },
-						'overtimes'=> function ($query) use ($first_date)
+						'overtimes'=> function ($query) use ($request)
 						{
-							$query->where('first_date', $first_date);
+							$query->where('month_year', $request->month_year);
 						}])
 						->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount','company_id')
 						->whereIntegerInRaw('id', $employeeArrayId)
@@ -796,6 +866,23 @@ class PayrollController extends Controller {
                             $type1          = "getArray";
                             $allowances    = $this->allowances($employee, $first_date, $type1); //getArray
                             $deductions    = $this->deductions($employee, $first_date, $type1);
+                            $arrears = $this->monthlyArrears($employee->id, $request->month_year);
+                            $arrearAmount = (float) $arrears->sum('amount');
+                            $attendanceOt = $this->monthlyAttendanceOvertime($employee, $request->month_year, (float) $basicsalary);
+                            $leaveMeta = $this->leaveDeductionMeta($employee, $request->month_year, (float) $basicsalary);
+                            if ($leaveMeta['amount'] > 0) {
+                                $deductions[] = [
+                                    'deduction_title' => 'Leave Deduction (LOP '.$leaveMeta['days'].' days)',
+                                    'deduction_amount' => (float) $leaveMeta['amount'],
+                                    'deduction_type' => 'LOP',
+                                ];
+                            }
+                            $arrearRows = $arrears->map(function ($item) {
+                                return [
+                                    'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                                    'other_payment_amount' => (float) $item->amount,
+                                ];
+                            })->values()->all();
 
                             $type2             = "getAmount";
                             $allowance_amount  = $this->allowances($employee, $first_date, $type2);
@@ -804,7 +891,7 @@ class PayrollController extends Controller {
 
 							//Net Salary
                             if ($payslip_type == 'Monthly'){
-                                $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount);
+                                $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, 1, $arrearAmount, $leaveMeta['amount']);
 
 
                                 //New- just store work hours, not calculte with salary
@@ -820,8 +907,9 @@ class PayrollController extends Controller {
                                 sscanf($total_hours, '%d:%d', $hour, $min);
                                 //converting in minute
                                 $total += $hour * 60 + $min;
-                                $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, $total);
+                                $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, $total, $arrearAmount, $leaveMeta['amount']);
                             }
+                            $net_salary = round($net_salary + $attendanceOt['amount'], 2);
 
 							$data = [];
 							$data['payslip_key']    = Str::random('20');
@@ -832,8 +920,8 @@ class PayrollController extends Controller {
 							$data['commissions']    = $employee->commissions;
 							$data['loans']          = $employee->loans;
 							$data['deductions']     = $deductions;
-							$data['overtimes']      = $employee->overtimes;
-							$data['other_payments'] = $employee->otherPayments;
+							$data['overtimes']      = array_merge($employee->overtimes->toArray(), $attendanceOt['rows']);
+							$data['other_payments'] = array_merge($employee->otherPayments->toArray(), $arrearRows);
 							$data['month_year']     = $request->month_year;
 							$data['net_salary']     = $net_salary;
 							$data['status']         = 1;
@@ -874,6 +962,9 @@ class PayrollController extends Controller {
 								return response()->json(['payment_type_error' => __('Please select payslip-type for the employees.')]);
 							}
 							Payslip::create($data);
+                            if ($arrears->isNotEmpty()) {
+                                SalaryArrear::whereIn('id', $arrears->pluck('id')->all())->update(['is_processed' => true]);
+                            }
 						}
 
 
@@ -919,6 +1010,157 @@ class PayrollController extends Controller {
 
 		return response()->json(['error' => __('Error')]);
 	}
+
+    protected function monthlyArrears(int $employeeId, string $monthYear)
+    {
+        $target = Carbon::parse('first day of '.$monthYear)->startOfDay();
+        $all = SalaryArrear::where('employee_id', $employeeId)
+            ->where('is_processed', false)
+            ->get();
+
+        return $all->filter(function ($arrear) use ($target) {
+            try {
+                $arrearMonth = Carbon::parse('first day of '.$arrear->month_year_for)->startOfDay();
+                return $arrearMonth->lte($target);
+            } catch (\Throwable $e) {
+                return true;
+            }
+        })->values();
+    }
+
+    protected function leaveDeductionMeta(Employee $employee, string $monthYear, float $basicSalary): array
+    {
+        $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
+        $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
+        $unpaidDays = $this->unpaidLeaveDaysForMonth($employee->id, (int) $employee->company_id, $monthStart, $monthEnd);
+        if ($unpaidDays <= 0) {
+            return ['days' => 0, 'amount' => 0, 'basis' => 'month_days'];
+        }
+
+        $company = company::find($employee->company_id);
+        $basis = (string) ($company->lop_days_basis ?? 'month_days');
+        $divisor = match ($basis) {
+            'working_26' => 26,
+            'working_22' => 22,
+            default => (int) $monthStart->daysInMonth,
+        };
+
+        $amount = round((max($basicSalary, 0) / max($divisor, 1)) * $unpaidDays, 2);
+
+        return [
+            'days' => round($unpaidDays, 2),
+            'amount' => $amount,
+            'basis' => $basis,
+        ];
+    }
+
+    protected function unpaidLeaveDaysForMonth(int $employeeId, int $companyId, Carbon $monthStart, Carbon $monthEnd): float
+    {
+        $leaves = leave::with('LeaveType:id,is_paid')
+            ->where('employee_id', $employeeId)
+            ->where('status', 'approved')
+            ->whereDate('start_date', '<=', $monthEnd->toDateString())
+            ->whereDate('end_date', '>=', $monthStart->toDateString())
+            ->get();
+
+        if ($leaves->isEmpty()) {
+            return 0;
+        }
+
+        $holidays = Holiday::where('company_id', $companyId)
+            ->where(function ($q) use ($monthStart, $monthEnd) {
+                $q->whereBetween('start_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->orWhereBetween('end_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                    ->orWhere(function ($sq) use ($monthStart, $monthEnd) {
+                        $sq->whereDate('start_date', '<=', $monthStart->toDateString())
+                            ->whereDate('end_date', '>=', $monthEnd->toDateString());
+                    });
+            })
+            ->get(['start_date', 'end_date']);
+
+        $days = 0.0;
+
+        foreach ($leaves as $lv) {
+            if ((bool) optional($lv->LeaveType)->is_paid) {
+                continue;
+            }
+
+            $start = Carbon::parse($lv->getRawOriginal('start_date'))->max($monthStart);
+            $end = Carbon::parse($lv->getRawOriginal('end_date'))->min($monthEnd);
+            if ($start->gt($end)) {
+                continue;
+            }
+
+            if ((bool) $lv->is_half_day && $start->isSameDay($end)) {
+                if (! $start->isSunday() && ! $this->isCompanyHoliday($start, $holidays)) {
+                    $days += 0.5;
+                }
+                continue;
+            }
+
+            $cursor = $start->copy();
+            while ($cursor->lte($end)) {
+                if (! $cursor->isSunday() && ! $this->isCompanyHoliday($cursor, $holidays)) {
+                    $days += 1;
+                }
+                $cursor->addDay();
+            }
+        }
+
+        return $days;
+    }
+
+    protected function isCompanyHoliday(Carbon $day, $holidays): bool
+    {
+        foreach ($holidays as $holiday) {
+            $hStart = Carbon::parse($holiday->start_date)->startOfDay();
+            $hEnd = Carbon::parse($holiday->end_date)->endOfDay();
+            if ($day->between($hStart, $hEnd)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function monthlyAttendanceOvertime(Employee $employee, string $monthYear, float $basicSalary): array
+    {
+        $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
+        $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
+        $company = company::find($employee->company_id);
+        $minMinutes = max((int) ($company->overtime_min_minutes ?? 30), 0);
+
+        $hours = (float) OvertimeRequest::where('employee_id', $employee->id)
+            ->where('status', 'approved')
+            ->whereBetween('created_at', [$monthStart, $monthEnd])
+            ->sum('hours');
+
+        if ($hours <= 0) {
+            $hours = (float) Attendance::where('employee_id', $employee->id)
+                ->whereBetween('attendance_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+                ->where('overtime_status', 'approved')
+                ->sum('overtime_hours');
+        }
+
+        $minutes = (int) round($hours * 60);
+        if ($minutes < $minMinutes) {
+            return ['amount' => 0.0, 'rows' => []];
+        }
+
+        $ratePerHour = round(((float) $basicSalary / 30 / 8), 2);
+        $amount = round($hours * $ratePerHour, 2);
+
+        return [
+            'amount' => $amount,
+            'rows' => [[
+                'overtime_title' => 'Attendance OT (Auto)',
+                'no_of_days' => 0,
+                'overtime_hours' => round($hours, 2),
+                'overtime_rate' => $ratePerHour,
+                'overtime_amount' => $amount,
+            ]],
+        ];
+    }
 
     protected function allowances($employee, $first_date, $type)
     {
