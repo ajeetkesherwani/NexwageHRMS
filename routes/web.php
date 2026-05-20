@@ -935,6 +935,10 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::get('/delete', [IPSettingController::class, 'delete'])->name('ip_setting.delete');
             Route::get('/bulk_delete', [IPSettingController::class, 'bulkDelete'])->name('ip_setting.bulk_delete');
         });
+
+        // Attendance Policies & Penalty Rules (settings CRUD)
+        Route::resource('attendance_policies', \App\Http\Controllers\Settings\AttendancePolicyController::class)->except(['show']);
+        Route::resource('attendance_penalty_rules', \App\Http\Controllers\Settings\AttendancePenaltyRuleController::class)->except(['show']);
     });
 
     Route::prefix('dynamic_variable')->group(function () {
