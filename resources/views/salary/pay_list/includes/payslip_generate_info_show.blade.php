@@ -65,6 +65,12 @@ aria-hidden="true">
                               <input type="text" name="total_other_payment" id="total_other_payment_payment" class="form-control" value="0" readonly="readonly">
                           </div>
                       </div>
+                      <div class="col-md-6">
+                          <div class="form-group">
+                              <label for="name">{{__('Arrear (previous pending)')}}</label>
+                              <input type="text" name="total_arrear" id="total_arrear_payment" class="form-control" value="0" readonly="readonly">
+                          </div>
+                      </div>
 
                       <div class="col-md-6">
                        <div class="form-group">
@@ -72,6 +78,12 @@ aria-hidden="true">
                            <input type="text" name="total_deduction" id="total_deduction_payment" class="form-control" value="0" readonly="readonly">
                        </div>
                    </div>
+                      <div class="col-md-6">
+                          <div class="form-group">
+                              <label for="name">{{__('Leave Deduction (LOP)')}}</label>
+                              <input type="text" name="total_leave_deduction" id="total_leave_deduction_payment" class="form-control" value="0" readonly="readonly">
+                          </div>
+                      </div>
 
                       <div class="col-md-6">
                           <div class="form-group">
@@ -167,7 +179,9 @@ aria-hidden="true">
                     $('#amount_remaining').val(result.data.amount_remaining);
                     $('#total_deduction_payment').val(result.data.total_deduction);
                     $('#total_other_payment_payment').val(result.data.total_other_payment);
+                    $('#total_arrear_payment').val(result.data.total_arrear);
                     $('#total_overtime_payment').val(result.data.total_overtime);
+                    $('#total_leave_deduction_payment').val(result.data.total_leave_deduction);
                     $('#total_salary_payment').val(result.data.total_salary);
                     $('#net_salary_payment').val(result.data.total_salary);
                     $('#pension_amount_payment').val(result.data.pension_amount);

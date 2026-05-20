@@ -77,11 +77,8 @@ class EmployeePayrollSetupController extends Controller
                 ->value('basic_salary') ?? 0);
         }
 
-        $hraCity = $employee->hra_residence_city_type ?? 'non_metro';
         $latestSalaryRow = SalaryBasic::where('employee_id', $employee->id)->orderByDesc('first_date')->first();
-        if ($latestSalaryRow && $latestSalaryRow->hra_city_type) {
-            $hraCity = $latestSalaryRow->hra_city_type;
-        }
+        $hraCity = $employee->hra_residence_city_type ?? 'non_metro';
         if (! in_array($hraCity, ['metro', 'non_metro'], true)) {
             $hraCity = 'non_metro';
         }
@@ -400,7 +397,7 @@ class EmployeePayrollSetupController extends Controller
             ->update(['is_active' => false, 'effective_to' => now()->subDay()]);
 
         foreach ($request->input('allowances', []) as $row) {
-            if (empty($row['enabled']) || (float) ($row['amount'] ?? 0) <= 0) {
+            if (! $this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
                 continue;
             }
 
@@ -434,7 +431,7 @@ class EmployeePayrollSetupController extends Controller
             ->update(['is_active' => false, 'effective_to' => now()->subDay()]);
 
         foreach ($request->input('perquisites', []) as $row) {
-            if (empty($row['enabled']) || (float) ($row['amount'] ?? 0) <= 0) {
+            if (! $this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
                 continue;
             }
 

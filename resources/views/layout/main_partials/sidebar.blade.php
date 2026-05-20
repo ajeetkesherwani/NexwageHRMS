@@ -115,11 +115,11 @@
                             {{-- <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li> --}}
                             <li id="allowance_master"><a href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
                             <li id="perquisite_definitions"><a href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
-                            <li id="designation_salary_defaults"><a href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults') }}</a></li>
+                            {{-- <li id="designation_salary_defaults"><a href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults') }}</a></li> --}}
                             <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary Structure') }}</a></li>
                             {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{ __('Assign Employee Salary') }}</a></li> --}}
                         @endcan
-                        @can('access-variable_method')
+                        {{-- @can('access-variable_method')
                             <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
                             </li>
                         @endcan
@@ -127,6 +127,7 @@
                             <li id="attendance_policies"><a href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
                             <li id="attendance_penalty_rules"><a href="{{ route('attendance_penalty_rules.index') }}">{{ __('Attendance Penalty Rules') }}</a></li>
                         @endcan
+                        @endcan --}}
                         <!-- @can('view-general-setting')
                                                                     <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>
                                                                 @endcan -->

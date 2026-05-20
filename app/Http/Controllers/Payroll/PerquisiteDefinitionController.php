@@ -29,7 +29,7 @@ class PerquisiteDefinitionController extends Controller
                     'id', 'company_id', 'code', 'name', 'category', 'valuation_method',
                     'fixed_amount', 'percentage_value', 'percentage_base',
                     'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period',
-                    'is_active', 'deleted_at'
+                    'taxable_new_regime', 'taxable_old_regime', 'is_active', 'deleted_at'
                 );
 
             return datatables()->of($query->with('company:id,company_name')->get())
@@ -62,9 +62,15 @@ class PerquisiteDefinitionController extends Controller
                         return '<span class="badge badge-danger">'.__('Deleted').'</span>';
                     }
 
-                    return $data->is_active
+                    $status = $data->is_active
                         ? '<span class="badge badge-success">'.__('Active').'</span>'
                         : '<span class="badge badge-warning">'.__('Inactive').'</span>';
+
+                    $taxable = ($data->taxable_new_regime || $data->taxable_old_regime)
+                        ? '<span class="badge badge-info ml-1">'.__('Taxable').'</span>'
+                        : '<span class="badge badge-secondary ml-1">'.__('Non-Taxable').'</span>';
+
+                    return $status.$taxable;
                 })
                 ->addColumn('action', function ($data) {
                     if ($data->trashed()) {
@@ -88,6 +94,7 @@ class PerquisiteDefinitionController extends Controller
         }
 
         $this->applyMasterCompanyId($request);
+        $this->normalizeCode($request);
 
         $validator = $this->validator($request);
 
@@ -118,6 +125,7 @@ class PerquisiteDefinitionController extends Controller
         $id = $request->get('hidden_id');
         $this->normalizeEditRequest($request);
         $this->applyMasterCompanyId($request);
+        $this->normalizeCode($request);
         $validator = $this->validator($request, $id);
 
         if ($validator->fails()) {
@@ -188,7 +196,19 @@ class PerquisiteDefinitionController extends Controller
             'unit_rate' => $request->input('unit_rate') ?? $request->input('unit_rate_edit'),
             'units_per_period' => $request->input('units_per_period') ?? $request->input('units_per_period_edit'),
             'exempt_limit' => $request->input('exempt_limit') ?? $request->input('exempt_limit_edit'),
+            'taxable' => $request->input('taxable') ?? $request->input('taxable_edit'),
         ]);
+    }
+
+    protected function normalizeCode(Request $request): void
+    {
+        if ($request->filled('code')) {
+            $request->merge(['code' => strtoupper($request->input('code'))]);
+        }
+
+        if ($request->filled('code_edit')) {
+            $request->merge(['code_edit' => strtoupper($request->input('code_edit'))]);
+        }
     }
 
     protected function validator(Request $request, $id = null)
@@ -221,17 +241,17 @@ class PerquisiteDefinitionController extends Controller
         return [
             'company_id' => $request->input('company_id'),
             'code' => strtoupper($request->input('code')),
-            'name' => $request->input('name'),
+            'name' => $this->perquisiteName($request),
             'category' => $request->input('category'),
             'valuation_method' => $request->input('valuation_method'),
             'fixed_amount' => $request->input('fixed_amount'),
             'percentage_base' => $request->input('percentage_base'),
             'percentage_value' => $request->input('percentage_value'),
-            'taxable_new_regime' => $request->boolean('taxable_new_regime', true),
-            'taxable_old_regime' => $request->boolean('taxable_old_regime', true),
+            'taxable_new_regime' => $request->has('taxable') || $request->has('taxable_edit'),
+            'taxable_old_regime' => $request->has('taxable') || $request->has('taxable_edit'),
             'show_on_payslip' => $request->boolean('show_on_payslip', true),
             'payslip_label' => $request->input('payslip_label'),
-            'is_active' => $request->boolean('is_active') || $request->boolean('is_active_edit', true),
+            'is_active' => $request->has('is_active') || $request->has('is_active_edit'),
             'effective_from' => $request->input('effective_from'),
             'effective_to' => $request->input('effective_to'),
             'payment_frequency' => $request->input('payment_frequency', 'monthly'),
@@ -256,5 +276,20 @@ class PerquisiteDefinitionController extends Controller
         $amount = $request->input('fixed_amount');
 
         return $amount !== null && $amount !== '' ? (float) $amount : null;
+    }
+
+    protected function perquisiteName(Request $request): string
+    {
+        $category = $request->input('category') ?: $request->input('name');
+
+        return [
+            'vehicle' => 'Vehicle',
+            'accommodation' => 'Accommodation',
+            'food' => 'Food / Meal',
+            'gift' => 'Gift',
+            'utilities' => 'Utilities',
+            'loan' => 'Loan',
+            'other' => 'Other',
+        ][$category] ?? (string) $request->input('name');
     }
 }

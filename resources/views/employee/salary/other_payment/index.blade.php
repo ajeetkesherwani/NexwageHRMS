@@ -6,7 +6,7 @@
     <div class="mb-3">
         @can('set-salary')
             <button type="button" class="btn btn-info" name="create_record" id="create_other_payment_record"><i
-                        class="fa fa-plus"></i>{{__('Add Other Payment')}}</button>
+                        class="fa fa-plus"></i>{{__('Add Bonus')}}</button>
         @endcan
     </div>
 
@@ -16,7 +16,8 @@
                 <thead>
                 <tr>
                     <th>{{__('Month-Year')}}</th>
-                    <th>{{trans('file.Title')}}</th>
+                    <th>{{__('Bonus Title')}}</th>
+                    <th>{{__('Description')}}</th>
                     @if(config('variable.currency_format')=='suffix')
                         <th>{{__('Amount')}} ({{config('variable.currency')}})</th>
                     @else
@@ -35,7 +36,7 @@
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 id="exampleModalLabel" class="modal-title">{{__('Add Other Payment')}}</h5>
+                    <h5 id="exampleModalLabel" class="modal-title">{{__('Add Bonus')}}</h5>
                     <button type="button" data-dismiss="modal" id="close" aria-label="Close" class="other_payment-close"><i class="dripicons-cross"></i></button>
                 </div>
 
@@ -52,10 +53,15 @@
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label>{{trans('file.Title')}} *</label>
+                                <label>{{__('Bonus Title')}} *</label>
                                 <input type="text" name="other_payment_title" id="other_payment_title"
-                                       placeholder={{trans('file.Title')}}
+                                       placeholder="{{__('Bonus Title')}}"
                                                required class="form-control">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ __('Description') }}</label>
+                                <input type="text" name="other_payment_description" id="other_payment_description"
+                                       placeholder="{{ __('Description') }}" class="form-control">
                             </div>
                             <div class="col-md-6 form-group">
                                 @if(config('variable.currency_format')=='suffix')

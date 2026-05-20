@@ -1,6 +1,7 @@
-    $('#deduction-table').DataTable().clear().destroy();
+$('#deduction-table').DataTable().clear().destroy();
 
-   var table_table = $('#deduction-table').DataTable({
+var selectedMonth = $('#month_year').val();
+var table_table = $('#deduction-table').DataTable({
         initComplete: function () {
             this.api().columns([0]).every(function () {
                 var column = this;
@@ -31,6 +32,9 @@
         serverSide: true,
         ajax: {
             url: "{{ route('salary_deduction.show',$employee->id) }}",
+            data: function (d) {
+                d.month_year = selectedMonth || $('#month_year').val();
+            }
         },
 
         columns: [
@@ -48,6 +52,11 @@
                 name : 'deduction_title'
             },
             {
+                data: 'basis',
+                name: 'basis',
+                defaultContent: ''
+            },
+            {
                 data: 'deduction_amount',
                 name: 'deduction_amount',
                 render: function (data) {
@@ -59,11 +68,6 @@
                     }
                 }
             },
-            {
-                data: 'action',
-                name: 'action',
-                orderable: false
-            }
         ],
 
 
@@ -80,7 +84,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 3],
+                'targets': [0, 4],
             },
         ],
 
@@ -91,144 +95,7 @@
     new $.fn.dataTable.FixedHeader(table_table);
 
 
-    $('#create_deduction_record').click(function () {
-
-        $('.modal-title').text('{{__('Add Deduction')}}');
-        $('#deduction_action_button').val('{{trans('file.Add')}}');
-        $('#deduction_action').val('{{trans('file.Add')}}');
-        $('#DeductionformModal').modal('show');
-    });
-
-    $('#deduction_sample_form').on('submit', function (event) {
-        event.preventDefault();
-        if ($('#deduction_action').val() == '{{trans('file.Add')}}') {
-
-            $.ajax({
-                url: "{{ route('salary_deduction.store',$employee) }}",
-                method: "POST",
-                data: new FormData(this),
-                contentType: false,
-                cache: false,
-                processData: false,
-                dataType: "json",
-                success: function (data) {
-                    var html = '';
-                    if (data.errors) {
-                        html = '<div class="alert alert-danger">';
-                        for (var count = 0; count < data.errors.length; count++) {
-                            html += '<p>' + data.errors[count] + '</p>';
-                        }
-                        html += '</div>';
-                    }
-                    if (data.success) {
-                        html = '<div class="alert alert-success">' + data.success + '</div>';
-                        $('#deduction_sample_form')[0].reset();
-                        $('select').selectpicker('refresh');
-                        $('#deduction-table').DataTable().ajax.reload();
-                    }
-                    $('#deduction_form_result').html(html).slideDown(300).delay(5000).slideUp(300);
-                }
-
-            });
-        }
-
-        if ($('#deduction_action').val() == '{{trans('file.Edit')}}') {
-            $.ajax({
-                url: "{{ route('salary_deduction.update') }}",
-                method: "POST",
-                data: new FormData(this),
-                contentType: false,
-                cache: false,
-                processData: false,
-                dataType: "json",
-                success: function (data) {
-                    var html = '';
-                    if (data.errors) {
-                        html = '<div class="alert alert-danger">';
-                        for (var count = 0; count < data.errors.length; count++) {
-                            html += '<p>' + data.errors[count] + '</p>';
-                        }
-                        html += '</div>';
-                    }
-                    if (data.error) {
-                        html = '<div class="alert alert-danger">' + data.error + '</div>';
-                    }
-
-                    if (data.success) {
-                        html = '<div class="alert alert-success">' + data.success + '</div>';
-                        setTimeout(function () {
-                            $('#DeductionformModal').modal('hide');
-                            $('select').selectpicker('refresh');
-                            $('#deduction-table').DataTable().ajax.reload();
-                            $('#deduction_sample_form')[0].reset();
-                        }, 2000);
-
-                    }
-                    $('#deduction_form_result').html(html).slideDown(300).delay(5000).slideUp(300);
-                }
-            });
-        }
-    });
-
-
-    $(document).on('click', '.deduction_edit', function () {
-
-        var id = $(this).attr('id');
-
-        var target = "{{ route('salary_deduction.index') }}/" + id + '/edit';
-
-
-        $.ajax({
-            url: target,
-            dataType: "json",
-            success: function (html) {
-
-                let id = html.data.id;
-
-                $('.month_year').val(html.data.month_year);
-                $('#deduction_amount').val(html.data.deduction_amount);
-                $('#deduction_title').val(html.data.deduction_title);
-                $('#deduction_type').selectpicker('val', html.data.deduction_type);
-
-                $('#deduction_hidden_id').val(html.data.id);
-                $('.modal-title').text('{{trans('file.Edit')}}');
-                $('#deduction_action_button').val('{{trans('file.Edit')}}');
-                $('#deduction_action').val('{{trans('file.Edit')}}');
-                $('#DeductionformModal').modal('show');
-            }
-        })
-    });
-
-
-    let deduction_delete_id;
-
-    $(document).on('click', '.deduction_delete', function () {
-    deduction_delete_id = $(this).attr('id');
-        $('.confirmModal').modal('show');
-        $('.modal-title').text('{{__('DELETE Record')}}');
-        $('.deduction-ok').text('{{trans('file.OK')}}');
-    });
-
-
-    $('.deduction-close').click(function () {
-        $('#deduction_sample_form')[0].reset();
-        $('select').selectpicker('refresh');
-        $('.confirmModal').modal('hide');
-        $('#deduction-table').DataTable().ajax.reload();
-    });
-
-    $('.deduction-ok').click(function () {
-        let target = "{{ route('salary_deduction.index') }}/" + deduction_delete_id + '/delete';
-        $.ajax({
-            url: target,
-            beforeSend: function () {
-                $('.deduction-ok').text('{{trans('file.Deleting...')}}');
-            },
-            success: function (data) {
-                setTimeout(function () {
-                    $('.confirmModal').modal('hide');
-                    $('#deduction-table').DataTable().ajax.reload();
-                }, 2000);
-            }
-        })
-    });
+$('#month_year').on('change', function () {
+    selectedMonth = $(this).val();
+    $('#deduction-table').DataTable().ajax.reload();
+});
