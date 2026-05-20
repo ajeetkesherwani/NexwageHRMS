@@ -8,16 +8,8 @@
         <small>{{ __('Map branch allowances with amount and duration (from–to month-year). Amount must be > 0 and cannot exceed branch max.') }}</small>
     </div>
 
-    <div class="row mb-3">
-        <div class="col-md-5">
-            <label>{{ __('Salary structure') }}</label>
-            <select id="ps_structure_id" class="form-control">
-                <option value="">{{ __('None') }}</option>
-            </select>
-        </div>
-        <div class="col-md-7 d-flex align-items-end">
-            <button type="button" id="ps_allow_reload" class="btn btn-outline-primary btn-sm">{{ __('Reload from branch masters') }}</button>
-        </div>
+    <div class="mb-3">
+        <button type="button" id="ps_allow_reload" class="btn btn-outline-primary btn-sm">{{ __('Reload from branch masters') }}</button>
     </div>
 
     <div class="table-responsive">
@@ -40,7 +32,7 @@
     @can('modify-details-employee')
     <button type="button" id="ps_save_allowances" class="btn btn-success mt-3">{{ __('Save allowances') }}</button>
     @endcan
-    <span id="ps_allow_result" class="d-block mt-2"></span>
+    <div id="ps_allow_result" class="mt-2"></div>
 </section>
 
 @include('employee.salary.partials.payroll_mapping_script', ['psSection' => 'allowances'])

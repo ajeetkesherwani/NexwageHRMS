@@ -52,6 +52,10 @@
         togglePayrollCalcFields($(this).closest('form, .modal-body, .card-body, section'));
     });
 
+    $(document).on('input', 'input.text-uppercase', function () {
+        this.value = this.value.toUpperCase();
+    });
+
     togglePayrollCalcFields($('#{{ $formId }}').closest('section'));
     togglePayrollCalcFields($('#ComponentEditModal'));
 

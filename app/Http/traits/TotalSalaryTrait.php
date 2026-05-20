@@ -9,7 +9,7 @@ namespace App\Http\traits;
 
 Trait TotalSalaryTrait {
 
-	public function totalSalary($employee, $payslip_type , $basic_salary, $allowance_amount, $deduction_amount, $pension_amount, $total_minutes =1){
+	public function totalSalary($employee, $payslip_type , $basic_salary, $allowance_amount, $deduction_amount, $pension_amount, $total_minutes =1, $arrear_amount = 0, $leave_deduction_amount = 0){
 
 		if($payslip_type == 'Monthly')
 		{
@@ -23,6 +23,9 @@ Trait TotalSalaryTrait {
 				- $employee->loans->sum('monthly_payable') - $deduction_amount - $pension_amount // (basic_salary - pension_amount)
 				+ $employee->otherPayments->sum('other_payment_amount') + $employee->overtimes->sum('overtime_amount');
 		}
+
+        $total += (float) $arrear_amount;
+        $total -= (float) $leave_deduction_amount;
 
         if($total<0)
         {

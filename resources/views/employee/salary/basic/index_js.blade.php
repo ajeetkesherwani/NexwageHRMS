@@ -234,7 +234,7 @@
                 $('#payslip_type_edit').selectpicker('val', html.data.payslip_type);
                 $('#ctc_edit').val(html.data.ctc != null ? html.data.ctc : '');
                 $('#basic_salary_edit').val(html.data.basic_salary);
-                $('#basic_salary_hra_city_type').selectpicker('val', html.data.hra_city_type || 'non_metro');
+                $('#basic_salary_hra_city_type').selectpicker('val', @json($employee->hra_residence_city_type ?? 'non_metro'));
                 if (html.data.hra_amount != null && html.data.hra_amount !== '') {
                     $('#hra_amount_edit').val(html.data.hra_amount);
                 } else {

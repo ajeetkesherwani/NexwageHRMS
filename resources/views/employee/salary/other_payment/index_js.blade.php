@@ -43,6 +43,11 @@
                 name : 'other_payment_title'
             },
             {
+                data: 'other_payment_description',
+                name : 'other_payment_description',
+                defaultContent: ''
+            },
+            {
                 data: 'other_payment_amount',
                 name: 'other_payment_amount',
                 render: function (data) {
@@ -74,7 +79,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 3],
+                'targets': [0, 4],
             },
         ],
 
@@ -87,7 +92,7 @@
 
     $('#create_other_payment_record').click(function () {
 
-        $('.modal-title').text('{{__('Add Other Payment')}}');
+        $('.modal-title').text('{{__('Add Bonus')}}');
         $('#other_payment_action_button').val('{{trans('file.Add')}}');
         $('#other_payment_action').val('{{trans('file.Add')}}');
         $('#OtherPaymentformModal').modal('show');
@@ -179,6 +184,7 @@
                 $('.month_year').val(html.data.month_year);
                 $('#other_payment_amount').val(html.data.other_payment_amount);
                 $('#other_payment_title').val(html.data.other_payment_title);
+                $('#other_payment_description').val(html.data.other_payment_description || '');
 
                 $('#other_payment_hidden_id').val(html.data.id);
                 $('.modal-title').text('{{trans('file.Edit')}}');

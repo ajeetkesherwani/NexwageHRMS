@@ -10,7 +10,6 @@
                     @csrf
                     <div class="row px-3 mb-2">
                         <div class="col-md-2">
-                            <label class="d-block small text-muted mb-1">{{ __('Company') }}</label>
                             @include('settings.payroll.partials.payroll_company_field')
                         </div>
                         <div class="col-md-2">

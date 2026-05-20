@@ -124,6 +124,7 @@ class SalaryComponentController extends Controller
         }
 
         $this->applyMasterCompanyId($request);
+        $this->normalizeCode($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -172,6 +173,7 @@ class SalaryComponentController extends Controller
         $id = $request->get('hidden_id');
         $this->normalizeEditRequest($request);
         $this->applyMasterCompanyId($request);
+        $this->normalizeCode($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -249,6 +251,17 @@ class SalaryComponentController extends Controller
         ]);
     }
 
+    protected function normalizeCode(Request $request): void
+    {
+        if ($request->filled('code')) {
+            $request->merge(['code' => strtoupper($request->input('code'))]);
+        }
+
+        if ($request->filled('code_edit')) {
+            $request->merge(['code_edit' => strtoupper($request->input('code_edit'))]);
+        }
+    }
+
     protected function validator(Request $request, $id = null, string $category = 'other')
     {
         $companyId = $request->input('company_id');
@@ -259,7 +272,7 @@ class SalaryComponentController extends Controller
             'code' => [
                 'required',
                 'max:50',
-                'regex:/^[A-Z0-9_]+$/',
+                'regex:/^[A-Za-z0-9_]+$/',
                 Rule::unique('salary_components', 'code')
                     ->where(fn ($q) => $q->where('company_id', $companyId))
                     ->ignore($id),

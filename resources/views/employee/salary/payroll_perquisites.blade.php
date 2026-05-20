@@ -29,7 +29,7 @@
     @can('modify-details-employee')
     <button type="button" id="ps_save_perquisites" class="btn btn-success mt-3">{{ __('Save perquisites') }}</button>
     @endcan
-    <span id="ps_perq_result" class="d-block mt-2"></span>
+    <div id="ps_perq_result" class="mt-2"></div>
 </section>
 
 @include('employee.salary.partials.payroll_mapping_script', ['psSection' => 'perquisites'])

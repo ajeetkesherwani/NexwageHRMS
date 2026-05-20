@@ -36,6 +36,7 @@ class company extends Model
 		'allow_work_on_leave',
 		'auto_cancel_leave_if_worked',
 		'overtime_min_minutes',
+		'lop_days_basis',
 		'is_active',
 	];
 

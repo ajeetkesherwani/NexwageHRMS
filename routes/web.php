@@ -339,6 +339,13 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('salary_commission/{employee}/store', [SalaryCommissionController::class, 'store'])->name('salary_commission.store');
         Route::get('salary_commission/{id}/delete', [SalaryCommissionController::class, 'destroy'])->name('salary_commission.destroy');
 
+        Route::get('salary_arrear', [\App\Http\Controllers\SalaryArrearController::class, 'index'])->name('salary_arrear.index');
+        Route::get('salary_arrear/{id}/edit', [\App\Http\Controllers\SalaryArrearController::class, 'edit'])->name('salary_arrear.edit');
+        Route::get('salary_arrear/{employee}', [\App\Http\Controllers\SalaryArrearController::class, 'show'])->name('salary_arrear.show');
+        Route::post('salary_arrear/update', [\App\Http\Controllers\SalaryArrearController::class, 'update'])->name('salary_arrear.update');
+        Route::post('salary_arrear/{employee}/store', [\App\Http\Controllers\SalaryArrearController::class, 'store'])->name('salary_arrear.store');
+        Route::get('salary_arrear/{id}/delete', [\App\Http\Controllers\SalaryArrearController::class, 'destroy'])->name('salary_arrear.destroy');
+
         Route::get('salary_loan', [SalaryLoanController::class, 'index'])->name('salary_loan.index');
         Route::get('salary_loan/{id}/edit', [SalaryLoanController::class, 'edit'])->name('salary_loan.edit');
         Route::get('salary_loan/{employee}', [SalaryLoanController::class, 'show'])->name('salary_loan.show');

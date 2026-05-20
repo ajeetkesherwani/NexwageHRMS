@@ -171,9 +171,12 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         return '<td><input type="number" step="0.01" min="0" max="'+max+'" class="form-control form-control-sm '+cssClass+'" data-idx="'+idx+'" data-max="'+max+'" data-name="'+escHtml(row.name)+'" value="'+(amt !== '' ? amt : '')+'"></td>';
     }
 
-    function loadSetup() {
+    function loadSetup(clearResult) {
+        clearResult = clearResult !== false;
         var $result = psSection === 'allowances' ? $('#ps_allow_result') : $('#ps_perq_result');
-        $result.empty();
+        if (clearResult) {
+            $result.empty();
+        }
         $.get("{{ route('employee.payroll_setup.load', $employee) }}", function(r) {
             if (psSection === 'allowances') {
                 $('#ps_allow_company, #ps_company').text(r.employee.company || '—');
@@ -184,18 +187,12 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                     : @json(__('Non-metro (40% of basic for HRA)'));
                 $('#ps_hra_context').text(cityLabel);
 
-                var structOpts = '<option value="">{{ __("None") }}</option>';
-                r.structures.forEach(function(s) {
-                    structOpts += '<option value="'+s.id+'"'+(r.current_structure_id==s.id?' selected':'')+'>'+escHtml(s.name)+'</option>';
-                });
-                $('#ps_structure_id').html(structOpts);
-
                 var aBody = $('#ps_allowance_table tbody').empty();
                 if (!r.allowances.length) {
                     aBody.append('<tr><td colspan="7" class="text-muted text-center">{{ __("No allowance masters for this branch.") }}</td></tr>');
                 }
                 r.allowances.forEach(function(row, i) {
-                    var checked = row.is_assigned || row.amount > 0 ? 'checked' : '';
+                    var checked = row.is_assigned ? 'checked' : '';
                     aBody.append('<tr>'+
                         '<td><input type="checkbox" class="ps-allow-check" data-idx="'+i+'" '+checked+'></td>'+
                         '<td><strong>'+escHtml(row.name)+'</strong><br><small class="text-muted">'+escHtml(row.code)+'</small></td>'+
@@ -215,7 +212,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                     pBody.append('<tr><td colspan="7" class="text-muted text-center">{{ __("No perquisite masters for this branch.") }}</td></tr>');
                 }
                 r.perquisites.forEach(function(row, i) {
-                    var checked = row.is_assigned || row.amount > 0 ? 'checked' : '';
+                    var checked = row.is_assigned ? 'checked' : '';
                     pBody.append('<tr>'+
                         '<td><input type="checkbox" class="ps-perq-check" data-idx="'+i+'" '+checked+'></td>'+
                         '<td><strong>'+escHtml(row.name)+'</strong><br><small class="text-muted">'+escHtml(row.code)+'</small></td>'+
@@ -275,7 +272,6 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         var payload = {
             _token: '{{ csrf_token() }}',
             save_section: psSection,
-            salary_structure_id: psSection === 'allowances' ? $('#ps_structure_id').val() : '',
             allowances: [],
             perquisites: []
         };
@@ -311,7 +307,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
             }
             if (r.success) {
                 $result.html('<div class="alert alert-success">'+r.success+'</div>');
-                loadSetup();
+                loadSetup(false);
             }
         }).fail(function(xhr) {
             var msg = '{{ __("Save failed. Please try again.") }}';
