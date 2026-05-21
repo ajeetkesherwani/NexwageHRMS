@@ -243,7 +243,7 @@
                         </div>
 
                         {{-- Leave Type --}}
-                        <div>
+                        <!-- <div>
                             <label class="form-label">
                                 Deduct Leave Type
                             </label>
@@ -265,7 +265,7 @@
                                 @endforeach
 
                             </select>
-                        </div>
+                        </div> -->
 
                     </div>
 
