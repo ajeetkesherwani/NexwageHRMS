@@ -1,3 +1,19 @@
+@can('make-payment')
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <input class="form-control month_year date" placeholder="{{ __('Select Month') }}" readonly id="employee_payslip_month_year" type="text">
+        </div>
+        <div class="col-md-3">
+            <button type="button" class="btn btn-primary" id="employee_payslip_generate">
+                <i class="fa fa-check-square-o"></i> {{ __('Generate Payslip') }}
+            </button>
+        </div>
+        <div class="col-md-6">
+            <span id="employee_payslip_generate_result"></span>
+        </div>
+    </div>
+@endcan
+
 <div class="row">    
     <div class="table-responsive">
         <table id="employee_payslip-table" class="table ">

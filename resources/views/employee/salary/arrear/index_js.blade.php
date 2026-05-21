@@ -8,13 +8,18 @@ var arrear_table = $('#arrear-table').DataTable({
     ajax: { url: "{{ route('salary_arrear.show',$employee->id) }}" },
     columns: [
         { data: 'month_year', name: 'month_year_for' },
+        { data: 'type', name: 'arrear_type', orderable: false },
+        { data: 'component', name: 'component' },
+        { data: 'period', name: 'from_month', orderable: false },
         { data: 'reason', name: 'reason' },
         {
             data: 'amount',
             name: 'amount',
             render: function (data) {
-                if ('{{config('variable.currency_format') =='suffix'}}') return data + ' {{config('variable.currency')}}';
-                return '{{config('variable.currency')}} ' + data;
+                var num = parseFloat(data || 0);
+                var value = num.toFixed(2);
+                if ('{{config('variable.currency_format') =='suffix'}}') return value + ' {{config('variable.currency')}}';
+                return '{{config('variable.currency')}} ' + value;
             }
         },
         {
@@ -40,6 +45,10 @@ $('#create_arrear_record').click(function () {
     $('.modal-title').text('{{__("Add Arrear")}}');
     $('#arrear_action_button').val('{{trans('file.Add')}}');
     $('#arrear_action').val('{{trans('file.Add')}}');
+    $('#arrear_sample_form')[0].reset();
+    $('#arrear_type').selectpicker('val', 'payment');
+    $('#arrear_component').selectpicker('val', 'General');
+    $('select').selectpicker('refresh');
     $('#ArrearformModal').modal('show');
 });
 
@@ -67,6 +76,7 @@ $('#arrear_sample_form').on('submit', function (event) {
             if (data.success) {
                 html = '<div class="alert alert-success">' + data.success + '</div>';
                 $('#arrear_sample_form')[0].reset();
+                $('select').selectpicker('refresh');
                 $('#arrear-table').DataTable().ajax.reload();
                 if ($('#arrear_action').val() === '{{trans('file.Edit')}}') $('#ArrearformModal').modal('hide');
             }
@@ -81,10 +91,16 @@ $(document).on('click', '.arrear_edit', function () {
         url: "{{ route('salary_arrear.index') }}/" + id + "/edit",
         dataType: "json",
         success: function (html) {
+            var amount = parseFloat(html.data.amount || 0);
+            $('#arrear_type').selectpicker('val', html.data.arrear_type || (amount < 0 ? 'recovery' : 'payment'));
+            $('#arrear_component').selectpicker('val', html.data.component || 'General');
             $('.month_year').val(html.data.month_year_for);
-            $('#arrear_amount').val(html.data.amount);
+            $('#arrear_from_month').val(html.data.from_month || html.data.month_year_for);
+            $('#arrear_to_month').val(html.data.to_month || html.data.from_month || html.data.month_year_for);
+            $('#arrear_amount').val(Math.abs(amount).toFixed(2));
             $('#arrear_reason').val(html.data.reason);
             $('#arrear_hidden_id').val(html.data.id);
+            $('select').selectpicker('refresh');
             $('.modal-title').text('{{trans('file.Edit')}}');
             $('#arrear_action_button').val('{{trans('file.Edit')}}');
             $('#arrear_action').val('{{trans('file.Edit')}}');

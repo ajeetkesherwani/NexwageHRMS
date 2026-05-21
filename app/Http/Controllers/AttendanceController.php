@@ -19,6 +19,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
 
 use App\Http\traits\MonthlyWorkedHours;
+use App\Services\AttendancePolicyService;
 use Illuminate\Support\Facades\DB;
 
 class AttendanceController extends Controller {
@@ -280,7 +281,7 @@ class AttendanceController extends Controller {
 	}
 
 
-	public function employeeAttendance(Request $request, $id)
+	public function employeeAttendance(Request $request, $id, AttendancePolicyService $policyService)
 	{
 
 		$data = [];
@@ -348,25 +349,27 @@ class AttendanceController extends Controller {
 		// FOR CLOCK IN
 		if (!$employee_attendance_last)
 		{
-			// if employee is late
-			if ($current_time > $shift_in && !$isOffDay)
-			{
+			$punchInEval = $policyService->evaluatePunchIn(
+				$employee,
+				Carbon::now(),
+				$isOffDay,
+				$employee->officeShift
+			);
+
+			if ($punchInEval['is_late'] && !$isOffDay) {
 				$data['clock_in'] = $current_time->format('H:i');
-                $timeDifference = $shift_in->diff(new DateTime($data['clock_in']))->format('%H:%I');
-				$data['time_late'] = $timeDifference;
-			} // if employee is early or on time
-			else
-			{
+				$data['time_late'] = $punchInEval['time_late'] ?? '00:00';
+			} else {
                 if(env('ENABLE_EARLY_CLOCKIN')!=NULL || $isOffDay) {
                     $data['clock_in'] = $current_time->format('H:i');
                 }
                 else {
 				    $data['clock_in'] = $shift_in->format('H:i');
                 }
+				$data['time_late'] = '00:00';
 			}
 
-			// If worked on holiday or leave, mark as present with specific flag handled later
-			$data['attendance_status'] = 'present';
+			$data['attendance_status'] = $punchInEval['attendance_status'];
 			$data['clock_in_out'] = 1;
 			$data['clock_in_ip'] = $request->ip();
 
@@ -381,36 +384,25 @@ class AttendanceController extends Controller {
 			//checking if the employee is not both clocked in + out (1)
 			if ($employee_attendance_last->clock_in_out == 1) {
                 if ($current_time > $shift_in || env('ENABLE_EARLY_CLOCKIN')!=NULL || $isOffDay) {
-					$employee_last_clock_in = new DateTime($employee_attendance_last->clock_in);
                     $data['clock_out'] = $current_time->format('H:i');
 
-                    // if employee is early leaving
-                    if ($current_time < $shift_out && !$isOffDay) {
-                        $timeDifference = $shift_out->diff(new DateTime($data['clock_out']))->format('%H:%I');
-                        $data['early_leaving'] = $timeDifference;
-                    }
+					$clockInCarbon = Carbon::parse($current_date_db . ' ' . $employee_attendance_last->clock_in);
+					$clockOutCarbon = Carbon::now();
+					$punchOutEval = $policyService->evaluatePunchOut(
+						$employee,
+						$clockInCarbon,
+						$clockOutCarbon,
+						$isOffDay,
+						$employee->officeShift,
+						$employee->company
+					);
 
-                    // calculating total work
-                    $prev_work = new DateTime($employee_attendance_last->total_work);
-                    $total_work = $prev_work->add($employee_last_clock_in->diff(new DateTime($data['clock_out'])));
-                    $data['total_work'] = $total_work->format('H:i');
-
-                    // Overtime calculation
-					if ($isOffDay) {
-						$data['overtime'] = $total_work->format('H:i');
-						$overtime_hours = $total_work->format('H') + ($total_work->format('i') / 60);
-						$data['overtime_hours'] = round($overtime_hours, 2);
-						$data['overtime_status'] = 'pending';
-					} else {
-						$duty_time = new DateTime($shift_in->diff($shift_out)->format('%H:%I'));
-						if ($total_work > $duty_time) {
-							$overtime_diff = $duty_time->diff($total_work);
-							$data['overtime'] = $overtime_diff->format('%H:%I');
-
-							$overtime_hours = $overtime_diff->h + ($overtime_diff->i / 60);
-							$data['overtime_hours'] = round($overtime_hours, 2);
-							$data['overtime_status'] = 'pending';
-						}
+					$data['early_leaving'] = $punchOutEval['early_leaving'] ?? '00:00';
+					$data['total_work'] = $punchOutEval['total_work'];
+					if ($punchOutEval['overtime_hours'] > 0) {
+						$data['overtime'] = $punchOutEval['overtime'];
+						$data['overtime_hours'] = $punchOutEval['overtime_hours'];
+						$data['overtime_status'] = $punchOutEval['overtime_status'];
 					}
 
                     $data['clock_out_ip'] = $request->ip();
@@ -444,7 +436,15 @@ class AttendanceController extends Controller {
 			}
 			// if employee is both clocked in + out
             else {
+				$punchInEval = $policyService->evaluatePunchIn(
+					$employee,
+					Carbon::now(),
+					$isOffDay,
+					$employee->officeShift
+				);
 				$data['clock_in'] = $current_time->format('H:i');
+				$data['time_late'] = $punchInEval['time_late'] ?? '00:00';
+				$data['attendance_status'] = $punchInEval['attendance_status'];
 				// last clock out (needed for calculation rest time)
 				$employee_last_clock_out = new DateTime($employee_attendance_last->clock_out);
 				$data['total_rest'] = $employee_last_clock_out->diff(new DateTime($data['clock_in']))->format('%H:%I');

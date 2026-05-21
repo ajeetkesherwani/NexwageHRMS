@@ -109,8 +109,14 @@ class PayrollService
         
         foreach ($arrears as $arrear) {
             $grossEarnings += $arrear->amount;
+            $from = $arrear->from_month ?: $arrear->month_year_for;
+            $to = $arrear->to_month ?: $from;
+            $period = $from === $to ? $from : $from . ' to ' . $to;
+            $label = (float) $arrear->amount < 0 || $arrear->arrear_type === 'recovery'
+                ? 'Arrear Recovery'
+                : 'Arrear';
             $earnings['ARREAR_' . $arrear->id] = [
-                'name' => 'Arrear (' . $arrear->month_year_for . ')',
+                'name' => $label . ($arrear->component ? ' - ' . $arrear->component : '') . ' (' . $period . ')',
                 'fixed_amount' => $arrear->amount,
                 'calculated_amount' => $arrear->amount
             ];

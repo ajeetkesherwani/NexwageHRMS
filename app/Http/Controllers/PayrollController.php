@@ -380,16 +380,18 @@ class PayrollController extends Controller {
 			'employeeAttendance' => function ($query) use ($first_date, $last_date){
 				$query->whereBetween('attendance_date', [$first_date, $last_date]);
 			}])
-			->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount', 'designation_id', 'department_id', 'joining_date')
+			->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount', 'company_id', 'designation_id', 'department_id', 'joining_date')
 			->findOrFail($request->id);
 
 		//payslip_type && salary_basic
-		foreach ($employee->salaryBasic as $salaryBasic) {
-			if($salaryBasic->first_date <= $first_date){
-				$basic_salary = $salaryBasic->basic_salary;
-				$payslip_type = $salaryBasic->payslip_type;
-			}
-		}
+        $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date);
+        if (! $salaryBasic) {
+            return response()->json([
+                'error' => __('Basic salary is not set for this employee for the selected month. Please set salary first.'),
+            ], 422);
+        }
+        $basic_salary = (float) $salaryBasic->basic_salary;
+        $payslip_type = $salaryBasic->payslip_type;
 
         //Pension Amount
         if ($employee->pension_type=="percentage") {
@@ -405,7 +407,7 @@ class PayrollController extends Controller {
         $attendanceOt = $this->monthlyAttendanceOvertime($employee, $month_year, (float) $basic_salary);
         $arrears = $this->monthlyArrears($employee->id, $month_year)->map(function ($item) {
             return [
-                'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                'other_payment_title' => $this->arrearPayslipTitle($item),
                 'other_payment_amount' => (float) $item->amount,
             ];
         })->values()->all();
@@ -497,18 +499,21 @@ class PayrollController extends Controller {
 			'employeeAttendance' => function ($query) use ($first_date, $last_date){
 				$query->whereBetween('attendance_date', [$first_date, $last_date]);
 			}])
-			->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type', 'designation_id', 'department_id', 'joining_date','pension_type','pension_amount')
+			->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type', 'designation_id', 'department_id', 'joining_date', 'company_id', 'pension_type', 'pension_amount')
 			->findOrFail($request->id);
 
 
 		//payslip_type & basic_salary
-		foreach ($employee->salaryBasic as $salaryBasic) {
-			if($salaryBasic->first_date <= $first_date)
-			{
-				$basic_salary = $salaryBasic->basic_salary;
-				$payslip_type = $salaryBasic->payslip_type;
-			}
-		}
+        $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date);
+
+        if (! $salaryBasic) {
+            return response()->json([
+                'error' => __('Basic salary is not set for this employee for the selected month. Please set salary first.'),
+            ], 422);
+        }
+
+        $basic_salary = (float) $salaryBasic->basic_salary;
+        $payslip_type = $salaryBasic->payslip_type;
 
         //Pension Amount
         if ($employee->pension_type=="percentage") {
@@ -566,6 +571,10 @@ class PayrollController extends Controller {
 
 		if ($logged_user->can('make-payment'))
 		{
+            if (Payslip::where('employee_id', $id)->where('month_year', $request->month_year)->exists()) {
+                return response()->json(['error' => __('Payslip for this month is already generated.')]);
+            }
+
 			$first_date = date('Y-m-d', strtotime('first day of ' . $request->month_year));
 
 			DB::beginTransaction();
@@ -616,7 +625,7 @@ class PayrollController extends Controller {
                     }
                     $arrearRows = $arrears->map(function ($item) {
                         return [
-                            'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                            'other_payment_title' => $this->arrearPayslipTitle($item),
                             'other_payment_amount' => (float) $item->amount,
                         ];
                     })->values()->all();
@@ -849,12 +858,12 @@ class PayrollController extends Controller {
 						foreach ($employees as $employee)
 						{
                             //payslip_type & basic_salary
-                            foreach ($employee->salaryBasic as $salaryBasic) {
-                                if($salaryBasic->first_date <= $first_date){
-                                    $payslip_type = $salaryBasic->payslip_type;
-                                    $basicsalary = $salaryBasic->basic_salary;
-                                }
+                            $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date);
+                            if (! $salaryBasic) {
+                                return response()->json(['payment_type_error' => __('Please set basic salary for the selected month before generating payslip.')]);
                             }
+                            $payslip_type = $salaryBasic->payslip_type;
+                            $basicsalary = (float) $salaryBasic->basic_salary;
 
                             //Pension Amount
                             if ($employee->pension_type=="percentage") {
@@ -879,7 +888,7 @@ class PayrollController extends Controller {
                             }
                             $arrearRows = $arrears->map(function ($item) {
                                 return [
-                                    'other_payment_title' => 'Arrear ('.$item->month_year_for.')',
+                                    'other_payment_title' => $this->arrearPayslipTitle($item),
                                     'other_payment_amount' => (float) $item->amount,
                                 ];
                             })->values()->all();
@@ -1026,6 +1035,37 @@ class PayrollController extends Controller {
                 return true;
             }
         })->values();
+    }
+
+    protected function salaryBasicForMonth(int $employeeId, string $firstDate): ?SalaryBasic
+    {
+        $salaryBasic = SalaryBasic::where('employee_id', $employeeId)
+            ->whereNotNull('first_date')
+            ->whereDate('first_date', '<=', $firstDate)
+            ->orderByDesc('first_date')
+            ->first();
+
+        if ($salaryBasic) {
+            return $salaryBasic;
+        }
+
+        return SalaryBasic::where('employee_id', $employeeId)
+            ->orderByRaw('COALESCE(first_date, created_at) DESC')
+            ->orderByDesc('id')
+            ->first();
+    }
+
+    protected function arrearPayslipTitle(SalaryArrear $arrear): string
+    {
+        $label = (float) $arrear->amount < 0 || $arrear->arrear_type === 'recovery'
+            ? 'Arrear Recovery'
+            : 'Arrear';
+        $component = $arrear->component ? ' - '.$arrear->component : '';
+        $from = $arrear->from_month ?: $arrear->month_year_for;
+        $to = $arrear->to_month ?: $from;
+        $period = $from === $to ? $from : $from.' to '.$to;
+
+        return $label.$component.' ('.$period.')';
     }
 
     protected function leaveDeductionMeta(Employee $employee, string $monthYear, float $basicSalary): array

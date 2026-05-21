@@ -23,6 +23,13 @@ class AttendancePenaltyRule extends Model
         'updated_by',
     ];
 
+    protected $casts = [
+        'penalty_value' => 'decimal:2',
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+        'status' => 'boolean',
+    ];
+
     public function attendancePolicy()
     {
         return $this->belongsTo(AttendancePolicy::class, 'attendance_policy_id');

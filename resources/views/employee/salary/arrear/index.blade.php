@@ -7,6 +7,7 @@
                 <i class="fa fa-plus"></i>{{ __('Add Arrear') }}
             </button>
         @endcan
+        <small class="text-muted ml-2">{{ __('Use Payment for pending difference, Recovery for negative adjustment.') }}</small>
     </div>
 
     <div class="row">
@@ -14,7 +15,10 @@
             <table id="arrear-table" class="table">
                 <thead>
                 <tr>
-                    <th>{{ __('Month-Year') }}</th>
+                    <th>{{ __('Pay Month') }}</th>
+                    <th>{{ __('Type') }}</th>
+                    <th>{{ __('Component') }}</th>
+                    <th>{{ __('Period') }}</th>
                     <th>{{ __('Reason / Description') }}</th>
                     @if(config('variable.currency_format')=='suffix')
                         <th>{{ __('Amount') }} ({{ config('variable.currency') }})</th>
@@ -30,7 +34,7 @@
     </div>
 
     <div id="ArrearformModal" class="modal fade" role="dialog">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">{{ __('Add Arrear') }}</h5>
@@ -42,14 +46,41 @@
                         @csrf
                         <div class="row">
                             <div class="col-md-6 form-group">
-                                <label>{{ __('Month Year') }} *</label>
+                                <label>{{ __('Arrear Type') }} *</label>
+                                <select name="arrear_type" id="arrear_type" class="form-control selectpicker" required>
+                                    <option value="payment">{{ __('Payment') }}</option>
+                                    <option value="recovery">{{ __('Recovery') }}</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{ __('Pay Month') }} *</label>
                                 <input class="form-control month_year" name="month_year" type="text">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{ __('From Month') }}</label>
+                                <input class="form-control month_year" name="from_month" id="arrear_from_month" type="text">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{ __('To Month') }}</label>
+                                <input class="form-control month_year" name="to_month" id="arrear_to_month" type="text">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{ __('Component') }}</label>
+                                <select name="component" id="arrear_component" class="form-control selectpicker">
+                                    <option value="General">{{ __('General') }}</option>
+                                    <option value="Basic">{{ __('Basic') }}</option>
+                                    <option value="HRA">{{ __('HRA') }}</option>
+                                    <option value="Allowance">{{ __('Allowance') }}</option>
+                                    <option value="Bonus">{{ __('Bonus') }}</option>
+                                    <option value="OT">{{ __('OT') }}</option>
+                                    <option value="PF/Tax">{{ __('PF/Tax') }}</option>
+                                </select>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{ __('Arrear Amount') }} *</label>
-                                <input type="text" name="amount" id="arrear_amount" required class="form-control">
+                                <input type="number" step="0.01" min="0.01" name="amount" id="arrear_amount" required class="form-control">
                             </div>
-                            <div class="col-md-12 form-group">
+                            <div class="col-md-6 form-group">
                                 <label>{{ __('Reason / Description') }} *</label>
                                 <input type="text" name="reason" id="arrear_reason" required class="form-control">
                             </div>
