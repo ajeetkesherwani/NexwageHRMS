@@ -618,6 +618,16 @@ Route::group(['middleware' => ['XSS']], function () {
         });
 
     Route::prefix('timesheet')->middleware(['payroll.lock'])->group(function () {
+        // Route::get('update_attendances', [AttendanceController::class, 'updateAttendance'])->name('update_attendances.index');
+        // Route::get('update_attendances/{id}/get', [AttendanceController::class, 'updateAttendanceGet'])->name('update_attendances.get');
+        // Route::post('update_attendances/store', [AttendanceController::class, 'updateAttendanceStore'])->name('update_attendances.store');
+        // Route::post('update_attendances/update', [AttendanceController::class, 'updateAttendanceUpdate'])->name('update_attendances.update');
+        // Route::get('update_attendances/{id}/delete', [AttendanceController::class, 'updateAttendanceDelete'])->name('update_attendances.delete');
+
+        // Route::get('attendances/page/import', [AttendanceController::class, 'import'])->name('attendances.import');
+        // Route::post('attendances/page/import_device', [AttendanceController::class, 'importDeviceCsv'])->name('attendances.importDeviceCsv');
+        // Route::post('attendances/page/import', [AttendanceController::class, 'importPost'])->name('attendances.importPost');
+
         Route::get('update_attendances', [AttendanceController::class, 'updateAttendance'])->name('update_attendances.index');
         Route::get('update_attendances/{id}/get', [AttendanceController::class, 'updateAttendanceGet'])->name('update_attendances.get');
         Route::post('update_attendances/store', [AttendanceController::class, 'updateAttendanceStore'])->name('update_attendances.store');
@@ -627,6 +637,24 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('attendances/page/import', [AttendanceController::class, 'import'])->name('attendances.import');
         Route::post('attendances/page/import_device', [AttendanceController::class, 'importDeviceCsv'])->name('attendances.importDeviceCsv');
         Route::post('attendances/page/import', [AttendanceController::class, 'importPost'])->name('attendances.importPost');
+        Route::post('attendance/employee/{id}', [AttendanceController::class, 'employeeAttendance'])->name('employee_attendance.post');
+
+        Route::post('office_shift/update', [OfficeShiftController::class, 'update'])->name('office_shift.update');
+        Route::resource('office_shift', OfficeShiftController::class)->except(['destroy', 'update', 'show']);
+        Route::get('office_shift/{id}/delete', [OfficeShiftController::class, 'destroy'])->name('office_shift.destroy');
+        Route::post('office_shift/delete/selected', [OfficeShiftController::class, 'delete_by_selection'])->name('mass_delete_office_shifts');
+
+        Route::post('holidays/update', [HolidayController::class, 'update'])->name('holidays.update');
+        Route::resource('holidays', HolidayController::class)->except(['destroy', 'create', 'update']);
+        Route::get('holidays/{id}/delete', [HolidayController::class, 'destroy'])->name('holidays.destroy');
+        Route::post('holidays/delete/selected', [HolidayController::class, 'delete_by_selection'])->name('mass_delete_holidays');
+        Route::get('holidays/{id}/calendarable', [HolidayController::class, 'calendarableDetails'])->name('holidays.calendarable');
+
+        Route::post('leaves/update', [LeaveController::class, 'update'])->name('leaves.update');
+        Route::resource('leaves', LeaveController::class)->except(['destroy', 'create', 'update']);
+        Route::get('leaves/{id}/delete', [LeaveController::class, 'destroy'])->name('leaves.destroy');
+        Route::post('leaves/delete/selected', [LeaveController::class, 'delete_by_selection'])->name('mass_delete_leaves');
+        Route::get('leaves/{id}/calendarable', [LeaveController::class, 'calendarableDetails'])->name('leaves.calendarable');
     });
 
     Route::prefix('timesheet')->middleware(['payroll.lock'])->group(function () {
