@@ -18,8 +18,10 @@ use Illuminate\Support\Facades\DB;
  */
 class AttendanceApiService
 {
-    public function __construct(protected GeoLocationService $geo)
-    {
+    public function __construct(
+        protected GeoLocationService $geo,
+        protected AttendancePolicyService $policyService,
+    ) {
     }
 
     // -------------------------------------------------------------------------
@@ -90,8 +92,13 @@ class AttendanceApiService
         // ── 6. Off-day / holiday check ───────────────────────────────────────
         $offDayFlags = $this->checkOffDay($employee, $company, $dateStr, $now);
 
-        // ── 7. Shift timing ──────────────────────────────────────────────────
-        $shiftFlags = $this->checkShiftTiming($shift, $now, $dateStr, $offDayFlags['is_off_day']);
+        // ── 7. Policy + shift timing ─────────────────────────────────────────
+        $policyResult = $this->policyService->evaluatePunchIn(
+            $employee,
+            $now,
+            $offDayFlags['is_off_day'],
+            $shift
+        );
 
         // ── 8. Build attendance record ───────────────────────────────────────
         $attendance = Attendance::create([
@@ -100,8 +107,8 @@ class AttendanceApiService
             'clock_in' => $timeStr,
             'clock_in_out' => 1,
             'clock_in_ip' => $data['ip'] ?? null,
-            'attendance_status' => 'present',
-            'time_late' => $shiftFlags['time_late'],
+            'attendance_status' => $policyResult['attendance_status'],
+            'time_late' => $policyResult['time_late'] ?? '00:00',
             'latitude_in' => $data['latitude'] ?? null,
             'longitude_in' => $data['longitude'] ?? null,
             'is_outside_location' => $locationFlags['is_outside_location'],
@@ -126,16 +133,18 @@ class AttendanceApiService
             'punch_in_time' => $timeStr,
             'attendance_date' => $dateStr,
             'shift' => [
-                'start' => $shiftFlags['shift_in'],
-                'end' => $shiftFlags['shift_out'],
+                'start' => $policyResult['shift_in'],
+                'end' => $policyResult['shift_out'],
             ],
             'flags' => [
-                'is_late' => $shiftFlags['is_late'],
+                'is_late' => $policyResult['is_late'],
                 'is_outside_location' => $locationFlags['is_outside_location'],
                 'is_off_day' => $offDayFlags['is_off_day'],
                 'worked_on_leave' => $leaveFlags['worked_on_leave'],
                 'is_half_day_leave' => $leaveFlags['is_half_day'],
                 'spoof_suspected' => false,
+                'attendance_status' => $policyResult['attendance_status'],
+                'penalties' => $policyResult['penalties'],
             ],
             'distance_from_office' => $locationFlags['distance_meters'],
         ]);
@@ -180,51 +189,27 @@ class AttendanceApiService
         $company = $employee->company;
         $locationFlags = $this->validateLocation($data, $company);
 
-        // ── 3. Compute working hours ─────────────────────────────────────────
-        $clockIn = Carbon::parse($dateStr . ' ' . $attendance->clock_in);
-        $totalMinutes = $clockIn->diffInMinutes($now);
-        $totalHours = round($totalMinutes / 60, 2);
-        $totalWork = sprintf('%02d:%02d', intdiv($totalMinutes, 60), $totalMinutes % 60);
-
-        // ── 4. Early leaving check ───────────────────────────────────────────
+        // ── 3. Policy-based punch-out metrics ────────────────────────────────
         $shift = $employee->officeShift;
-        $earlyLeaving = null;
-        $shiftOutKey = strtolower($now->format('l')) . '_out';
-        $shiftInKey = strtolower($now->format('l')) . '_in';
-        $shiftOutTime = $shift ? ($shift->$shiftOutKey ?? null) : null;
-        $shiftInTime = $shift ? ($shift->$shiftInKey ?? null) : null;
+        $clockIn = Carbon::parse($dateStr . ' ' . $attendance->clock_in);
+        $policyResult = $this->policyService->evaluatePunchOut(
+            $employee,
+            $clockIn,
+            $now,
+            (bool) $attendance->is_off_day,
+            $shift,
+            $company
+        );
 
-        if ($shiftOutTime) {
-            $shiftOutDt = Carbon::parse($dateStr . ' ' . $shiftOutTime);
-            if ($now->lt($shiftOutDt)) {
-                $earlyMins = $now->diffInMinutes($shiftOutDt);
-                $earlyLeaving = sprintf('%02d:%02d', intdiv($earlyMins, 60), $earlyMins % 60);
-            }
-        }
+        $totalWork = $policyResult['total_work'];
+        $totalHours = $policyResult['total_hours'];
+        $earlyLeaving = $policyResult['early_leaving'];
+        $overtimeHours = $policyResult['overtime_hours'];
+        $overtimeStatus = $policyResult['overtime_status'];
+        $shiftInTime = $policyResult['shift_in'];
+        $shiftOutTime = $policyResult['shift_out'];
 
-        // ── 5. Overtime calculation ──────────────────────────────────────────
-        $overtimeHours = 0;
-        $overtimeStatus = null;
-
-        if ($attendance->is_off_day) {
-            // All hours = overtime on off days
-            $overtimeHours = $totalHours;
-        } elseif ($shiftInTime && $shiftOutTime) {
-            $shiftMinutes = Carbon::parse($dateStr . ' ' . $shiftInTime)
-                ->diffInMinutes(Carbon::parse($dateStr . ' ' . $shiftOutTime));
-            $extraMinutes = max(0, $totalMinutes - $shiftMinutes);
-
-            $minOtMinutes = $company->overtime_min_minutes ?? 30;
-            if ($extraMinutes >= $minOtMinutes) {
-                $overtimeHours = round($extraMinutes / 60, 2);
-            }
-        }
-
-        if ($overtimeHours > 0) {
-            $overtimeStatus = 'pending';
-        }
-
-        // ── 6. Update attendance record ──────────────────────────────────────
+        // ── 4. Update attendance record ──────────────────────────────────────
         $attendance->update([
             'clock_out' => $timeStr,
             'clock_in_out' => 0,
@@ -232,7 +217,8 @@ class AttendanceApiService
             'latitude_out' => $data['latitude'] ?? null,
             'longitude_out' => $data['longitude'] ?? null,
             'total_work' => $totalWork,
-            'early_leaving' => $earlyLeaving,
+            'early_leaving' => $earlyLeaving ?? '00:00',
+            'overtime' => $policyResult['overtime'],
             'overtime_hours' => $overtimeHours,
             'overtime_status' => $overtimeStatus,
             'is_outside_location' => $attendance->is_outside_location || $locationFlags['is_outside_location'],
@@ -259,6 +245,7 @@ class AttendanceApiService
             'is_off_day' => (bool) $attendance->is_off_day,
             'worked_on_leave' => (bool) $attendance->worked_on_leave,
             'is_outside_location' => $locationFlags['is_outside_location'],
+            'penalties' => $policyResult['penalties'],
             'attendance_summary' => [
                 'date' => $dateStr,
                 'employee_name' => $employee->full_name,
@@ -352,38 +339,6 @@ class AttendanceApiService
         }
 
         return ['is_off_day' => $isHoliday || $isShiftOff];
-    }
-
-    private function checkShiftTiming($shift, Carbon $now, string $date, bool $isOffDay): array
-    {
-        $dayInKey = strtolower($now->format('l')) . '_in';
-        $dayOutKey = strtolower($now->format('l')) . '_out';
-
-        $shiftIn = $shift ? ($shift->$dayInKey ?? null) : null;
-        $shiftOut = $shift ? ($shift->$dayOutKey ?? null) : null;
-
-        $isLate = false;
-        $timeLate = null;
-
-        if ($shiftIn && !$isOffDay) {
-            // Ensure shift time uses SAME timezone and date as $now
-            $shiftInDt = $now->copy()->setDateFrom($now)->setTimeFromTimeString($shiftIn);
-
-            // Get signed difference (important)
-            $lateMin = $shiftInDt->diffInMinutes($now, false);
-
-            if ($lateMin > 0) {
-                $isLate = true;
-                $timeLate = sprintf('%02d:%02d', intdiv($lateMin, 60), $lateMin % 60);
-            }
-        }
-
-        return [
-            'is_late' => $isLate,
-            'time_late' => $timeLate,
-            'shift_in' => $shiftIn,
-            'shift_out' => $shiftOut,
-        ];
     }
 
     private function success(string $message, array $data = []): array

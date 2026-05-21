@@ -15,18 +15,18 @@ class AttendancePolicyRequest extends FormRequest
     {
         return [
             // 'company_id' => ['required', 'integer'],
-            'branch_id' => ['nullable', 'integer'],
+            'branch_id' => ['nullable', 'integer', 'exists:companies,id'],
             'policy_name' => ['required', 'string', 'max:255'],
-            'late_grace_minutes' => ['nullable', 'integer'],
-            'early_exit_grace_minutes' => ['nullable', 'integer'],
-            'late_allowed_count' => ['nullable', 'integer'],
-            'halfday_after_minutes' => ['nullable', 'integer'],
-            'absent_after_minutes' => ['nullable', 'integer'],
+            'late_grace_minutes' => ['nullable', 'integer', 'min:0'],
+            'early_exit_grace_minutes' => ['nullable', 'integer', 'min:0'],
+            'late_allowed_count' => ['nullable', 'integer', 'min:0'],
+            'halfday_after_minutes' => ['nullable', 'integer', 'min:0'],
+            'absent_after_minutes' => ['nullable', 'integer', 'min:0'],
             'auto_lop_enabled' => ['boolean'],
             'auto_leave_deduction' => ['boolean'],
-            'deduct_leave_type_id' => ['nullable', 'integer'],
+            'deduct_leave_type_id' => ['nullable', 'integer', 'exists:leave_types,id'],
             'effective_from' => ['nullable', 'date'],
-            'effective_to' => ['nullable', 'date'],
+            'effective_to' => ['nullable', 'date', 'after_or_equal:effective_from'],
             'status' => ['boolean'],
         ];
     }

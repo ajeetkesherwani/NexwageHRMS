@@ -1,3 +1,15 @@
+@php($rule = $rule ?? null)
+
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
 <div class="row">
     <div class="col-md-6">
         <div class="form-group">
@@ -5,9 +17,12 @@
             <select name="attendance_policy_id" class="form-control" required>
                 <option value="">Select</option>
                 @foreach($policies ?? [] as $id => $name)
-                    <option value="{{ $id }}" {{ old('attendance_policy_id', optional($rule)->attendance_policy_id) == $id ? 'selected' : '' }}>{{ $name }}</option>
+                    <option value="{{ $id }}" {{ old('attendance_policy_id', optional($rule)->attendance_policy_id ?? ($selectedPolicyId ?? null)) == $id ? 'selected' : '' }}>{{ $name }}</option>
                 @endforeach
             </select>
+            @if(($policies ?? collect())->isEmpty())
+                <small class="text-danger d-block mt-1">Create an attendance policy first.</small>
+            @endif
         </div>
 
         <div class="form-group">
@@ -21,7 +36,20 @@
 
         <div class="form-group">
             <label>Threshold</label>
-            <input type="number" name="threshold" class="form-control" value="{{ old('threshold', optional($rule)->threshold) }}" required>
+            <div class="input-group">
+                <input type="number" name="threshold" class="form-control" value="{{ old('threshold', optional($rule)->threshold) }}" min="0" required>
+                <span class="input-group-text">mins/count</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Deduct Leave Type</label>
+            <select name="leave_type_id" class="form-control">
+                <option value="">Not required</option>
+                @foreach($leaveTypes ?? [] as $leave)
+                    <option value="{{ $leave->id }}" {{ old('leave_type_id', optional($rule)->leave_type_id) == $leave->id ? 'selected' : '' }}>{{ $leave->leave_type }}</option>
+                @endforeach
+            </select>
         </div>
     </div>
 
@@ -37,7 +65,19 @@
 
         <div class="form-group">
             <label>Penalty Value</label>
-            <input type="text" name="penalty_value" class="form-control" value="{{ old('penalty_value', optional($rule)->penalty_value) }}">
+            <input type="number" step="0.01" min="0" name="penalty_value" class="form-control" value="{{ old('penalty_value', optional($rule)->penalty_value ?? 0) }}">
+            <small class="text-muted">For Leave/LOP enter days. For Warning keep 0.</small>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6 form-group">
+                <label>Effective From</label>
+                <input type="date" name="effective_from" class="form-control" value="{{ old('effective_from', optional(optional($rule)->effective_from)->format('Y-m-d')) }}">
+            </div>
+            <div class="col-md-6 form-group">
+                <label>Effective To</label>
+                <input type="date" name="effective_to" class="form-control" value="{{ old('effective_to', optional(optional($rule)->effective_to)->format('Y-m-d')) }}">
+            </div>
         </div>
 
         <div class="form-group form-check">

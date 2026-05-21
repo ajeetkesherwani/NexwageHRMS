@@ -1,3 +1,15 @@
+@php($policy = $policy ?? null)
+@php($selectedBranch = old('branch_id', optional($policy)->branch_id))
+
+@if ($errors->any())
+    <div class="alert alert-danger">
+        <ul class="mb-0">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
 
     <div class="row g-4">
 
@@ -20,7 +32,7 @@
                         <input type="text"
                             name="policy_name"
                             class="form-control @error('policy_name') is-invalid @enderror"
-                            value="{{ old('policy_name') }}"
+                            value="{{ old('policy_name', optional($policy)->policy_name) }}"
                             placeholder="Enter policy name"
                             required>
 
@@ -41,10 +53,9 @@
                             <option value="">
                                 Company Default Policy
                             </option>
-                            dd($branches);
-                            @foreach($branches as $branch)
+                            @foreach($branches ?? [] as $branch)
                                 <option value="{{ $branch->id }}"
-                                    {{ old('branch_id') == $branch->id ? 'selected' : '' }}>
+                                    {{ (string) $selectedBranch === (string) $branch->id || (string) $selectedBranch === (string) $branch->user_id ? 'selected' : '' }}>
                                     {{ $branch->company_name }}
                                 </option>
                             @endforeach
@@ -75,7 +86,7 @@
                                 <input type="number"
                                     name="late_grace_minutes"
                                     class="form-control"
-                                    value="{{ old('late_grace_minutes') }}"
+                                    value="{{ old('late_grace_minutes', optional($policy)->late_grace_minutes) }}"
                                     min="0">
 
                                 <span class="input-group-text">
@@ -97,7 +108,7 @@
                                 <input type="number"
                                     name="early_exit_grace_minutes"
                                     class="form-control"
-                                    value="{{ old('early_exit_grace_minutes') }}"
+                                    value="{{ old('early_exit_grace_minutes', optional($policy)->early_exit_grace_minutes) }}"
                                     min="0">
 
                                 <span class="input-group-text">
@@ -119,7 +130,7 @@
                                 <input type="number"
                                     name="late_allowed_count"
                                     class="form-control"
-                                    value="{{ old('late_allowed_count') }}"
+                                    value="{{ old('late_allowed_count', optional($policy)->late_allowed_count) }}"
                                     min="0">
 
                                 <span class="input-group-text">
@@ -155,7 +166,7 @@
                                 <input type="number"
                                     name="halfday_after_minutes"
                                     class="form-control"
-                                    value="{{ old('halfday_after_minutes') }}"
+                                    value="{{ old('halfday_after_minutes', optional($policy)->halfday_after_minutes) }}"
                                     min="0">
 
                                 <span class="input-group-text">
@@ -176,7 +187,7 @@
                                 <input type="number"
                                     name="absent_after_minutes"
                                     class="form-control"
-                                    value="{{ old('absent_after_minutes') }}"
+                                    value="{{ old('absent_after_minutes', optional($policy)->absent_after_minutes) }}"
                                     min="0">
 
                                 <span class="input-group-text">
@@ -205,7 +216,7 @@
                                 value="1"
                                 class="form-check-input"
                                 id="auto_lop_enabled"
-                                {{ old('auto_lop_enabled') ? 'checked' : '' }}>
+                                {{ old('auto_lop_enabled', optional($policy)->auto_lop_enabled) ? 'checked' : '' }}>
 
                             <label class="form-check-label"
                                 for="auto_lop_enabled">
@@ -223,7 +234,7 @@
                                 value="1"
                                 class="form-check-input"
                                 id="auto_leave_deduction"
-                                {{ old('auto_leave_deduction') ? 'checked' : '' }}>
+                                {{ old('auto_leave_deduction', optional($policy)->auto_leave_deduction) ? 'checked' : '' }}>
 
                             <label class="form-check-label"
                                 for="auto_leave_deduction">
@@ -232,7 +243,7 @@
                         </div>
 
                         {{-- Leave Type --}}
-                        <!-- <div>
+                        <div>
                             <label class="form-label">
                                 Deduct Leave Type
                             </label>
@@ -244,9 +255,9 @@
                                     Select Leave Type
                                 </option>
 
-                                @foreach($leaveTypes as $leave)
+                                @foreach($leaveTypes ?? [] as $leave)
                                     <option value="{{ $leave->id }}"
-                                        {{ old('deduct_leave_type_id') == $leave->id ? 'selected' : '' }}>
+                                        {{ old('deduct_leave_type_id', optional($policy)->deduct_leave_type_id) == $leave->id ? 'selected' : '' }}>
 
                                         {{ $leave->leave_type }}
 
@@ -254,7 +265,7 @@
                                 @endforeach
 
                             </select>
-                        </div> -->
+                        </div>
 
                     </div>
 
@@ -269,7 +280,7 @@
                             <input type="date"
                                 name="effective_from"
                                 class="form-control"
-                                value="{{ old('effective_from') }}">
+                                value="{{ old('effective_from', optional(optional($policy)->effective_from)->format('Y-m-d')) }}">
                         </div>
 
                         {{-- Effective To --}}
@@ -279,7 +290,7 @@
                             <input type="date"
                                 name="effective_to"
                                 class="form-control"
-                                value="{{ old('effective_to') }}">
+                                value="{{ old('effective_to', optional(optional($policy)->effective_to)->format('Y-m-d')) }}">
                         </div>
 
                         {{-- Status --}}
@@ -294,7 +305,7 @@
                                     value="1"
                                     class="form-check-input"
                                     id="status"
-                                    {{ old('status', 1) ? 'checked' : '' }}>
+                                    {{ old('status', optional($policy)->status ?? 1) ? 'checked' : '' }}>
 
                                 <label class="form-check-label"
                                     for="status">

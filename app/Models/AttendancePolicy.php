@@ -28,6 +28,19 @@ class AttendancePolicy extends Model
         'updated_by',
     ];
 
+    protected $casts = [
+        'late_grace_minutes' => 'integer',
+        'early_exit_grace_minutes' => 'integer',
+        'late_allowed_count' => 'integer',
+        'halfday_after_minutes' => 'integer',
+        'absent_after_minutes' => 'integer',
+        'auto_lop_enabled' => 'boolean',
+        'auto_leave_deduction' => 'boolean',
+        'effective_from' => 'date',
+        'effective_to' => 'date',
+        'status' => 'boolean',
+    ];
+
     public function penaltyRules()
     {
         return $this->hasMany(AttendancePenaltyRule::class, 'attendance_policy_id');
