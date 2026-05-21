@@ -70,6 +70,8 @@ return [
     'timezone' => env('APP_TIMEZONE', 'UTC'),
     'date_format_js' => env('Date_Format_JS', 'dd-mm-yyyy'),
     'date_format' => env('DATE_FORMAT', 'd-m-Y'),
+    'enable_clockin_clockout' => env('ENABLE_CLOCKIN_CLOCKOUT', false),
+    'enable_early_clockin' => env('ENABLE_EARLY_CLOCKIN', false),
 
 
     /*

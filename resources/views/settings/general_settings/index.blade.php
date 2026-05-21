@@ -130,13 +130,13 @@
                                     </div>
                                     <div class="col-md-6">
                                         <div class="mt-4 form-check">
-                                            <input type="checkbox" name="enable_clockin_clockout" class="form-check-input" value="1" {{env('ENABLE_CLOCKIN_CLOCKOUT')!=NULL ? 'checked':''}}/>
+                                            <input type="checkbox" name="enable_clockin_clockout" class="form-check-input" value="1" {{ config('app.enable_clockin_clockout') ? 'checked' : '' }}/>
                                             <label class="mr-4 form-check-label"><strong>{{trans('file.Enable Clock In and Clock Out')}} </strong></label>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="mt-4 form-check">
-                                            <input type="checkbox" name="enable_early_clockin" class="form-check-input" value="1" {{env('ENABLE_EARLY_CLOCKIN')!=NULL ? 'checked':''}}/>
+                                            <input type="checkbox" name="enable_early_clockin" class="form-check-input" value="1" {{ config('app.enable_early_clockin') ? 'checked' : '' }}/>
                                             <label class="mr-4 form-check-label"><strong>{{trans('file.Enable Early Clock In (Added to Worktime)')}} </strong></label>
                                         </div>
                                     </div>

@@ -33,7 +33,7 @@ $essRoutes = function () {
     // Public routes
     Route::post('login', [\App\Http\Controllers\API\Employee\AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('system/health', [\App\Http\Controllers\API\System\HealthCheckController::class, 'check']);
-    Route::get('download/private', [\App\Http\Controllers\API\System\DownloadController::class, 'download'])->name('api.download.private')->middleware(['auth:sanctum', 'signed']);
+    // Route::get('download/private', [\App\Http\Controllers\API\System\DownloadController::class, 'download'])->name('api.download.private')->middleware(['auth:sanctum', 'signed']);
     Route::get('cms', [\App\Http\Controllers\API\Employee\CmsController::class, 'getCmsDetails']);
 
     // Protected routes
