@@ -2,279 +2,160 @@
 <html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <!-- Bootstrap CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/css/bootstrap.min.css" integrity="sha384-Gn5384xqQ1aoWXA+058RXPxPg6fy4IWvTNh0E263XmFcJlSAwiGgFAW/dAiS6JXm" crossorigin="anonymous">
-    {{-- <link rel="stylesheet" href="{{ asset('vendor/bootstrap/css/new_bootstrap.min.css') }}" crossorigin="anonymous"> --}}
-
-    <title>{{config('app.name')}}</title>
-
+    <title>{{ config('app.name') }} — {{ __('Payslip') }} {{ $month_year }}</title>
     <style>
-        .page-break {
-            page-break-after: always;
-        }
-        h4 {
-            font-size: 80%;
-        }
-        h5 {
-            font-size: 80%;
-        }
-        h6 {
-            font-size: 80%;
-        }
-
-        tbody {
-            font-size: 80%;
-            margin:0px;
-            padding: 5px;
-        }
-
-        .table thead tr th, {
-            border: 1px solid #000;
-            font-size: 80%;
-            margin:0px;
-            padding: 5px;
-
-        }
-        .table tr td {
-            border: 1px solid #000;
-            font-size: 80%;
-            margin:0px;
-            padding: 5px;
-        }
-        #heading{
-            font-size: 80%;
-            color: #CE7749;
-            text-align: center;
-        }
-        #normal-heading{
-            font-size: 70%;
-            color: #000
-        }
+        * { box-sizing: border-box; }
+        body { font-family: DejaVu Sans, sans-serif; font-size: 11px; color: #1a1a2e; margin: 24px; }
+        .header { border-bottom: 3px solid #4f46e5; padding-bottom: 12px; margin-bottom: 18px; }
+        .header h1 { margin: 0 0 4px; font-size: 20px; color: #4f46e5; }
+        .header p { margin: 2px 0; color: #555; font-size: 10px; }
+        .meta { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+        .meta td { padding: 6px 8px; border: 1px solid #e5e7eb; background: #f9fafb; }
+        .meta strong { color: #374151; }
+        .section-title { background: #4f46e5; color: #fff; padding: 6px 10px; font-size: 12px; font-weight: bold; margin: 14px 0 0; }
+        table.data { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        table.data th { background: #eef2ff; color: #3730a3; padding: 7px; border: 1px solid #c7d2fe; text-align: left; }
+        table.data td { padding: 7px; border: 1px solid #e5e7eb; }
+        table.data td.amount { text-align: right; font-weight: 600; }
+        .total-row td { background: #f3f4f6; font-weight: bold; }
+        .net-box { margin-top: 16px; padding: 12px 16px; background: #ecfdf5; border: 2px solid #10b981; text-align: right; }
+        .net-box .label { font-size: 11px; color: #065f46; }
+        .net-box .value { font-size: 18px; font-weight: bold; color: #047857; }
+        .footer { margin-top: 24px; font-size: 9px; color: #9ca3af; text-align: center; }
     </style>
 </head>
-<body onload="window.print()" style="font-family: DejaVu Sans;">
+<body>
 
-    <h3 class="text-center">@lang('file.Payment History')</h3>
-
-
-    <h5>{{$company['company_name']}}</h5>
-    <h6>{{$company['location']['address1']}}</h6>
-    <h6>{{$company['location']['city']}},{{$company['location']['country']['name']}}-{{$company['location']['zip']}}</h6>
-    <h6>Phone: {{$company['contact_no']}}| {{trans('file.Email')}}: {{$company['email']}}</h6>
-    <hr>
-
-    <div class="center">
-        <h5>{{trans('file.Payslip')}}: {{$month_year}}</h5>
+    <div class="header">
+        <h1>{{ $company['company_name'] ?? config('app.name') }}</h1>
+        @if(!empty($company['location']))
+            <p>{{ $company['location']['address1'] ?? '' }}, {{ $company['location']['city'] ?? '' }} {{ $company['location']['country']['name'] ?? '' }} {{ $company['location']['zip'] ?? '' }}</p>
+        @endif
+        <p>{{ trans('file.Email') }}: {{ $company['email'] ?? '' }} | {{ trans('file.Phone') }}: {{ $company['contact_no'] ?? '' }}</p>
     </div>
 
-    <div class="table-responsive">
-        <table class="table table-bordered">
-            <tbody>
+    <h2 style="text-align:center; margin:0 0 14px; font-size:16px;">{{ __('Payslip') }} — {{ $month_year }}</h2>
+
+    <table class="meta">
+        <tr>
+            <td><strong>{{ __('Employee ID') }}:</strong> {{ $user['username'] ?? '' }}</td>
+            <td><strong>{{ __('Employee Name') }}:</strong> {{ $first_name }} {{ $last_name }}</td>
+            <td><strong>{{ __('Payslip NO') }}:</strong> {{ $payslip_number ?? $id }}</td>
+        </tr>
+        <tr>
+            <td><strong>{{ __('Joining Date') }}:</strong> {{ $joining_date ?? '' }}</td>
+            <td><strong>{{ trans('file.Department') }}:</strong> {{ $department['department_name'] ?? '' }}</td>
+            <td><strong>{{ __('Payslip Type') }}:</strong> {{ $payment_type }}</td>
+        </tr>
+    </table>
+
+    <div class="section-title">{{ trans('file.Earnings') }}</div>
+    <table class="data">
+        <thead>
             <tr>
-                <td><strong class="help-split">{{__('Employee ID')}}: </strong>{{$user['username'] ?? ''}}</td>
-                <td><strong class="help-split">{{__('Employee Name')}}: </strong>{{$first_name}} {{$last_name}}</td>
-                <td><strong class="help-split">{{__('Payslip NO')}}: </strong>{{$id}}</td>
+                <th>{{ trans('file.Description') }}</th>
+                <th class="amount">{{ trans('file.Amount') }} ({{ config('variable.currency') }})</th>
             </tr>
+        </thead>
+        <tbody>
+            @php
+                $total_earnings = $payment_type == 'Monthly' ? (float) $basic_salary : (float) ($hours_amount ?? 0);
+            @endphp
             <tr>
-                <td><strong class="help-split">{{trans('file.Phone')}}: </strong>{{$contact_no}}</td>
-                <td><strong class="help-split">{{__('Joining Date')}}: </strong>{{$joining_date}}</td>
-                <td><strong class="help-split">{{__('Payslip Type')}}: </strong>{{$payment_type}}</td>
-
+                <td>{{ $payment_type == 'Monthly' ? __('Basic Salary') : __('Basic Salary') . ' (' . __('Hourly') . ')' }}</td>
+                <td class="amount">{{ number_format($total_earnings, 2) }}</td>
             </tr>
-            <tr>
-                <td><strong class="help-split">{{trans('file.Company')}}: </strong>{{$company['company_name']}}</td>
-                <td><strong class="help-split">{{trans('file.Department')}}: </strong>{{$department['department_name']}}
-                </td>
-                <td><strong class="help-split">{{trans('file.Designation')}}: </strong>{{$designation['designation_name']}}
-                </td>
-            </tr>
-            </tbody>
-        </table>
-    </div>
-    <hr>
-
-    <div class="row">
-        <div class="col-xs-12 table-responsive">
-            <table class="table table-bordered text-center">
-
-                <thead>
-                <tr>
-                    <th id="heading" colspan="2">{{trans('file.Earnings')}}</th>
-                </tr>
-                </thead>
-                <thead>
-                <tr>
-                    <th id="normal-heading">{{trans('file.Description')}}</th>
-                    <th id="normal-heading">{{trans('file.Amount')}}</th>
-                </tr>
-                </thead>
-                @php
-                    if ($payment_type == 'Monthly')
-                    {
-                        $total_earnings = $basic_salary;
-                    }
-                    else
-                    {
-                        $total_earnings = $hours_amount;
-                    }
-                @endphp
-                <tr>
-                    @if($payment_type == 'Monthly')
-                        <td class="py-3">{{__('Basic Salary')}}</td>
-                        <td>{{$basic_salary}}</td>
-                    @else
-                        <td class="py-3">{{__('Basic Salary')}} ({{__('Total')}})</td>
-                        <td>{{$total_earnings}}</td>
-                    @endif
-                </tr>
-                @if($allowances)
-                    @foreach($allowances as $allowance)
-                        <tr>
-                            <td class="py-3">{{$allowance['allowance_title']}}</td>
-                            <td>{{$allowance['allowance_amount']}}</td>
-                        </tr>
-                        @php
-                            $total_earnings = $total_earnings + $allowance['allowance_amount'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
-                @if($commissions)
-                    @foreach($commissions as $commission)
-                        <tr>
-                            <td class="py-3">{{$commission['commission_title']}}</td>
-                            <td>{{$commission['commission_amount']}}</td>
-                        </tr>
-                        @php
-                            $total_earnings = $total_earnings + $commission['commission_amount'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
-                @if($other_payments)
-                    @foreach($other_payments as $other_payment)
-                        <tr>
-                            <td class="py-3">{{$other_payment['other_payment_title']}}</td>
-                            <td>{{$other_payment['other_payment_amount']}}</td>
-                        </tr>
-                        @php
-                            $total_earnings = $total_earnings + $other_payment['other_payment_amount'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
-                @if($overtimes)
-                    @foreach($overtimes as $overtime)
-                        <tr>
-                            <td class="py-3">{{$overtime['overtime_title']}}</td>
-                            <td>{{$overtime['overtime_amount']}}</td>
-                        </tr>
-                        @php
-                            $total_earnings = $total_earnings + $overtime['overtime_amount'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
-                <tr>
-                    <td class="py-3">Total</td>
-                    @if(config('variable.currency_format') =='suffix')
-                        <td id="total_earnings">{{$total_earnings}} <span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span></td>
-                    @else
-                        <td id="total_earnings"><span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span> {{$total_earnings}} </td>
-                    @endif
-                </tr>
-
-
-            </table>
-        </div>
-        <!-- /.col -->
-    </div>
-    <hr>
-
-
-    <div class="row">
-        <div class="col-xs-12 table-responsive">
-            <table class="table table-bordered text-center">
-
-                <thead>
-                <tr>
-                    <th id="heading" colspan="2">{{trans('file.Deductions')}}</th>
-                </tr>
-                </thead>
-                <thead>
-                <tr>
-                    <th id="normal-heading">{{trans('file.Description')}}</th>
-                    <th id="normal-heading">{{trans('file.Amount')}}</th>
-                </tr>
-                </thead>
-
-                @php
-                    $total_deductions = 0;
-                @endphp
-
-                @if($loans)
-                    @foreach($loans as $loan)
-                        <tr>
-                            <td class="py-3">{{$loan['loan_title']}}</td>
-                            <td>{{$loan['monthly_payable']}}</td>
-                        </tr>
-                        @php
-                            $total_deductions = $total_deductions + $loan['monthly_payable'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
-                @if($deductions)
-                    @foreach($deductions as $deduction)
-                        <tr>
-                            <td class="py-3">{{$deduction['deduction_title']}}</td>
-                            <td>{{$deduction['deduction_amount']}}</td>
-                        </tr>
-                        @php
-                            $total_deductions = $total_deductions + $deduction['deduction_amount'] ;
-                        @endphp
-                    @endforeach
-                @endif
-
+            @if(!empty($allowances))
+                @foreach($allowances as $allowance)
+                    @php $total_earnings += (float) $allowance['allowance_amount']; @endphp
                     <tr>
-                        <td class="py-3">{{__('Pension Amount')}}</td>
-                        <td>{{$pension_amount}}</td>
+                        <td>{{ $allowance['allowance_title'] }}</td>
+                        <td class="amount">{{ number_format((float) $allowance['allowance_amount'], 2) }}</td>
                     </tr>
+                @endforeach
+            @endif
+            @if(!empty($commissions))
+                @foreach($commissions as $commission)
+                    @php $total_earnings += (float) $commission['commission_amount']; @endphp
+                    <tr>
+                        <td>{{ $commission['commission_title'] }}</td>
+                        <td class="amount">{{ number_format((float) $commission['commission_amount'], 2) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+            @if(!empty($other_payments))
+                @foreach($other_payments as $other_payment)
+                    @php $total_earnings += (float) $other_payment['other_payment_amount']; @endphp
+                    <tr>
+                        <td>{{ $other_payment['other_payment_title'] }}</td>
+                        <td class="amount">{{ number_format((float) $other_payment['other_payment_amount'], 2) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+            @if(!empty($overtimes))
+                @foreach($overtimes as $overtime)
+                    @php $total_earnings += (float) ($overtime['overtime_amount'] ?? 0); @endphp
+                    <tr>
+                        <td>{{ $overtime['overtime_title'] ?? 'Overtime' }}</td>
+                        <td class="amount">{{ number_format((float) ($overtime['overtime_amount'] ?? 0), 2) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+            <tr class="total-row">
+                <td>{{ trans('file.Total') }} {{ trans('file.Earnings') }}</td>
+                <td class="amount">{{ number_format($total_earnings, 2) }}</td>
+            </tr>
+        </tbody>
+    </table>
 
-                    @php
-                        $total_deductions = $total_deductions + $pension_amount;
-                    @endphp
+    <div class="section-title">{{ trans('file.Deductions') }}</div>
+    <table class="data">
+        <thead>
+            <tr>
+                <th>{{ trans('file.Description') }}</th>
+                <th class="amount">{{ trans('file.Amount') }} ({{ config('variable.currency') }})</th>
+            </tr>
+        </thead>
+        <tbody>
+            @php $total_deductions = 0; @endphp
+            @if(!empty($loans))
+                @foreach($loans as $loan)
+                    @php $total_deductions += (float) ($loan['monthly_payable'] ?? 0); @endphp
+                    <tr>
+                        <td>{{ $loan['loan_title'] ?? 'Loan' }}</td>
+                        <td class="amount">{{ number_format((float) ($loan['monthly_payable'] ?? 0), 2) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+            @if(!empty($deductions))
+                @foreach($deductions as $deduction)
+                    @php $total_deductions += (float) ($deduction['deduction_amount'] ?? 0); @endphp
+                    <tr>
+                        <td>{{ $deduction['deduction_title'] }}</td>
+                        <td class="amount">{{ number_format((float) $deduction['deduction_amount'], 2) }}</td>
+                    </tr>
+                @endforeach
+            @endif
+            @php $total_deductions += (float) ($pension_amount ?? 0); @endphp
+            <tr>
+                <td>{{ __('Pension Amount') }}</td>
+                <td class="amount">{{ number_format((float) ($pension_amount ?? 0), 2) }}</td>
+            </tr>
+            <tr class="total-row">
+                <td>{{ trans('file.Total') }} {{ trans('file.Deductions') }}</td>
+                <td class="amount">{{ number_format($total_deductions, 2) }}</td>
+            </tr>
+        </tbody>
+    </table>
 
-
-
-                <tr>
-                    <td class="py-3">{{trans('file.Total')}}</td>
-                    @if(config('variable.currency_format') =='suffix')
-                        <td id="total_deductions">{{$total_deductions}} <span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span></td>
-                    @else
-                        <td id="total_deductions"><span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span> {{$total_deductions}} </td>
-                    @endif
-                </tr>
-
-
-            </table>
-        </div>
-        <!-- /.col -->
+    <div class="net-box">
+        <div class="label">{{ __('Net Salary Paid') }}</div>
+        <div class="value">{{ config('variable.currency') }} {{ number_format((float) $net_salary, 2) }}</div>
     </div>
-    @if(config('variable.currency_format') =='suffix')
-        <p class="text-danger">{{__('Total Paid')}} : <strong>{{$net_salary}} <span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span></strong></p>
-    @else
-        <p class="text-danger">{{__('Total Paid')}} :<span style="font-family: DejaVu Sans; sans-serif;">{{config('variable.currency')}}</span> <strong>{{$net_salary}}</strong></p>
-    @endif
 
+    <div class="footer">
+        {{ __('This is a computer-generated payslip and does not require a signature.') }} — {{ config('app.name') }}
+    </div>
 
-
-    <!-- Optional JavaScript -->
-    <!-- jQuery first, then Popper.js, then Bootstrap JS -->
-    <script src="https://code.jquery.com/jquery-3.2.1.slim.min.js" integrity="sha384-KJ3o2DKtIkvYIK3UENzmM7KCkRr/rE9/Qpg6aAZGJwFDMVNA/GpGFF93hXpG5KkN" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.12.9/dist/umd/popper.min.js" integrity="sha384-ApNbgh9B+Y1QKtv3Rn7W3mgPxhU9K/ScQsAP7hUibX39j7fakFPskvXusvfa0b4Q" crossorigin="anonymous"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.0.0/dist/js/bootstrap.min.js" integrity="sha384-JZR6Spejh4U02d8jOt6vLEHfe/JQGiRRSQQxSfFWpi1MquVdAyjUar5+76PVCmYl" crossorigin="anonymous"></script>
 </body>
 </html>

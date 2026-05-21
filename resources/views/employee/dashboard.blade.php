@@ -56,6 +56,11 @@
                                aria-selected="false">{{trans('file.Payslip')}}</a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" id="attendancePolicyLogs-tab" data-toggle="tab" href="#AttendancePolicyLogs"
+                               role="tab" aria-controls="AttendancePolicyLogs"
+                               aria-selected="false">{{ __('Attendance LOP / Leave Log') }}</a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" id="remainingLeaveType-tab" data-toggle="tab" href="#remainingLeaveType"
                                role="tab" aria-controls="remainingLeaveType"
                                aria-selected="false">{{trans('file.Remaining Leave')}}
@@ -594,6 +599,11 @@
                         </div>
 
 
+                        <div class="tab-pane fade" id="AttendancePolicyLogs" role="tabpanel"
+                             aria-labelledby="attendancePolicyLogs-tab">
+                            @include('employee.attendance_policy_logs.index')
+                        </div>
+
                         <div class="tab-pane fade" id="remainingLeaveType" role="tabpanel"
                              aria-labelledby="remainingLeaveType-tab">
                             {{trans('file.Remaining Leave')}}
@@ -794,6 +804,10 @@
         @include('employee.leave.index_js')
     });
 
+
+    $('#attendancePolicyLogs-tab').one('click', function (e) {
+        @include('employee.attendance_policy_logs.index_js')
+    });
 
     $('#remainingLeaveType-tab').one('click', function (e) {
         @include('employee.remaining_leave.index_js')

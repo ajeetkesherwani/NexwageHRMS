@@ -373,8 +373,8 @@ class AttendanceController extends Controller {
 			$data['clock_in_out'] = 1;
 			$data['clock_in_ip'] = $request->ip();
 
-			//creating new attendance record
-			Attendance::create($data);
+			$attendance = Attendance::create($data);
+			$this->linkPolicyLogsToAttendance((int) $id, $current_date_db, (int) $attendance->id);
 			$this->setSuccessMessage(__('Clocked In Successfully'));
 			return redirect()->back();
 		}
@@ -1807,6 +1807,14 @@ class AttendanceController extends Controller {
 		$sum_total = sprintf('%02d:%02d', $h, $total);
 
 		return $sum_total;
+	}
+
+	protected function linkPolicyLogsToAttendance(int $employeeId, string $date, int $attendanceId): void
+	{
+		\App\Models\AttendancePolicyLog::where('employee_id', $employeeId)
+			->whereDate('action_date', $date)
+			->whereNull('attendance_id')
+			->update(['attendance_id' => $attendanceId]);
 	}
 
 }

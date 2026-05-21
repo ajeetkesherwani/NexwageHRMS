@@ -315,6 +315,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('bank_account/{id}/delete', [EmployeeBankAccountController::class, 'destroy'])->name('bank_account.destroy');
 
         Route::post('employees/{employee}/storeSalary', [EmployeeController::class, 'storeSalary'])->name('employees_basicSalary.store');
+        Route::get('employees/{employee}/attendance-policy-logs', [\App\Http\Controllers\EmployeeAttendancePolicyLogController::class, 'index'])->name('employee.attendance_policy_logs.index');
         Route::get('payroll_setup/{employee}/load', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'load'])->name('employee.payroll_setup.load');
         Route::post('payroll_setup/{employee}', [\App\Http\Controllers\Payroll\EmployeePayrollSetupController::class, 'store'])->name('employee.payroll_setup.store');
 
@@ -659,7 +660,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
     Route::prefix('timesheet')->middleware(['payroll.lock'])->group(function () {
         Route::get('attendance', [AttendanceController::class, 'index'])->name('attendance.index');
-        Route::post('attendance/employee/{id}', [AttendanceController::class, 'employeeAttendance'])->name('attendance.employee');
+        Route::post('attendance/employee/{id}', [AttendanceController::class, 'employeeAttendance'])->name('employee_attendance.post');
 
         Route::get('office-shifts', [OfficeShiftController::class, 'index'])->name('office-shifts.index');
         Route::get('office-shifts/create', [OfficeShiftController::class, 'create'])->name('office-shifts.create');
@@ -964,9 +965,13 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::get('/bulk_delete', [IPSettingController::class, 'bulkDelete'])->name('ip_setting.bulk_delete');
         });
 
-        // Attendance Policies & Penalty Rules (settings CRUD)
+        // Attendance Policies (settings CRUD)
         Route::resource('attendance_policies', \App\Http\Controllers\Settings\AttendancePolicyController::class)->except(['show']);
-        Route::resource('attendance_penalty_rules', \App\Http\Controllers\Settings\AttendancePenaltyRuleController::class)->except(['show']);
+        Route::redirect('attendance_penalty_rules', '/settings/attendance_policies')->name('attendance_penalty_rules.index');
+        Route::redirect('attendance_penalty_rules/create', '/settings/attendance_policies');
+        Route::get('attendance_penalty_rules/{any}', fn () => redirect()->route('attendance_policies.index')
+            ->with('success', 'Penalty rules are now part of Attendance Policy. Configure half-day, absent, and auto actions there.'))
+            ->where('any', '.*');
     });
 
     Route::prefix('dynamic_variable')->group(function () {

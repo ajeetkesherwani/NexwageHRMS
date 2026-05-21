@@ -22,6 +22,8 @@ use App\Models\leave;
 use App\Models\Holiday;
 use App\Models\OvertimeRequest;
 use App\Models\Attendance;
+use App\Services\AttendancePolicyService;
+use App\Services\Payroll\AttendanceIntegrationService;
 use Carbon\Carbon;
 
 class PayrollController extends Controller {
@@ -645,7 +647,7 @@ class PayrollController extends Controller {
 					$data['net_salary']     = $request->net_salary;
 					$data['status']         = 1;
 					$data['employee_id']    = $employee->id;
-					$data['hours_worked']   = $request->worked_hours;
+					$data['hours_worked']   = $this->payslipHoursWorked($request->payslip_type, $employee, $request);
 					$data['pension_type']   = $employee->pension_type;
 					$data['pension_amount'] = $request->pension_amount;
 					$data['company_id']     = $employee->company_id;
@@ -704,6 +706,7 @@ class PayrollController extends Controller {
 						$data['loans'] = $employee_loan->loans;
 					}
 					Payslip::create($data);
+                    app(AttendancePolicyService::class)->markPolicyLogsProcessedForPayroll($employee->id, $request->month_year);
                     if ($arrears->isNotEmpty()) {
                         SalaryArrear::whereIn('id', $arrears->pluck('id')->all())->update(['is_processed' => true]);
                     }
@@ -899,22 +902,15 @@ class PayrollController extends Controller {
 
 
 							//Net Salary
+                            $total_hours = '00:00';
                             if ($payslip_type == 'Monthly'){
                                 $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, 1, $arrearAmount, $leaveMeta['amount']);
-
-
-                                //New- just store work hours, not calculte with salary
-                                $total = 0;
                                 $total_hours = $this->totalWorkedHours($employee);
-                                sscanf($total_hours, '%d:%d', $hour, $min);
-                                //converting in minute
-                                $total += $hour * 60 + $min;
                             }
                             else{
                                 $total = 0;
                                 $total_hours = $this->totalWorkedHours($employee);
                                 sscanf($total_hours, '%d:%d', $hour, $min);
-                                //converting in minute
                                 $total += $hour * 60 + $min;
                                 $net_salary = $this->totalSalary($employee, $payslip_type, $basicsalary, $allowance_amount, $deduction_amount, $pension_amount, $total, $arrearAmount, $leaveMeta['amount']);
                             }
@@ -934,8 +930,8 @@ class PayrollController extends Controller {
 							$data['month_year']     = $request->month_year;
 							$data['net_salary']     = $net_salary;
 							$data['status']         = 1;
-							$data['employee_id']    = $employee->id;
-                            $data['hours_worked']   = $total_hours; //only for Hourly base employee
+                            $data['employee_id']    = $employee->id;
+                            $data['hours_worked']   = $payslip_type === 'Hourly' ? (int) ($total ?? 0) : 0;
                             $data['pension_type']   = $employee->pension_type;
                             $data['pension_amount'] = $pension_amount;
                             $data['company_id']     = $employee->company_id;
@@ -971,6 +967,7 @@ class PayrollController extends Controller {
 								return response()->json(['payment_type_error' => __('Please select payslip-type for the employees.')]);
 							}
 							Payslip::create($data);
+                            app(AttendancePolicyService::class)->markPolicyLogsProcessedForPayroll($employee->id, $request->month_year);
                             if ($arrears->isNotEmpty()) {
                                 SalaryArrear::whereIn('id', $arrears->pluck('id')->all())->update(['is_processed' => true]);
                             }
@@ -1071,12 +1068,6 @@ class PayrollController extends Controller {
     protected function leaveDeductionMeta(Employee $employee, string $monthYear, float $basicSalary): array
     {
         $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
-        $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
-        $unpaidDays = $this->unpaidLeaveDaysForMonth($employee->id, (int) $employee->company_id, $monthStart, $monthEnd);
-        if ($unpaidDays <= 0) {
-            return ['days' => 0, 'amount' => 0, 'basis' => 'month_days'];
-        }
-
         $company = company::find($employee->company_id);
         $basis = (string) ($company->lop_days_basis ?? 'month_days');
         $divisor = match ($basis) {
@@ -1085,13 +1076,28 @@ class PayrollController extends Controller {
             default => (int) $monthStart->daysInMonth,
         };
 
-        $amount = round((max($basicSalary, 0) / max($divisor, 1)) * $unpaidDays, 2);
+        $totalLopDays = app(AttendanceIntegrationService::class)->calculateLOPDays($employee->id, $monthYear);
+        if ($totalLopDays <= 0) {
+            return ['days' => 0, 'amount' => 0, 'basis' => $basis];
+        }
+
+        $amount = round((max($basicSalary, 0) / max($divisor, 1)) * $totalLopDays, 2);
 
         return [
-            'days' => round($unpaidDays, 2),
+            'days' => round($totalLopDays, 2),
             'amount' => $amount,
             'basis' => $basis,
         ];
+    }
+
+    protected function payslipHoursWorked(string $paymentType, Employee $employee, Request $request): string
+    {
+        $hours = $request->worked_hours ?? $request->total_hours ?? null;
+        if ($paymentType === 'Hourly') {
+            return $hours && $hours !== '' ? (string) $hours : (string) $this->totalWorkedHours($employee);
+        }
+
+        return 0;
     }
 
     protected function unpaidLeaveDaysForMonth(int $employeeId, int $companyId, Carbon $monthStart, Carbon $monthEnd): float

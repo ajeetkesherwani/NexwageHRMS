@@ -5,7 +5,6 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">Attendance Policies</h2>
         <div>
-            <a href="{{ route('attendance_penalty_rules.index') }}" class="btn btn-outline-secondary">Penalty Rules</a>
             <a href="{{ route('attendance_policies.create') }}" class="btn btn-primary">Create Policy</a>
         </div>
     </div>
@@ -20,7 +19,7 @@
                 <th>ID</th>
                 <th>Name</th>
                 <th>Branch</th>
-                <th>Rules</th>
+                <th>Auto actions</th>
                 <th>Status</th>
                 <th>Actions</th>
             </tr>
@@ -30,19 +29,17 @@
                 <tr>
                     <td>{{ $p->id }}</td>
                     <td>{{ $p->policy_name }}</td>
-                    <td>{{ optional($branches->firstWhere('user_id', $p->branch_id))->company_name ?: 'Company Default' }}</td>
+                    <td>{{ optional($branches->firstWhere('id', $p->branch_id) ?? $branches->firstWhere('user_id', $p->branch_id))->company_name ?: 'Company Default' }}</td>
                     <td>
-                        @forelse($p->penaltyRules as $rule)
-                            <span class="badge badge-light border mr-1 mb-1">
-                                {{ ucwords(str_replace('_', ' ', $rule->event_type)) }}
-                                /
-                                {{ strtoupper($rule->penalty_mode) }}
-                                /
-                                {{ number_format((float) $rule->penalty_value, 2) }}
-                            </span>
-                        @empty
-                            <span class="text-muted">-</span>
-                        @endforelse
+                        @if($p->auto_lop_enabled)
+                            <span class="badge badge-light border mr-1">LOP status</span>
+                        @endif
+                        @if($p->auto_leave_deduction)
+                            <span class="badge badge-light border mr-1">Leave {{ $p->half_day_deduction_days ?? 0.5 }}/{{ $p->absent_deduction_days ?? 1 }}d</span>
+                        @endif
+                        @if(!$p->auto_lop_enabled && !$p->auto_leave_deduction)
+                            <span class="text-muted">Status only</span>
+                        @endif
                     </td>
                     <td>
                         <span class="badge {{ $p->status ? 'badge-success' : 'badge-secondary' }}">
@@ -51,7 +48,6 @@
                     </td>
                     <td>
                         <a href="{{ route('attendance_policies.edit', $p) }}" class="btn btn-sm btn-secondary">Edit</a>
-                        <a href="{{ route('attendance_penalty_rules.index') }}?policy={{ $p->id }}" class="btn btn-sm btn-info">Rules</a>
                         <form action="{{ route('attendance_policies.destroy', $p) }}" method="POST" style="display:inline-block;">
                             @csrf
                             @method('DELETE')

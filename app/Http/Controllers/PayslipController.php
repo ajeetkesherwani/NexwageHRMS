@@ -248,7 +248,7 @@ class PayslipController extends Controller {
         }
 
 		$total_minutes = 0;
-		$total_hours = $payslip->hours_worked; //correction
+		$total_hours = $payslip->hours_worked ?: '00:00';
 		sscanf($total_hours, '%d:%d', $hour, $min);
 		//converting in minute
 		$total_minutes += $hour * 60 + $min;
@@ -290,12 +290,13 @@ class PayslipController extends Controller {
 		// return $payslip->pension_amount;
 
 		$total_minutes = 0 ;
-		$total_hours = $payslip->hours_worked; //correction
+		$total_hours = $payslip->hours_worked ?: '00:00';
 		sscanf($total_hours, '%d:%d', $hour, $min);
-		//converting in minute
 		$total_minutes += $hour * 60 + $min;
-		$amount_hours = ($payslip->basic_salary / 60 ) * $total_minutes;
-		$employee['hours_amount'] = $amount_hours;
+		$amount_hours = $payslip->payment_type === 'Hourly' && $total_minutes > 0
+            ? ($payslip->basic_salary / 60) * $total_minutes
+            : 0;
+        $employee['hours_amount'] = $amount_hours;
         $employee['pension_amount'] = $payslip->pension_amount;
 
 		PDF::setOptions(['dpi' => 150, 'defaultFont' => 'sans-serif','tempDir'=>storage_path('temp')]);

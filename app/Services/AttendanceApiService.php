@@ -118,6 +118,11 @@ class AttendanceApiService
             'device_id' => $data['device_id'] ?? null,
         ]);
 
+        \App\Models\AttendancePolicyLog::where('employee_id', $employee->id)
+            ->whereDate('action_date', $dateStr)
+            ->whereNull('attendance_id')
+            ->update(['attendance_id' => $attendance->id]);
+
         // ── 9. Determine response status label ───────────────────────────────
         $status = 'normal';
         if ($leaveFlags['worked_on_leave'])
@@ -144,7 +149,6 @@ class AttendanceApiService
                 'is_half_day_leave' => $leaveFlags['is_half_day'],
                 'spoof_suspected' => false,
                 'attendance_status' => $policyResult['attendance_status'],
-                'penalties' => $policyResult['penalties'],
             ],
             'distance_from_office' => $locationFlags['distance_meters'],
         ]);
@@ -245,7 +249,6 @@ class AttendanceApiService
             'is_off_day' => (bool) $attendance->is_off_day,
             'worked_on_leave' => (bool) $attendance->worked_on_leave,
             'is_outside_location' => $locationFlags['is_outside_location'],
-            'penalties' => $policyResult['penalties'],
             'attendance_summary' => [
                 'date' => $dateStr,
                 'employee_name' => $employee->full_name,
