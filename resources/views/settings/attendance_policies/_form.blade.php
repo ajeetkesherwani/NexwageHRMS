@@ -1,5 +1,14 @@
-@php($policy = $policy ?? null)
-@php($selectedBranch = old('branch_id', optional($policy)->branch_id))
+<?php
+    $policy = $policy ?? null;
+    $selectedBranch = old('branch_id');
+    if ($selectedBranch === null && isset($policy->branch_id)) {
+        $selectedBranch = $policy->branch_id;
+        if (! collect($branches ?? [])->contains('id', (int) $selectedBranch)) {
+            $legacyBranch = collect($branches ?? [])->firstWhere('user_id', (int) $policy->branch_id);
+            $selectedBranch = $legacyBranch->id ?? null;
+        }
+    }
+?>
 
 @if ($errors->any())
     <div class="alert alert-danger">
@@ -55,7 +64,7 @@
                             </option>
                             @foreach($branches ?? [] as $branch)
                                 <option value="{{ $branch->id }}"
-                                    {{ (string) $selectedBranch === (string) $branch->id || (string) $selectedBranch === (string) $branch->user_id ? 'selected' : '' }}>
+                                    {{ (string) ($selectedBranch ?? '') === (string) $branch->id ? 'selected' : '' }}>
                                     {{ $branch->company_name }}
                                 </option>
                             @endforeach
@@ -69,7 +78,10 @@
                         @enderror
                     </div>
 
-                    <h5 class="mb-3">Late & Early Exit Rules</h5>
+                    <h5 class="mb-3">Late & Early Exit</h5>
+                    <p class="text-muted small mb-3">
+                        Grace is ignored for marking; only minutes <strong>after</strong> grace count toward half-day / absent.
+                    </p>
 
                     <div class="row g-3">
 
@@ -117,28 +129,6 @@
                             </div>
                         </div>
 
-                        {{-- Late Allowed Count --}}
-                        <div class="col-md-6">
-                            <label class="form-label">Late Allowed Count</label>
-
-                            <!-- <input type="number"
-                                name="late_allowed_count"
-                                class="form-control"
-                                value="{{ old('late_allowed_count', 0) }}"
-                                min="0"> -->
-                            <div class="input-group">
-                                <input type="number"
-                                    name="late_allowed_count"
-                                    class="form-control"
-                                    value="{{ old('late_allowed_count', optional($policy)->late_allowed_count) }}"
-                                    min="0">
-
-                                <span class="input-group-text">
-                                    count
-                                </span>
-                            </div>
-                        </div>
-
                     </div>
 
                 </div>
@@ -154,7 +144,10 @@
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-body">
 
-                    <h5 class="mb-3">Attendance Threshold Rules</h5>
+                    <h5 class="mb-3">Mark Attendance As</h5>
+                    <p class="text-muted small mb-3">
+                        Based on late minutes (after grace). Example: 120 = half day, 240 = absent.
+                    </p>
 
                     <div class="row g-3 mb-4">
 
@@ -202,71 +195,75 @@
 
                     </div>
 
-                    <h5 class="mb-3">Automatic Actions</h5>
+                    <h5 class="mb-3">Penalty / Deduction</h5>
 
                     <div class="border rounded p-3 mb-4 bg-light">
+                        <p class="text-muted small mb-3">
+                            Define the deduction value for half days and absences. This value will be used for both Payroll LOP (Loss of Pay) and Leave balance deductions.
+                        </p>
+
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Half Day Deduction (Days)</label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" name="half_day_deduction_days"
+                                        class="form-control"
+                                        value="{{ old('half_day_deduction_days', optional($policy)->half_day_deduction_days ?? 0.5) }}">
+                                    <span class="input-group-text">days</span>
+                                </div>
+                                <small class="text-muted">Default: 0.5 days</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Absent Deduction (Days)</label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0" name="absent_deduction_days"
+                                        class="form-control"
+                                        value="{{ old('absent_deduction_days', optional($policy)->absent_deduction_days ?? 1) }}">
+                                    <span class="input-group-text">days</span>
+                                </div>
+                                <small class="text-muted">Default: 1 day</small>
+                            </div>
+                        </div>
 
                         <div class="form-check mb-3">
-                            <input type="hidden"
-                                name="auto_lop_enabled"
-                                value="0">
-
+                            <input type="hidden" name="auto_lop_enabled" value="0">
                             <input type="checkbox"
                                 name="auto_lop_enabled"
                                 value="1"
                                 class="form-check-input"
                                 id="auto_lop_enabled"
                                 {{ old('auto_lop_enabled', optional($policy)->auto_lop_enabled) ? 'checked' : '' }}>
-
-                            <label class="form-check-label"
-                                for="auto_lop_enabled">
-                                Enable Auto LOP
+                            <label class="form-check-label" for="auto_lop_enabled">
+                                Enable Payroll LOP — Deduct salary based on the deduction days above
                             </label>
                         </div>
 
                         <div class="form-check mb-3">
-                            <input type="hidden"
-                                name="auto_leave_deduction"
-                                value="0">
-
+                            <input type="hidden" name="auto_leave_deduction" value="0">
                             <input type="checkbox"
                                 name="auto_leave_deduction"
                                 value="1"
                                 class="form-check-input"
                                 id="auto_leave_deduction"
                                 {{ old('auto_leave_deduction', optional($policy)->auto_leave_deduction) ? 'checked' : '' }}>
-
-                            <label class="form-check-label"
-                                for="auto_leave_deduction">
-                                Enable Auto Leave Deduction
+                            <label class="form-check-label" for="auto_leave_deduction">
+                                Enable Leave Balance Deduction — Deduct leave balance based on the deduction days above
                             </label>
                         </div>
 
-                        {{-- Leave Type --}}
-                        <!-- <div>
-                            <label class="form-label">
-                                Deduct Leave Type
-                            </label>
-
-                            <select name="deduct_leave_type_id"
-                                class="form-select">
-
-                                <option value="">
-                                    Select Leave Type
-                                </option>
-
+                        <div>
+                            <label class="form-label">Deduct from leave type</label>
+                            <select name="deduct_leave_type_id" class="form-select">
+                                <option value="">Select leave type</option>
                                 @foreach($leaveTypes ?? [] as $leave)
                                     <option value="{{ $leave->id }}"
                                         {{ old('deduct_leave_type_id', optional($policy)->deduct_leave_type_id) == $leave->id ? 'selected' : '' }}>
-
                                         {{ $leave->leave_type }}
-
                                     </option>
                                 @endforeach
-
                             </select>
-                        </div> -->
-
+                            <small class="text-muted">Required if auto leave deduction is enabled.</small>
+                        </div>
                     </div>
 
                     <h5 class="mb-3">Policy Duration</h5>

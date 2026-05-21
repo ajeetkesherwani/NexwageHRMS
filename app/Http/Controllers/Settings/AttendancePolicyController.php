@@ -13,7 +13,6 @@ class AttendancePolicyController extends Controller
     public function index()
     {
         $policies = $this->scopedPolicies()
-            ->with(['penaltyRules' => fn ($query) => $query->where('status', 1)->orderBy('event_type')->orderBy('threshold')])
             ->orderBy('id', 'desc')
             ->paginate(20);
         $branches = $this->branchCompanies();
@@ -34,7 +33,7 @@ class AttendancePolicyController extends Controller
     {
         $data = $request->validated();
         $data['company_id'] = $this->ownerUserId();
-        $data['branch_id'] = $this->branchUserId($data['branch_id'] ?? null);
+        $data['branch_id'] = $this->normalizeBranchCompanyId($data['branch_id'] ?? null);
         $data['created_by'] = auth()->id();
         // dd($data);
         AttendancePolicy::create($data);
@@ -58,7 +57,7 @@ class AttendancePolicyController extends Controller
         $this->authorizePolicyScope($attendance_policy);
         $data = $request->validated();
         $data['company_id'] = $this->ownerUserId();
-        $data['branch_id'] = $this->branchUserId($data['branch_id'] ?? null);
+        $data['branch_id'] = $this->normalizeBranchCompanyId($data['branch_id'] ?? null);
         $data['updated_by'] = auth()->id();
         $attendance_policy->update($data);
 
@@ -109,7 +108,8 @@ class AttendancePolicyController extends Controller
             ->get();
     }
 
-    protected function branchUserId($branchCompanyId): ?int
+    /** Store companies.id in branch_id (null = company-wide default). */
+    protected function normalizeBranchCompanyId($branchCompanyId): ?int
     {
         if (! $branchCompanyId) {
             return null;
@@ -117,7 +117,7 @@ class AttendancePolicyController extends Controller
 
         $branch = $this->branchCompanies()->firstWhere('id', (int) $branchCompanyId);
 
-        return $branch?->user_id ? (int) $branch->user_id : null;
+        return $branch ? (int) $branch->id : null;
     }
 
     protected function leaveTypes()

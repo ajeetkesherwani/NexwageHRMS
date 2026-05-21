@@ -22,6 +22,8 @@ class AttendancePolicyRequest extends FormRequest
             'late_allowed_count' => ['nullable', 'integer', 'min:0'],
             'halfday_after_minutes' => ['nullable', 'integer', 'min:0'],
             'absent_after_minutes' => ['nullable', 'integer', 'min:0'],
+            'half_day_deduction_days' => ['nullable', 'numeric', 'min:0', 'max:31'],
+            'absent_deduction_days' => ['nullable', 'numeric', 'min:0', 'max:31'],
             'auto_lop_enabled' => ['boolean'],
             'auto_leave_deduction' => ['boolean'],
             'deduct_leave_type_id' => ['nullable', 'integer', 'exists:leave_types,id'],

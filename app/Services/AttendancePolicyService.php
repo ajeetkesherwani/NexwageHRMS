@@ -2,16 +2,15 @@
 
 namespace App\Services;
 
-use App\Models\Attendance;
 use App\Models\AttendancePolicy;
-use App\Models\AttendancePenaltyRule;
+use App\Models\AttendancePolicyLog;
 use App\Models\Employee;
-use App\Models\Warning;
 use App\Models\EmployeeLeaveAllocation;
+use App\Models\LeaveType;
 use Carbon\Carbon;
 
 /**
- * Resolves attendance policies / penalty rules and computes punch metrics.
+ * Resolves attendance policies and computes punch metrics (late, status, leave/LOP actions).
  */
 class AttendancePolicyService
 {
@@ -23,11 +22,9 @@ class AttendancePolicyService
             return null;
         }
 
-        $branchUserId = $ownerId;
+        $employeeBranchCompanyId = (int) ($employee->company_id ?? 0);
 
-        $base = AttendancePolicy::with([
-            'penaltyRules' => fn ($q) => $q->where('status', 1)->orderByDesc('threshold'),
-        ])
+        $base = AttendancePolicy::query()
             ->where('company_id', $ownerId)
             ->where('status', true)
             ->where(function ($q) use ($date) {
@@ -37,8 +34,26 @@ class AttendancePolicyService
                 $q->whereNull('effective_to')->orWhereDate('effective_to', '>=', $date);
             });
 
-        return (clone $base)->where('branch_id', $branchUserId)->orderByDesc('id')->first()
-            ?? (clone $base)->whereNull('branch_id')->orderByDesc('id')->first();
+        if ($employeeBranchCompanyId > 0) {
+            $branchPolicy = (clone $base)
+                ->where('branch_id', $employeeBranchCompanyId)
+                ->orderByDesc('id')
+                ->first();
+            if ($branchPolicy) {
+                return $branchPolicy;
+            }
+        }
+
+        return (clone $base)->whereNull('branch_id')->orderByDesc('id')->first();
+    }
+
+    public function deductionDaysForStatus(AttendancePolicy $policy, string $status): float
+    {
+        return match ($status) {
+            'half_day' => (float) ($policy->half_day_deduction_days ?? 0.5),
+            'absent' => (float) ($policy->absent_deduction_days ?? 1),
+            default => 0.0,
+        };
     }
 
     public function getShiftTimes($shift, Carbon $date): array
@@ -52,9 +67,6 @@ class AttendancePolicyService
         ];
     }
 
-    /**
-     * Punch-in: late minutes (after grace), status, penalties.
-     */
     public function evaluatePunchIn(Employee $employee, Carbon $punchTime, bool $isOffDay, $shift): array
     {
         $policy = $this->resolvePolicy($employee, $punchTime);
@@ -65,12 +77,11 @@ class AttendancePolicyService
         $lateMinutes = 0;
         $timeLate = null;
         $attendanceStatus = 'present';
-        $penalties = [];
 
         if ($times['in'] && !$isOffDay) {
             $shiftInDt = Carbon::parse($dateStr . ' ' . $times['in']);
             $rawLate = max(0, $shiftInDt->diffInMinutes($punchTime, false));
-            $grace = (int) ($policy->late_grace_minutes ?? 0);
+            $grace = (int) ($policy?->late_grace_minutes ?? 0);
             $lateMinutes = max(0, $rawLate - $grace);
 
             if ($lateMinutes > 0) {
@@ -87,9 +98,10 @@ class AttendancePolicyService
             }
         }
 
-        if ($policy && $isLate && $this->lateWithinAllowedCount($employee->id, $punchTime, $policy)) {
-            $penalties = $this->matchPenaltyRules($policy, 'late', $lateMinutes, $punchTime);
-            $this->applyAutoPenalties($employee, $penalties, $policy, $punchTime);
+        $actions = ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
+
+        if ($policy && in_array($attendanceStatus, ['half_day', 'absent'], true)) {
+            $actions = $this->applyStatusActions($employee, $policy, $attendanceStatus, $punchTime);
         }
 
         return [
@@ -100,13 +112,10 @@ class AttendancePolicyService
             'attendance_status' => $attendanceStatus,
             'shift_in' => $times['in'],
             'shift_out' => $times['out'],
-            'penalties' => $penalties,
+            'actions' => $actions,
         ];
     }
 
-    /**
-     * Punch-out: early leave, short hours, overtime, penalties.
-     */
     public function evaluatePunchOut(
         Employee $employee,
         Carbon $clockIn,
@@ -131,7 +140,7 @@ class AttendancePolicyService
             $shiftOutDt = Carbon::parse($dateStr . ' ' . $times['out']);
             if ($clockOut->lt($shiftOutDt)) {
                 $rawEarly = $clockOut->diffInMinutes($shiftOutDt);
-                $grace = (int) ($policy->early_exit_grace_minutes ?? 0);
+                $grace = (int) ($policy?->early_exit_grace_minutes ?? 0);
                 $earlyMinutes = max(0, $rawEarly - $grace);
                 if ($earlyMinutes > 0) {
                     $earlyLeaving = $this->formatMinutes($earlyMinutes);
@@ -160,30 +169,11 @@ class AttendancePolicyService
             }
         }
 
-        $penalties = [];
         $shortMinutes = 0;
-
         if ($policy && !$isOffDay && $times['in'] && $times['out']) {
             $shiftMinutes = Carbon::parse($dateStr . ' ' . $times['in'])
                 ->diffInMinutes(Carbon::parse($dateStr . ' ' . $times['out']));
             $shortMinutes = max(0, $shiftMinutes - $totalMinutes);
-
-            if ($earlyMinutes > 0) {
-                $penalties = array_merge(
-                    $penalties,
-                    $this->matchPenaltyRules($policy, 'early_exit', $earlyMinutes, $clockOut)
-                );
-            }
-            if ($shortMinutes > 0) {
-                $penalties = array_merge(
-                    $penalties,
-                    $this->matchPenaltyRules($policy, 'short_hours', $shortMinutes, $clockOut)
-                );
-            }
-
-            if ($penalties !== []) {
-                $this->applyAutoPenalties($employee, $penalties, $policy, $clockOut);
-            }
         }
 
         return [
@@ -198,124 +188,161 @@ class AttendancePolicyService
             'overtime_status' => $overtimeStatus,
             'shift_in' => $times['in'],
             'shift_out' => $times['out'],
-            'penalties' => $penalties,
         ];
     }
 
-    protected function lateWithinAllowedCount(int $employeeId, Carbon $date, AttendancePolicy $policy): bool
-    {
-        $allowed = (int) ($policy->late_allowed_count ?? 0);
-        if ($allowed <= 0) {
-            return true;
+    /**
+     * Apply leave / LOP per policy and write audit logs for payroll & employee profile.
+     *
+     * @return array{lop_days: float, leave_deducted: float, logs: array<int, AttendancePolicyLog>}
+     */
+    public function applyStatusActions(
+        Employee $employee,
+        AttendancePolicy $policy,
+        string $status,
+        Carbon $actionDate,
+        ?int $attendanceId = null
+    ): array {
+        $days = $this->deductionDaysForStatus($policy, $status);
+        if ($days <= 0) {
+            return ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
         }
 
-        $monthCount = Attendance::where('employee_id', $employeeId)
-            ->whereYear('attendance_date', $date->year)
-            ->whereMonth('attendance_date', $date->month)
-            ->where('time_late', '!=', '00:00')
-            ->whereNotNull('time_late')
-            ->where('time_late', '!=', '')
-            ->count();
+        $employee->loadMissing('company');
+        $logs = [];
+        $leaveDeducted = 0.0;
+        $lopDays = 0.0;
+        $leaveTypeId = (int) ($policy->deduct_leave_type_id ?? 0);
 
-        return $monthCount >= $allowed;
+        if ($policy->auto_leave_deduction && $leaveTypeId > 0) {
+            $deductResult = $this->deductLeaveBalance($employee->id, $leaveTypeId, $days);
+            $leaveDeducted = $deductResult['deducted'];
+            $shortfall = $deductResult['shortfall'];
+
+            if ($leaveDeducted > 0) {
+                $leaveName = LeaveType::find($leaveTypeId)?->leave_type ?? 'Leave';
+                $logs[] = $this->writeLog($employee, $policy, $status, $actionDate, 'leave_deduct', $leaveDeducted, $attendanceId, $leaveTypeId,
+                    "Deducted {$leaveDeducted} day(s) from {$leaveName}. Balance: {$deductResult['before']} → {$deductResult['after']}.",
+                    $deductResult['before'],
+                    $deductResult['after'],
+                    false
+                );
+            }
+
+            if ($shortfall > 0) {
+                $payrollNote = $policy->auto_lop_enabled
+                    ? "{$shortfall} day(s) will count in payroll LOP."
+                    : 'Enable Payroll LOP on policy to deduct salary for remaining days.';
+                $logs[] = $this->writeLog($employee, $policy, $status, $actionDate, 'lop_shortfall', $shortfall, $attendanceId, $leaveTypeId,
+                    "Leave balance not enough (needed {$days}, available {$deductResult['before']}). {$payrollNote}",
+                    $deductResult['before'],
+                    $deductResult['after'],
+                    (bool) $policy->auto_lop_enabled
+                );
+                if ($policy->auto_lop_enabled) {
+                    $lopDays += $shortfall;
+                }
+            }
+        }
+
+        if ($policy->auto_lop_enabled && $leaveDeducted <= 0 && $lopDays <= 0) {
+            $logs[] = $this->writeLog($employee, $policy, $status, $actionDate, 'lop', $days, $attendanceId, $leaveTypeId ?: null,
+                'Marked for payroll LOP (salary deduction).',
+                null,
+                null,
+                true
+            );
+            $lopDays = $days;
+        }
+
+        return ['lop_days' => $lopDays, 'leave_deducted' => $leaveDeducted, 'logs' => $logs];
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array{deducted: float, shortfall: float, before: float, after: float}
      */
-    protected function matchPenaltyRules(
-        AttendancePolicy $policy,
-        string $eventType,
-        int $value,
-        Carbon $date
-    ): array {
-        if ($value <= 0) {
-            return [];
-        }
-
-        $rules = $policy->penaltyRules
-            ->where('event_type', $eventType)
-            ->filter(fn (AttendancePenaltyRule $rule) => $this->ruleIsEffective($rule, $date))
-            ->filter(fn (AttendancePenaltyRule $rule) => $value >= (int) $rule->threshold);
-
-        if ($rules->isEmpty()) {
-            return [];
-        }
-
-        $matched = $rules->sortByDesc('threshold')->first();
-
-        return [[
-            'event_type' => $matched->event_type,
-            'threshold' => (int) $matched->threshold,
-            'penalty_mode' => $matched->penalty_mode,
-            'penalty_value' => (float) $matched->penalty_value,
-            'leave_type_id' => $matched->leave_type_id,
-        ]];
-    }
-
-    protected function ruleIsEffective(AttendancePenaltyRule $rule, Carbon $date): bool
-    {
-        if (!$rule->status) {
-            return false;
-        }
-        if ($rule->effective_from && $date->lt(Carbon::parse($rule->effective_from)->startOfDay())) {
-            return false;
-        }
-        if ($rule->effective_to && $date->gt(Carbon::parse($rule->effective_to)->endOfDay())) {
-            return false;
-        }
-
-        return true;
-    }
-
-    protected function applyAutoPenalties(
-        Employee $employee,
-        array $penalties,
-        AttendancePolicy $policy,
-        Carbon $date
-    ): void {
-        foreach ($penalties as $penalty) {
-            $mode = $penalty['penalty_mode'] ?? '';
-            $days = (float) ($penalty['penalty_value'] ?? 0);
-
-            if ($mode === 'warning') {
-                Warning::create([
-                    'subject' => 'Attendance: ' . str_replace('_', ' ', $penalty['event_type']),
-                    'description' => 'Auto penalty on ' . $date->format('Y-m-d'),
-                    'company_id' => $employee->company_id,
-                    'warning_to' => $employee->id,
-                    'warning_type' => null,
-                    'warning_date' => $date->format(env('Date_Format', 'Y-m-d')),
-                    'status' => 'active',
-                ]);
-                continue;
-            }
-
-            if ($mode === 'leave' && $policy->auto_leave_deduction) {
-                $leaveTypeId = $penalty['leave_type_id'] ?? $policy->deduct_leave_type_id;
-                if ($leaveTypeId && $days > 0) {
-                    $this->deductLeaveBalance($employee->id, (int) $leaveTypeId, $days);
-                }
-            }
-
-            if ($mode === 'lop' && $policy->auto_lop_enabled && $days > 0) {
-                // LOP is reflected via attendance_status for payroll integration
-                continue;
-            }
-        }
-    }
-
-    protected function deductLeaveBalance(int $employeeId, int $leaveTypeId, float $days): void
+    protected function deductLeaveBalance(int $employeeId, int $leaveTypeId, float $days): array
     {
         $allocation = EmployeeLeaveAllocation::where('employee_id', $employeeId)
             ->where('leave_type_id', $leaveTypeId)
             ->orderByDesc('id')
             ->first();
 
-        if ($allocation && $allocation->remaining_leave !== null) {
-            $allocation->remaining_leave = max(0, (float) $allocation->remaining_leave - $days);
-            $allocation->save();
+        $before = (float) ($allocation->remaining_leave ?? 0);
+        if (!$allocation || $allocation->remaining_leave === null) {
+            return ['deducted' => 0.0, 'shortfall' => $days, 'before' => $before, 'after' => $before];
         }
+
+        $deducted = min($days, max(0, $before));
+        $shortfall = max(0, $days - $deducted);
+        $after = max(0, $before - $deducted);
+
+        $allocation->remaining_leave = $after;
+        $allocation->save();
+
+        return ['deducted' => $deducted, 'shortfall' => $shortfall, 'before' => $before, 'after' => $after];
+    }
+
+    protected function writeLog(
+        Employee $employee,
+        AttendancePolicy $policy,
+        string $status,
+        Carbon $actionDate,
+        string $actionType,
+        float $days,
+        ?int $attendanceId,
+        ?int $leaveTypeId,
+        string $remarks,
+        ?float $balanceBefore = null,
+        ?float $balanceAfter = null,
+        bool $countsForPayroll = false
+    ): AttendancePolicyLog {
+        return AttendancePolicyLog::create([
+            'employee_id' => $employee->id,
+            'company_id' => $employee->company_id,
+            'attendance_policy_id' => $policy->id,
+            'attendance_id' => $attendanceId,
+            'leave_type_id' => $leaveTypeId,
+            'action_date' => $actionDate->toDateString(),
+            'attendance_status' => $status,
+            'action_type' => $actionType,
+            'days' => $days,
+            'leave_balance_before' => $balanceBefore,
+            'leave_balance_after' => $balanceAfter,
+            'remarks' => $remarks,
+            'counts_for_payroll' => $countsForPayroll,
+        ]);
+    }
+
+    public function policyLopDaysForPayroll(int $employeeId, string $monthYear, bool $onlyUnprocessed = true): float
+    {
+        $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
+        $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
+
+        $query = AttendancePolicyLog::where('employee_id', $employeeId)
+            ->whereBetween('action_date', [$monthStart, $monthEnd])
+            ->where('counts_for_payroll', true);
+
+        if ($onlyUnprocessed) {
+            $query->where('included_in_payroll', false);
+        }
+
+        return (float) $query->sum('days');
+    }
+
+    public function markPolicyLogsProcessedForPayroll(int $employeeId, string $monthYear): void
+    {
+        $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
+        $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
+
+        AttendancePolicyLog::where('employee_id', $employeeId)
+            ->whereBetween('action_date', [$monthStart, $monthEnd])
+            ->where('counts_for_payroll', true)
+            ->where('included_in_payroll', false)
+            ->update([
+                'included_in_payroll' => true,
+                'payroll_month_year' => $monthYear,
+            ]);
     }
 
     protected function formatMinutes(int $minutes): string

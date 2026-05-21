@@ -33,7 +33,7 @@
                     
                     @if (config('app.enable_clockin_clockout'))
                     
-                        <form class="d-inline m1-2"  name="set_clocking" 
+                        <form class="d-inline m1-2" action="{{route('employee_attendance.post',$employee->id)}}" name="set_clocking" 
                             id="set_clocking" autocomplete="off" class="form" method="post" accept-charset="utf-8">
                             @csrf
 
@@ -579,6 +579,14 @@
                         const outputDate = date.toISOString().substring(0, 10);
                         return outputDate;
                     }
+
+                    $('#clock_in_btn').on('click',function () {
+                        $('#in_out').val('1');
+                    });
+
+                    $('#clock_out_btn').on('click',function () {
+                        $('#in_out').val('0');
+                    });
                 });
 
                 // let date = $('.date');
