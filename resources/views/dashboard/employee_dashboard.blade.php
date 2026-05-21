@@ -33,7 +33,7 @@
                     
                     @if (config('app.enable_clockin_clockout'))
                     
-                        <form class="d-inline m1-2"  name="set_clocking"
+                        <form class="d-inline m1-2"  name="set_clocking" 
                             id="set_clocking" autocomplete="off" class="form" method="post" accept-charset="utf-8">
                             @csrf
 

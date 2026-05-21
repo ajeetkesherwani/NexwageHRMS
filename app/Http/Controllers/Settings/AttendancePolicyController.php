@@ -36,6 +36,7 @@ class AttendancePolicyController extends Controller
         $data['company_id'] = $this->ownerUserId();
         $data['branch_id'] = $this->branchUserId($data['branch_id'] ?? null);
         $data['created_by'] = auth()->id();
+        // dd($data);
         AttendancePolicy::create($data);
 
         return redirect()->route('attendance_policies.index')->with('success', 'Attendance policy created.');

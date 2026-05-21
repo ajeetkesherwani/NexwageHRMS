@@ -1,7 +1,7 @@
 @extends('layout.main')
 
 @section('content')
-<div class="container">
+<div class="container-fluid">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="mb-0">Create Penalty Rule</h2>
         <a href="{{ route('attendance_penalty_rules.index') }}" class="btn btn-outline-secondary btn-sm">Back</a>
