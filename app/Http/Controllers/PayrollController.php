@@ -195,34 +195,26 @@ class PayrollController extends Controller {
 					{
 						return $row->full_name;
 					})
-					->addColumn('payslip_type', function ($row) use ($first_date)
+					->addColumn('payslip_type', function ($row) use ($selected_date)
 					{
-                        foreach ($row->salaryBasic as $salaryBasic) {
-                            if($salaryBasic->first_date <= $first_date)
-                            {
-                                $payslip_type = $salaryBasic->payslip_type; //payslip_type
-                            }
-                        }
-						return $payslip_type;
+                        $pkg = $this->resolveMonthSalaryData($row, $selected_date);
+
+						return $pkg['payslip_type'];
 					})
-					->addColumn('basic_salary', function ($row) use ($first_date)
+					->addColumn('basic_salary', function ($row) use ($selected_date)
 					{
-                        foreach ($row->salaryBasic as $salaryBasic) {
-                            if($salaryBasic->first_date <= $first_date)
-                            {
-                                $basicsalary = $salaryBasic->basic_salary; //basic salary
-                            }
-                        }
-						return $basicsalary;
+                        $pkg = $this->resolveMonthSalaryData($row, $selected_date);
+
+						return number_format($pkg['basic_salary'], 2);
 					})
-                    ->addColumn('net_salary', function ($row)  use ($first_date, $selected_date)
+                    ->addColumn('net_salary', function ($row) use ($first_date, $selected_date)
 					{
-						//payslip_type & basic_salary
-						foreach ($row->salaryBasic as $salaryBasic) {
-                            if($salaryBasic->first_date <= $first_date){
-                                $payslip_type = $salaryBasic->payslip_type;
-								$basicsalary = $salaryBasic->basic_salary;
-                            }
+                        $pkg = $this->resolveMonthSalaryData($row, $selected_date);
+                        $payslip_type = $pkg['payslip_type'];
+                        $basicsalary = $pkg['basic_salary'];
+
+                        if ($basicsalary <= 0) {
+                            return 0;
                         }
 
                         //Pension Amount
@@ -233,7 +225,7 @@ class PayrollController extends Controller {
                         }
 
                         $type              = "getAmount";
-						$allowance_amount  = $this->allowances($row, $first_date, $type);
+						$allowance_amount  = $this->allowances($row, $first_date, $type) + $pkg['hra_amount'];
 						$deduction_amount  = $this->deductions($row, $first_date, $type);
                         $arrear_amount = $this->monthlyArrears($row->id, $selected_date)->sum('amount');
                         $leave_meta = $this->leaveDeductionMeta($row, $selected_date, (float) $basicsalary);
@@ -386,14 +378,14 @@ class PayrollController extends Controller {
 			->findOrFail($request->id);
 
 		//payslip_type && salary_basic
-        $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date);
+        $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date, $month_year);
         if (! $salaryBasic) {
             return response()->json([
                 'error' => __('Basic salary is not set for this employee for the selected month. Please set salary first.'),
             ], 422);
         }
         $basic_salary = (float) $salaryBasic->basic_salary;
-        $payslip_type = $salaryBasic->payslip_type;
+        $payslip_type = $salaryBasic->payslip_type ?: 'Monthly';
 
         //Pension Amount
         if ($employee->pension_type=="percentage") {
@@ -403,9 +395,8 @@ class PayrollController extends Controller {
         }
 
 
-        $type          = "getArray";
-        $allowances    = $this->allowances($employee, $first_date, $type);
-        $deductions    = $this->deductions($employee, $first_date, $type);
+        $allowances    = $this->allowancesWithHra($employee, $first_date, $salaryBasic);
+        $deductions    = $this->deductions($employee, $first_date, 'getArray') ?? [];
         $attendanceOt = $this->monthlyAttendanceOvertime($employee, $month_year, (float) $basic_salary);
         $arrears = $this->monthlyArrears($employee->id, $month_year)->map(function ($item) {
             return [
@@ -861,11 +852,11 @@ class PayrollController extends Controller {
 						foreach ($employees as $employee)
 						{
                             //payslip_type & basic_salary
-                            $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date);
+                            $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $first_date, $request->month_year);
                             if (! $salaryBasic) {
                                 return response()->json(['payment_type_error' => __('Please set basic salary for the selected month before generating payslip.')]);
                             }
-                            $payslip_type = $salaryBasic->payslip_type;
+                            $payslip_type = $salaryBasic->payslip_type ?: 'Monthly';
                             $basicsalary = (float) $salaryBasic->basic_salary;
 
                             //Pension Amount
@@ -876,8 +867,8 @@ class PayrollController extends Controller {
                             }
 
                             $type1          = "getArray";
-                            $allowances    = $this->allowances($employee, $first_date, $type1); //getArray
-                            $deductions    = $this->deductions($employee, $first_date, $type1);
+                            $allowances    = $this->allowancesWithHra($employee, $first_date, $salaryBasic);
+                            $deductions    = $this->deductions($employee, $first_date, $type1) ?? [];
                             $arrears = $this->monthlyArrears($employee->id, $request->month_year);
                             $arrearAmount = (float) $arrears->sum('amount');
                             $attendanceOt = $this->monthlyAttendanceOvertime($employee, $request->month_year, (float) $basicsalary);
@@ -897,7 +888,8 @@ class PayrollController extends Controller {
                             })->values()->all();
 
                             $type2             = "getAmount";
-                            $allowance_amount  = $this->allowances($employee, $first_date, $type2);
+                            $allowance_amount  = $this->allowances($employee, $first_date, $type2)
+                                + $this->hraAmountFromSalaryBasic($salaryBasic);
                             $deduction_amount  = $this->deductions($employee, $first_date, $type2);
 
 
@@ -963,8 +955,8 @@ class PayrollController extends Controller {
 								$data['loans'] = $employee_loan->loans;
 							}
 
-							if ($data['payment_type'] == NULL) { //New
-								return response()->json(['payment_type_error' => __('Please select payslip-type for the employees.')]);
+							if (empty($data['payment_type'])) {
+								return response()->json(['payment_type_error' => __('Please set payslip type on employee Set Salary for this month.')]);
 							}
 							Payslip::create($data);
                             app(AttendancePolicyService::class)->markPolicyLogsProcessedForPayroll($employee->id, $request->month_year);
@@ -1034,8 +1026,18 @@ class PayrollController extends Controller {
         })->values();
     }
 
-    protected function salaryBasicForMonth(int $employeeId, string $firstDate): ?SalaryBasic
+    protected function salaryBasicForMonth(int $employeeId, string $firstDate, ?string $monthYear = null): ?SalaryBasic
     {
+        if ($monthYear) {
+            $byMonth = SalaryBasic::where('employee_id', $employeeId)
+                ->where('month_year', $monthYear)
+                ->orderByDesc('id')
+                ->first();
+            if ($byMonth) {
+                return $byMonth;
+            }
+        }
+
         $salaryBasic = SalaryBasic::where('employee_id', $employeeId)
             ->whereNotNull('first_date')
             ->whereDate('first_date', '<=', $firstDate)
@@ -1050,6 +1052,69 @@ class PayrollController extends Controller {
             ->orderByRaw('COALESCE(first_date, created_at) DESC')
             ->orderByDesc('id')
             ->first();
+    }
+
+    /**
+     * Set Salary (salary_basics) is the source of truth for legacy pay list & bulk pay.
+     */
+    protected function resolveMonthSalaryData(Employee $employee, string $monthYear): array
+    {
+        $firstDate = date('Y-m-d', strtotime('first day of ' . $monthYear));
+        $salaryBasic = $this->salaryBasicForMonth((int) $employee->id, $firstDate, $monthYear);
+
+        $basic = $salaryBasic ? (float) $salaryBasic->basic_salary : (float) ($employee->basic_salary ?? 0);
+        $payslipType = $salaryBasic?->payslip_type ?? $employee->payslip_type ?? 'Monthly';
+
+        return [
+            'salary_basic' => $salaryBasic,
+            'basic_salary' => $basic,
+            'payslip_type' => $payslipType ?: 'Monthly',
+            'hra_amount' => $this->hraAmountFromSalaryBasic($salaryBasic),
+        ];
+    }
+
+    protected function hraAmountFromSalaryBasic(?SalaryBasic $salaryBasic): float
+    {
+        if (! $salaryBasic) {
+            return 0.0;
+        }
+
+        $hra = (float) ($salaryBasic->hra_amount ?? 0);
+        if ($hra > 0) {
+            return round($hra, 2);
+        }
+
+        $basic = (float) $salaryBasic->basic_salary;
+
+        return $basic > 0
+            ? SalaryBasic::suggestedMonthlyHra($salaryBasic->hra_city_type, $basic)
+            : 0.0;
+    }
+
+    protected function allowancesWithHra(Employee $employee, string $firstDate, ?SalaryBasic $salaryBasic): array
+    {
+        $allowances = $this->allowances($employee, $firstDate, 'getArray') ?? [];
+
+        $hra = $this->hraAmountFromSalaryBasic($salaryBasic);
+        if ($hra <= 0) {
+            return $allowances;
+        }
+
+        foreach ($allowances as $row) {
+            $title = is_array($row) ? ($row['allowance_title'] ?? '') : ($row->allowance_title ?? '');
+            if (stripos($title, 'hra') !== false || stripos($title, 'house rent') !== false) {
+                return $allowances;
+            }
+        }
+
+        $allowances[] = [
+            'employee_id' => $employee->id,
+            'allowance_title' => __('House Rent Allowance (HRA)'),
+            'allowance_amount' => $hra,
+            'is_taxable' => 1,
+        ];
+
+        return $allowances;
     }
 
     protected function arrearPayslipTitle(SalaryArrear $arrear): string
@@ -1210,7 +1275,8 @@ class PayrollController extends Controller {
 
     protected function allowances($employee, $first_date, $type)
     {
-        if ($type=="getArray") {
+        if ($type == 'getArray') {
+            $allowances = [];
             if (!$employee->allowances->isEmpty()) {
                 foreach($employee->allowances as $item) {
                     if($item->first_date <= $first_date){
@@ -1226,12 +1292,11 @@ class PayrollController extends Controller {
 
                     }
                 }
-            }else {
-                $allowances = [];
             }
+
             return $allowances;
         }
-        elseif ($type=="getAmount") {
+        elseif ($type == 'getAmount') {
             $allowance_amount = 0;
             if (!$employee->allowances->isEmpty()) {
                 foreach($employee->allowances as $item) {
@@ -1254,9 +1319,26 @@ class PayrollController extends Controller {
 
     }
 
-    protected function deductions($employee, $first_date ,$type)
+    protected function deductions($employee, $first_date, $type)
     {
-        if ($type=="getAmount") {
+        if ($type == 'getArray') {
+            $deductions = [];
+            if (! $employee->deductions->isEmpty()) {
+                foreach ($employee->deductions as $item) {
+                    if ($item->first_date <= $first_date) {
+                        foreach ($employee->deductions as $key => $value) {
+                            if ($value->first_date <= $first_date && $item->first_date == $value->first_date) {
+                                $deductions[] = $employee->deductions[$key];
+                            }
+                        }
+                    }
+                }
+            }
+
+            return $deductions;
+        }
+
+        if ($type == 'getAmount') {
             $deduction_amount = 0;
             if (!$employee->deductions->isEmpty()) {
                 foreach($employee->deductions as $item) {

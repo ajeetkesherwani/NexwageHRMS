@@ -6,24 +6,73 @@ use App\Models\PayrollBatch;
 use App\Models\Employee;
 use App\Models\SalaryComponent;
 use App\Models\EmployeeSalaryStructure;
+use App\Http\Controllers\Concerns\ResolvesPayrollCompanyContext;
 use App\Jobs\ProcessPayrollBatchJob;
+use App\Services\Payroll\PayrollMonthYearHelper;
+use App\Services\Payroll\PayrollService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 
 class PayrollAdminController extends Controller
 {
+    use ResolvesPayrollCompanyContext;
+
+    public function __construct(
+        protected PayrollService $payrollService
+    ) {}
     /**
      * Display a listing of payroll batches
      */
-    public function index()
+    protected function authorizePayrollAdmin(): void
     {
-        $logged_user = auth()->user();
-        if ($logged_user->can('view-payroll-batch')) {
-            $batches = PayrollBatch::where('company_id', $logged_user->company_id)->latest()->get();
-            return view('payroll.admin.index', compact('batches'));
+        $user = auth()->user();
+        if (! $user) {
+            abort(403);
         }
-        return abort(403);
+        if ($user->company_id || (int) $user->role_users_id === 1 || $user->can('view-payroll-batch') || $user->can('customize-setting')) {
+            return;
+        }
+        if ($this->accessibleBranchCompanies()->isNotEmpty()) {
+            return;
+        }
+        abort(403);
+    }
+
+    public function index(Request $request)
+    {
+        $this->authorizePayrollAdmin();
+        $companies = $this->accessibleBranchCompanies();
+        $companyId = $this->resolvePayrollCompanyId($request);
+
+        $batches = PayrollBatch::when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->when(! $companyId && (int) auth()->user()->role_users_id === 1, fn ($q) => $q)
+            ->latest()
+            ->get();
+
+        return view('payroll.admin.index', compact('batches', 'companies', 'companyId'));
+    }
+
+    public function dashboard()
+    {
+        return redirect()->route('payroll.admin.batches.index');
+    }
+
+    /**
+     * Admin UI: calculate deductions by employee ID.
+     */
+    public function calculator(Request $request)
+    {
+        $this->authorizePayrollAdmin();
+        $companies = $this->accessibleBranchCompanies();
+        $companyId = $this->resolvePayrollCompanyId($request);
+
+        $employees = Employee::when($companyId, fn ($q) => $q->where('company_id', $companyId))
+            ->where('is_active', 1)
+            ->orderBy('first_name')
+            ->get(['id', 'first_name', 'last_name', 'staff_id']);
+
+        return view('payroll.admin.calculator', compact('employees', 'companies', 'companyId'));
     }
 
     /**
@@ -31,7 +80,12 @@ class PayrollAdminController extends Controller
      */
     public function store(Request $request)
     {
+        $this->authorizePayrollAdmin();
         $logged_user = auth()->user();
+        $companyId = $this->resolvePayrollCompanyId($request);
+        if (! $companyId) {
+            return response()->json(['error' => __('Please select a branch company first.')], 422);
+        }
         
         $validator = Validator::make($request->all(), [
             'month_year' => 'required|string', // e.g., April-2024
@@ -43,7 +97,7 @@ class PayrollAdminController extends Controller
         }
 
         // Check if batch already exists
-        $exists = PayrollBatch::where('company_id', $logged_user->company_id)
+        $exists = PayrollBatch::where('company_id', $companyId)
             ->where('month_year', $request->month_year)
             ->exists();
         
@@ -52,7 +106,7 @@ class PayrollAdminController extends Controller
         }
 
         $batch = PayrollBatch::create([
-            'company_id' => $logged_user->company_id,
+            'company_id' => $companyId,
             'month_year' => $request->month_year,
             'processing_date' => $request->processing_date,
             'status' => 'draft',
@@ -86,5 +140,51 @@ class PayrollAdminController extends Controller
         // This would link employee to components with amounts
         
         return response()->json(['success' => 'Salary structure updated.']);
+    }
+
+    /**
+     * Calculate deductions from employee ID only (preview, AJAX for admin).
+     */
+    public function calculateEmployee(Request $request)
+    {
+        $this->authorizePayrollAdmin();
+        $logged_user = auth()->user();
+
+        $validator = Validator::make($request->all(), [
+            'employee_id' => 'required|integer|exists:employees,id',
+            'month_year' => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()->all()], 422);
+        }
+
+        $monthYear = $request->month_year ?: PayrollMonthYearHelper::formatFromDate(now());
+        if ($request->month_year && ! PayrollMonthYearHelper::isValid($monthYear)) {
+            return response()->json(['errors' => [__('Invalid month year format.')]], 422);
+        }
+
+        $companyId = $this->resolvePayrollCompanyId($request);
+        if ($companyId) {
+            $employeeCompany = (int) Employee::where('id', $request->employee_id)->value('company_id');
+            if ($employeeCompany !== $companyId) {
+                return response()->json(['errors' => [__('Employee does not belong to the selected branch.')]], 422);
+            }
+        }
+
+        try {
+            $preview = $this->payrollService->previewByEmployeeId(
+                (int) $request->employee_id,
+                $monthYear,
+                $companyId
+            );
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            return response()->json(['errors' => [$e->getMessage()]], $e->getStatusCode());
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $preview,
+        ]);
     }
 }
