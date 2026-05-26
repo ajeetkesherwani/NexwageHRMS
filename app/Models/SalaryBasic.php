@@ -14,13 +14,17 @@ class SalaryBasic extends Model
         'ctc',
         'hra_city_type',
         'basic_salary',
+        'lop_basic',
         'hra_amount',
+        'total_primary_allowances',
     ];
 
     protected $casts = [
         'ctc' => 'decimal:2',
         'basic_salary' => 'decimal:2',
+        'lop_basic' => 'decimal:2',
         'hra_amount' => 'decimal:2',
+        'total_primary_allowances' => 'decimal:2',
         'first_date' => 'date',
     ];
 

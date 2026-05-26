@@ -123,6 +123,41 @@ class AttendanceApiService
             ->whereNull('attendance_id')
             ->update(['attendance_id' => $attendance->id]);
 
+        $lopDays = (float) ($policyResult['actions']['lop_days'] ?? 0);
+        if ($lopDays > 0) {
+            $monthYear = $now->format('M-Y');
+            $firstDate = $now->copy()->startOfMonth()->format('Y-m-d');
+
+            $basicSalary = (float) (optional($employee->salaryBasic()->orderByDesc('first_date')->first())->lop_basic ?? 0);
+            $salaryVariable = \App\Models\SalaryVariable::where('company_id', $company->id)
+                ->where('variable_type', 'deduction')
+                ->first();
+
+            if ($salaryVariable && is_numeric($salaryVariable->variable_value) && $salaryVariable->variable_value > 0) {
+                $divisor = (float) $salaryVariable->variable_value;
+            } else {
+                $basis = (string) ($company->lop_days_basis ?? 'month_days');
+                $divisor = match ($basis) {
+                    'working_26' => 26,
+                    'working_22' => 22,
+                    default => (int) $now->daysInMonth,
+                };
+            }
+
+            $deductionAmount = round((max($basicSalary, 0) / max($divisor, 1)) * $lopDays, 2);
+            // dd($basicSalary, $divisor, $lopDays, $deductionAmount);
+            $statusLabel = $policyResult['attendance_status'] === 'half_day' ? 'Half Day' : 'Absent';
+
+            \App\Models\SalaryDeduction::create([
+                'employee_id' => $employee->id,
+                'month_year' => $monthYear,
+                'first_date' => $firstDate,
+                'deduction_title' => "Late Punch-in ($statusLabel LOP) - {$lopDays} day(s)",
+                'deduction_amount' => $deductionAmount,
+                'deduction_type' => 'Late Attendance',
+            ]);
+        }
+
         // ── 9. Determine response status label ───────────────────────────────
         $status = 'normal';
         if ($leaveFlags['worked_on_leave'])
@@ -184,7 +219,7 @@ class AttendanceApiService
             })
             ->orderByDesc('id')
             ->first();
-        // dd($attendance);
+
         if (!$attendance) {
             return $this->error('No active punch-in found. Please punch in first.', 404);
         }
@@ -232,7 +267,7 @@ class AttendanceApiService
         if ($overtimeHours > 0) {
             OvertimeRequest::updateOrCreate(
                 ['employee_id' => $employee->id, 'attendance_id' => $attendance->id],
-                ['hours' => $overtimeHours, 'status' => 'pending', 'reason' => 'Mobile API auto-generated']
+                ['hours' => $overtimeHours, 'status' => $overtimeStatus ?? 'pending', 'reason' => 'Mobile API auto-generated']
             );
         }
 

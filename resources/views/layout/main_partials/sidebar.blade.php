@@ -125,6 +125,7 @@
                         @endcan
                         @can('customize-setting')
                             <li id="attendance_policies"><a href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
+                            <li id="attendance_policy_ot_rules"><a href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
                         @endcan
                         <!-- @can('view-general-setting')
                                                                     <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>

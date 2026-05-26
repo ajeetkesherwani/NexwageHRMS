@@ -85,22 +85,25 @@ class SalaryBasicController extends Controller
     {
         $logged_user = auth()->user();
         if ($logged_user->can('store-details-employee')) {
-            $validator = Validator::make($request->only('payslip_type', 'basic_salary', 'ctc', 'hra_city_type', 'hra_amount'), [
+            $validator = Validator::make($request->only('month_year', 'payslip_type', 'basic_salary', 'lop_basic', 'ctc', 'hra_city_type', 'hra_amount', 'total_primary_allowances'), [
+                'month_year' => 'required',
                 'payslip_type' => 'required',
                 'basic_salary' => 'required|numeric|min:0',
+                'lop_basic' => 'nullable|numeric|min:0',
                 'ctc' => 'nullable|numeric|min:0',
                 'hra_city_type' => 'required|in:non_metro,metro',
                 'hra_amount' => 'nullable|numeric|min:0',
+                'total_primary_allowances' => 'nullable|numeric|min:0',
             ]);
 
             if ($validator->fails()) {
                 return response()->json(['errors' => $validator->errors()->all()]);
             }
 
-            $monthYear = $this->currentMonthYear();
+            $monthYear = date('M-Y', strtotime($request->month_year));
 
             if (SalaryBasic::where('month_year', $monthYear)->where('employee_id', $employee->id)->exists()) {
-                return response()->json(['check_month_year' => __('Salary for the current month is already set. Edit the existing row or delete it first.')]);
+                return response()->json(['check_month_year' => __('Salary for the selected month is already set. Edit the existing row or delete it first.')]);
             }
 
             $basic = round((float) $request->basic_salary, 2);
@@ -122,7 +125,9 @@ class SalaryBasicController extends Controller
             $salary_basic->ctc = $ctc;
             $salary_basic->hra_city_type = $hraCityType;
             $salary_basic->basic_salary = $basic;
+            $salary_basic->lop_basic = $request->filled('lop_basic') ? round((float) $request->lop_basic, 2) : null;
             $salary_basic->hra_amount = $hraAmount;
+            $salary_basic->total_primary_allowances = $request->filled('total_primary_allowances') ? round((float) $request->total_primary_allowances, 2) : null;
             $salary_basic->save();
 
             $this->syncEmployeeFromLatestSalary($employee->id);
@@ -149,12 +154,15 @@ class SalaryBasicController extends Controller
         if ($logged_user->can('modify-details-employee')) {
             $id = $request->hidden_id;
 
-            $validator = Validator::make($request->only('payslip_type', 'basic_salary', 'ctc', 'hra_city_type', 'hra_amount'), [
+            $validator = Validator::make($request->only('month_year', 'payslip_type', 'basic_salary', 'lop_basic', 'ctc', 'hra_city_type', 'hra_amount', 'total_primary_allowances'), [
+                'month_year' => 'required',
                 'payslip_type' => 'required',
                 'basic_salary' => 'required|numeric|min:0',
+                'lop_basic' => 'nullable|numeric|min:0',
                 'ctc' => 'nullable|numeric|min:0',
                 'hra_city_type' => 'required|in:non_metro,metro',
                 'hra_amount' => 'nullable|numeric|min:0',
+                'total_primary_allowances' => 'nullable|numeric|min:0',
             ]);
 
             if ($validator->fails()) {
@@ -168,6 +176,13 @@ class SalaryBasicController extends Controller
             }
 
             $salary_basic = SalaryBasic::find($id);
+
+            $monthYear = date('M-Y', strtotime($request->month_year));
+
+            if (SalaryBasic::where('month_year', $monthYear)->where('employee_id', $salary_basic->employee_id)->where('id', '!=', $id)->exists()) {
+                return response()->json(['check_month_year' => __('Salary for the selected month is already set.')]);
+            }
+
             $employee = Employee::find($salary_basic->employee_id);
             $hraCityType = $this->employeeHraCityType($employee);
 
@@ -175,11 +190,15 @@ class SalaryBasicController extends Controller
                 ? round((float) $request->hra_amount, 2)
                 : SalaryBasic::suggestedMonthlyHra($hraCityType, $basic);
 
+            $salary_basic->month_year = $monthYear;
+            $salary_basic->first_date = $this->firstDateForMonthYear($monthYear);
             $salary_basic->payslip_type = $request->payslip_type;
             $salary_basic->ctc = $ctc;
             $salary_basic->hra_city_type = $hraCityType;
             $salary_basic->basic_salary = $basic;
+            $salary_basic->lop_basic = $request->filled('lop_basic') ? round((float) $request->lop_basic, 2) : null;
             $salary_basic->hra_amount = $hraAmount;
+            $salary_basic->total_primary_allowances = $request->filled('total_primary_allowances') ? round((float) $request->total_primary_allowances, 2) : null;
             $salary_basic->update();
 
             $this->syncEmployeeFromLatestSalary($salary_basic->employee_id);

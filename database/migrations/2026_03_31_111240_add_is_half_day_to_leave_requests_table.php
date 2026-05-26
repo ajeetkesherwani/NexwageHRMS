@@ -8,12 +8,25 @@ return new class extends Migration {
     /**
      * Run the migrations.
      */
+    // public function up(): void
+    // {
+    //     Schema::table('leaves', function (Blueprint $table) {
+    //         $table->boolean('is_half_day')->default(false)->after('end_date');
+    //     });
+    // }
     public function up(): void
     {
-        Schema::table('leaves', function (Blueprint $table) {
-            $table->boolean('is_half_day')->default(false)->after('end_date');
-        });
+        if (!Schema::hasColumn('leaves', 'is_half_day')) {
+
+            Schema::table('leaves', function (Blueprint $table) {
+                $table->boolean('is_half_day')
+                      ->default(false)
+                      ->after('end_date');
+            });
+
+        }
     }
+
 
     /**
      * Reverse the migrations.

@@ -79,7 +79,7 @@ class EmployeePayrollSetupController extends Controller
 
         $latestSalaryRow = SalaryBasic::where('employee_id', $employee->id)->orderByDesc('first_date')->first();
         $hraCity = $employee->hra_residence_city_type ?? 'non_metro';
-        if (! in_array($hraCity, ['metro', 'non_metro'], true)) {
+        if (!in_array($hraCity, ['metro', 'non_metro'], true)) {
             $hraCity = 'non_metro';
         }
         $hraPct = $hraCity === 'metro' ? 50.0 : 40.0;
@@ -88,7 +88,7 @@ class EmployeePayrollSetupController extends Controller
         return response()->json([
             'employee' => [
                 'id' => $employee->id,
-                'name' => trim($employee->first_name.' '.$employee->last_name),
+                'name' => trim($employee->first_name . ' ' . $employee->last_name),
                 'staff_id' => $employee->staff_id,
                 'branch' => $employee->company?->company_name,
                 'company' => PayrollOrganizationScope::masterCompanyLabel(),
@@ -186,7 +186,7 @@ class EmployeePayrollSetupController extends Controller
     {
         $this->authorizeEmployee($employee);
 
-        if (! auth()->user()->can('modify-details-employee')) {
+        if (!auth()->user()->can('modify-details-employee')) {
             return response()->json(['errors' => [__('You are not authorized to update payroll mapping.')]]);
         }
 
@@ -215,7 +215,7 @@ class EmployeePayrollSetupController extends Controller
                 ->where('company_id', $masterCompanyId)
                 ->where('is_active', true)
                 ->exists();
-            if (! $structureValid) {
+            if (!$structureValid) {
                 return response()->json(['errors' => [__('Selected salary structure is not valid for this company.')]]);
             }
         }
@@ -255,80 +255,80 @@ class EmployeePayrollSetupController extends Controller
         $errors = [];
 
         if (in_array($section, ['all', 'allowances'], true)) {
-        foreach ($request->input('allowances', []) as $row) {
-            if (! $this->isRowEnabled($row)) {
-                continue;
+            foreach ($request->input('allowances', []) as $row) {
+                if (!$this->isRowEnabled($row)) {
+                    continue;
+                }
+
+                $component = SalaryComponent::where('company_id', $masterCompanyId)
+                    ->allowances()
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at')
+                    ->find($row['salary_component_id'] ?? null);
+
+                if (!$component) {
+                    $errors[] = __('Allowance is not valid for this company.');
+
+                    continue;
+                }
+
+                $max = $this->allowanceBranchMax($component, $designationDefaults);
+                $amount = round((float) ($row['amount'] ?? 0), 2);
+
+                if ($amount <= 0) {
+                    $errors[] = __(':name: enter assigned amount greater than zero.', ['name' => $component->name]);
+
+                    continue;
+                }
+
+                if ($amount > $max) {
+                    $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
+                        'name' => $component->name,
+                        'amount' => number_format($amount, 2),
+                        'max' => number_format($max, 2),
+                    ]);
+                }
+
+                $errors = array_merge($errors, $this->validateDurationFields($row, $component->name));
             }
-
-            $component = SalaryComponent::where('company_id', $masterCompanyId)
-                ->allowances()
-                ->where('is_active', true)
-                ->whereNull('deleted_at')
-                ->find($row['salary_component_id'] ?? null);
-
-            if (! $component) {
-                $errors[] = __('Allowance is not valid for this company.');
-
-                continue;
-            }
-
-            $max = $this->allowanceBranchMax($component, $designationDefaults);
-            $amount = round((float) ($row['amount'] ?? 0), 2);
-
-            if ($amount <= 0) {
-                $errors[] = __(':name: enter assigned amount greater than zero.', ['name' => $component->name]);
-
-                continue;
-            }
-
-            if ($amount > $max) {
-                $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
-                    'name' => $component->name,
-                    'amount' => number_format($amount, 2),
-                    'max' => number_format($max, 2),
-                ]);
-            }
-
-            $errors = array_merge($errors, $this->validateDurationFields($row, $component->name));
-        }
         }
 
         if (in_array($section, ['all', 'perquisites'], true)) {
-        foreach ($request->input('perquisites', []) as $row) {
-            if (! $this->isRowEnabled($row)) {
-                continue;
+            foreach ($request->input('perquisites', []) as $row) {
+                if (!$this->isRowEnabled($row)) {
+                    continue;
+                }
+
+                $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
+                    ->where('is_active', true)
+                    ->whereNull('deleted_at')
+                    ->find($row['perquisite_definition_id'] ?? null);
+
+                if (!$def) {
+                    $errors[] = __('Perquisite is not valid for this company.');
+
+                    continue;
+                }
+
+                $max = $this->perquisiteBranchMax($def);
+                $amount = round((float) ($row['amount'] ?? 0), 2);
+
+                if ($amount <= 0) {
+                    $errors[] = __(':name: enter assigned amount greater than zero.', ['name' => $def->name]);
+
+                    continue;
+                }
+
+                if ($amount > $max) {
+                    $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
+                        'name' => $def->name,
+                        'amount' => number_format($amount, 2),
+                        'max' => number_format($max, 2),
+                    ]);
+                }
+
+                $errors = array_merge($errors, $this->validateDurationFields($row, $def->name));
             }
-
-            $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
-                ->where('is_active', true)
-                ->whereNull('deleted_at')
-                ->find($row['perquisite_definition_id'] ?? null);
-
-            if (! $def) {
-                $errors[] = __('Perquisite is not valid for this company.');
-
-                continue;
-            }
-
-            $max = $this->perquisiteBranchMax($def);
-            $amount = round((float) ($row['amount'] ?? 0), 2);
-
-            if ($amount <= 0) {
-                $errors[] = __(':name: enter assigned amount greater than zero.', ['name' => $def->name]);
-
-                continue;
-            }
-
-            if ($amount > $max) {
-                $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
-                    'name' => $def->name,
-                    'amount' => number_format($amount, 2),
-                    'max' => number_format($max, 2),
-                ]);
-            }
-
-            $errors = array_merge($errors, $this->validateDurationFields($row, $def->name));
-        }
         }
 
         return $errors;
@@ -350,14 +350,16 @@ class EmployeePayrollSetupController extends Controller
 
             return $errors;
         }
-        if (! PayrollMonthYearHelper::isValid($from)) {
+        if (!PayrollMonthYearHelper::isValid($from)) {
             $errors[] = __(':name: invalid duration from. Use month-year (e.g. 05-2026).', ['name' => $label]);
         }
-        if (! PayrollMonthYearHelper::isValid($to)) {
+        if (!PayrollMonthYearHelper::isValid($to)) {
             $errors[] = __(':name: invalid duration to. Use month-year (e.g. 12-2026).', ['name' => $label]);
         }
-        if (PayrollMonthYearHelper::isValid($from) && PayrollMonthYearHelper::isValid($to)
-            && ! PayrollMonthYearHelper::fromNotAfterTo($from, $to)) {
+        if (
+            PayrollMonthYearHelper::isValid($from) && PayrollMonthYearHelper::isValid($to)
+            && !PayrollMonthYearHelper::fromNotAfterTo($from, $to)
+        ) {
             $errors[] = __(':name: duration from cannot be after duration to.', ['name' => $label]);
         }
 
@@ -387,7 +389,7 @@ class EmployeePayrollSetupController extends Controller
 
     protected function formatMoney(float $amount): string
     {
-        return '₹'.number_format($amount, 2);
+        return '₹' . number_format($amount, 2);
     }
 
     protected function saveAllowances(Request $request, Employee $employee, array $designationDefaults, int $masterCompanyId): void
@@ -397,7 +399,7 @@ class EmployeePayrollSetupController extends Controller
             ->update(['is_active' => false, 'effective_to' => now()->subDay()]);
 
         foreach ($request->input('allowances', []) as $row) {
-            if (! $this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
+            if (!$this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
                 continue;
             }
 
@@ -431,7 +433,7 @@ class EmployeePayrollSetupController extends Controller
             ->update(['is_active' => false, 'effective_to' => now()->subDay()]);
 
         foreach ($request->input('perquisites', []) as $row) {
-            if (! $this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
+            if (!$this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
                 continue;
             }
 
@@ -458,7 +460,7 @@ class EmployeePayrollSetupController extends Controller
 
     protected function authorizeEmployee(Employee $employee): void
     {
-        if (! auth()->user()->can('view-details-employee') && ! auth()->user()->can('modify-details-employee')) {
+        if (!auth()->user()->can('view-details-employee') && !auth()->user()->can('modify-details-employee')) {
             abort(403, __('You are not authorized'));
         }
 
@@ -477,7 +479,7 @@ class EmployeePayrollSetupController extends Controller
             $rate = (float) ($item->unit_rate ?? 0);
             $units = (float) ($item->units_per_period ?? 0);
             if ($rate > 0 && $units > 0) {
-                return $label.' · ₹'.number_format($rate, 2).' × '.number_format($units, 0);
+                return $label . ' · ₹' . number_format($rate, 2) . ' × ' . number_format($units, 0);
             }
 
             return $label;

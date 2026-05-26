@@ -44,7 +44,7 @@ class EmployeeController extends Controller
                     ->orWhere('exit_date', '0000-00-00');
             });
 
-        
+
         if ($request->company_id) {
             $query->where('company_id', $request->company_id);
         }
@@ -59,7 +59,7 @@ class EmployeeController extends Controller
         }
 
         $query->orderBy('company_id');
-        
+
         return $query;
     }
 
@@ -394,6 +394,7 @@ class EmployeeController extends Controller
 
     public function show(Employee $employee)
     {
+
         $logged_user = auth()->user();
         if ($logged_user->company_id) {
             $companyIds = Company::where('id', $logged_user->company_id)
@@ -717,6 +718,44 @@ class EmployeeController extends Controller
                 }
 
                 return response()->json(['success' => __('Data Added successfully.')]);
+            }
+        }
+
+        return response()->json(['success' => __('You are not authorized')]);
+    }
+
+    public function passwordUpdate(Request $request, $employee)
+    {
+        $logged_user = auth()->user();
+
+        if ($logged_user->can('modify-details-employee')) {
+            if (request()->ajax()) {
+                $validator = Validator::make(
+                    $request->only('password', 'password_confirmation'),
+                    [
+                        'password' => 'required|min:4|confirmed',
+                    ]
+                );
+
+                if ($validator->fails()) {
+                    return response()->json(['errors' => $validator->errors()->all()]);
+                }
+
+                DB::beginTransaction();
+                try {
+                    $user = User::findOrFail($employee);
+                    $user->password = bcrypt($request->password);
+                    $user->save();
+                    DB::commit();
+                } catch (Exception $e) {
+                    DB::rollback();
+                    return response()->json(['error' => $e->getMessage()]);
+                } catch (Throwable $e) {
+                    DB::rollback();
+                    return response()->json(['error' => $e->getMessage()]);
+                }
+
+                return response()->json(['success' => __('Password updated successfully.')]);
             }
         }
 

@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\AttendancePolicy;
 use App\Models\AttendancePolicyLog;
 use App\Models\Employee;
-use App\Models\EmployeeLeaveAllocation;
+use App\Models\EmployeeLeaveBalance as EmployeeLeaveAllocation;
 use App\Models\LeaveType;
 use Carbon\Carbon;
 
@@ -72,12 +72,12 @@ class AttendancePolicyService
         $policy = $this->resolvePolicy($employee, $punchTime);
         $times = $this->getShiftTimes($shift, $punchTime);
         $dateStr = $punchTime->format('Y-m-d');
-
+        
         $isLate = false;
         $lateMinutes = 0;
         $timeLate = null;
         $attendanceStatus = 'present';
-
+        
         if ($times['in'] && !$isOffDay) {
             $shiftInDt = Carbon::parse($dateStr . ' ' . $times['in']);
             $rawLate = max(0, $shiftInDt->diffInMinutes($punchTime, false));
@@ -100,10 +100,11 @@ class AttendancePolicyService
 
         $actions = ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
 
+        
         if ($policy && in_array($attendanceStatus, ['half_day', 'absent'], true)) {
             $actions = $this->applyStatusActions($employee, $policy, $attendanceStatus, $punchTime);
         }
-
+        
         return [
             'policy' => $policy,
             'is_late' => $isLate,
@@ -152,20 +153,57 @@ class AttendancePolicyService
         $overtime = '00:00';
         $overtimeStatus = null;
 
-        if ($isOffDay) {
-            $overtimeHours = $totalHours;
-            $overtime = $totalWork;
-            $overtimeStatus = 'pending';
-        } elseif ($times['in'] && $times['out']) {
-            $shiftMinutes = Carbon::parse($dateStr . ' ' . $times['in'])
-                ->diffInMinutes(Carbon::parse($dateStr . ' ' . $times['out']));
-            $extraMinutes = max(0, $totalMinutes - $shiftMinutes);
-            $minOtMinutes = (int) ($company->overtime_min_minutes ?? 30);
+        $otRule = $policy ? \App\Models\AttendancePolicyOtRule::where('attendance_policy_id', $policy->id)->where('status', true)->first() : null;
 
-            if ($extraMinutes >= $minOtMinutes) {
-                $overtimeHours = round($extraMinutes / 60, 2);
-                $overtime = $this->formatMinutes($extraMinutes);
+        if ($otRule && $otRule->ot_enabled) {
+            $extraMinutes = 0;
+            if ($isOffDay) {
+                $extraMinutes = $totalMinutes;
+            } elseif ($times['in'] && $times['out']) {
+                $shiftMinutes = Carbon::parse($dateStr . ' ' . $times['in'])
+                    ->diffInMinutes(Carbon::parse($dateStr . ' ' . $times['out']));
+                $extraMinutes = max(0, $totalMinutes - $shiftMinutes);
+            }
+
+            $startAfter = (int) ($otRule->ot_start_after_minutes ?? 0);
+            $minOt = (int) ($otRule->minimum_ot_minutes ?? 0);
+
+            if ($extraMinutes >= $startAfter && $extraMinutes >= $minOt) {
+                $calculableMinutes = $extraMinutes;
+
+                $roundOff = (int) ($otRule->round_off_minutes ?? 0);
+                if ($roundOff > 0) {
+                    $calculableMinutes = floor($calculableMinutes / $roundOff) * $roundOff;
+                }
+
+                $maxOtDay = (float) ($otRule->max_ot_per_day ?? 0.0);
+                if ($maxOtDay > 0 && $calculableMinutes > $maxOtDay * 60) {
+                    $calculableMinutes = $maxOtDay * 60;
+                }
+
+                if ($calculableMinutes > 0) {
+                    $overtimeHours = round($calculableMinutes / 60, 2);
+                    $overtime = $this->formatMinutes($calculableMinutes);
+                    $overtimeStatus = $otRule->auto_approve ? 'approved' : 'pending';
+                }
+            }
+        } elseif (!$otRule) {
+            // Fallback to old logic if no rule is defined
+            if ($isOffDay) {
+                $overtimeHours = $totalHours;
+                $overtime = $totalWork;
                 $overtimeStatus = 'pending';
+            } elseif ($times['in'] && $times['out']) {
+                $shiftMinutes = Carbon::parse($dateStr . ' ' . $times['in'])
+                    ->diffInMinutes(Carbon::parse($dateStr . ' ' . $times['out']));
+                $extraMinutes = max(0, $totalMinutes - $shiftMinutes);
+                $minOtMinutes = (int) ($company->overtime_min_minutes ?? 30);
+
+                if ($extraMinutes >= $minOtMinutes) {
+                    $overtimeHours = round($extraMinutes / 60, 2);
+                    $overtime = $this->formatMinutes($extraMinutes);
+                    $overtimeStatus = 'pending';
+                }
             }
         }
 
@@ -204,6 +242,7 @@ class AttendancePolicyService
         ?int $attendanceId = null
     ): array {
         $days = $this->deductionDaysForStatus($policy, $status);
+        
         if ($days <= 0) {
             return ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
         }
@@ -216,6 +255,7 @@ class AttendancePolicyService
 
         if ($policy->auto_leave_deduction && $leaveTypeId > 0) {
             $deductResult = $this->deductLeaveBalance($employee->id, $leaveTypeId, $days);
+            
             $leaveDeducted = $deductResult['deducted'];
             $shortfall = $deductResult['shortfall'];
 
@@ -254,7 +294,7 @@ class AttendancePolicyService
             );
             $lopDays = $days;
         }
-
+        // dd($lopDays, $leaveDeducted, $logs);
         return ['lop_days' => $lopDays, 'leave_deducted' => $leaveDeducted, 'logs' => $logs];
     }
 
@@ -267,9 +307,9 @@ class AttendancePolicyService
             ->where('leave_type_id', $leaveTypeId)
             ->orderByDesc('id')
             ->first();
-
-        $before = (float) ($allocation->remaining_leave ?? 0);
-        if (!$allocation || $allocation->remaining_leave === null) {
+        // dd($allocation);
+        $before = (float) ($allocation->remaining ?? 0);
+        if (!$allocation || $allocation->remaining === null) {
             return ['deducted' => 0.0, 'shortfall' => $days, 'before' => $before, 'after' => $before];
         }
 
@@ -277,7 +317,7 @@ class AttendancePolicyService
         $shortfall = max(0, $days - $deducted);
         $after = max(0, $before - $deducted);
 
-        $allocation->remaining_leave = $after;
+        $allocation->remaining = $after;
         $allocation->save();
 
         return ['deducted' => $deducted, 'shortfall' => $shortfall, 'before' => $before, 'after' => $after];

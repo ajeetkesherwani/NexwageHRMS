@@ -23,7 +23,6 @@ class AuthController extends Controller
             'username' => 'required|exists:users,username',
             'password' => 'required|string',
         ]);
-
         if ($validator->fails()) {
             return response()->json([
                 'status' => false,

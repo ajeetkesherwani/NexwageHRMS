@@ -247,13 +247,15 @@
                                 </div>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="text-bold">{{trans('file.Reporting_head')}} <span
-                                        class="text-danger">*</span></label>
-                                <select name="reporting_head_id" id="reporting_head_id" class="selectpicker form-control"
-                                    data-live-search="true" data-live-search-style="contains"
-                                    title="{{__('Selecting', ['key' => trans('file.Role')])}}...">
+                                <label class="text-bold">{{trans('file.Reporting_head')}}
+                                    <!-- <span
+                                            class="text-danger">*</span></label> -->
+                                    <select name="reporting_head_id" id="reporting_head_id"
+                                        class="selectpicker form-control" data-live-search="true"
+                                        data-live-search-style="contains"
+                                        title="{{__('Selecting', ['key' => trans('file.Role')])}}...">
 
-                                </select>
+                                    </select>
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -343,12 +345,14 @@
                             </div>
                             <div class="col-md-4 form-group">
                                 <label class="text-bold">{{__('HRA city type (rent accommodation)')}}</label>
-                                <select name="hra_residence_city_type" id="hra_residence_city_type_create" class="selectpicker form-control"
-                                    title="{{__('Select...')}}">
-                                    <option value="non_metro" selected>{{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
+                                <select name="hra_residence_city_type" id="hra_residence_city_type_create"
+                                    class="selectpicker form-control" title="{{__('Select...')}}">
+                                    <option value="non_metro" selected>
+                                        {{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
                                     <option value="metro">{{__('Metro city (50% of basic for HRA suggestion)')}}</option>
                                 </select>
-                                <small class="text-muted">{{__('Used when mapping HRA allowance; default is non-metro.') }}</small>
+                                <small
+                                    class="text-muted">{{__('Used when mapping HRA allowance; default is non-metro.') }}</small>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label class="text-bold">{{__('Professional Tax State')}}</label>

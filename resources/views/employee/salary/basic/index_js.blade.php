@@ -68,6 +68,10 @@
 
         columns: [
             {
+                data: 'month_year',
+                name: 'month_year',
+            },
+            {
                 data: 'payslip_type',
                 name: 'payslip_type',
             },
@@ -90,9 +94,23 @@
                 }
             },
             {
+                data: 'lop_basic',
+                name: 'lop_basic',
+                render: function (data) {
+                    return salaryBasicFormatMoney(data);
+                }
+            },
+            {
                 data: 'hra_display',
                 name: 'hra_amount',
                 orderable: false,
+                render: function (data) {
+                    return salaryBasicFormatMoney(data);
+                }
+            },
+            {
+                data: 'total_primary_allowances',
+                name: 'total_primary_allowances',
                 render: function (data) {
                     return salaryBasicFormatMoney(data);
                 }
@@ -122,7 +140,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [5],
+                'targets': [8],
             },
         ],
 
@@ -139,9 +157,12 @@
         $('#basic_salary_action_button').val('{{trans('file.Add')}}');
         $('#basic_salary_action').val('{{trans('file.Add')}}');
         $('#basic_salary_sample_form')[0].reset();
+        $('#month_year_edit').val('');
         $('#ctc_edit').val('');
         $('#basic_salary_edit').val('');
+        $('#lop_basic_edit').val('');
         $('#hra_amount_edit').val('');
+        $('#total_primary_allowances_edit').val('');
         $('#basic_salary_hra_city_type').selectpicker('val', @json($employee->hra_residence_city_type ?? 'non_metro'));
         $('#payslip_type_edit').selectpicker('val', 'Monthly');
         $('#basicSalaryformModal').modal('show');
@@ -231,15 +252,31 @@
             dataType: "json",
             success: function (html) {
                 $('#employee_id').val(html.data.employee_id);
+                if (html.data.month_year) {
+                    var parts = html.data.month_year.split('-');
+                    var monthName = parts[0];
+                    var year = parts[1];
+                    var d = new Date(monthName + ' 1, ' + year);
+                    if (!isNaN(d.getTime())) {
+                        var m = ('0' + (d.getMonth() + 1)).slice(-2);
+                        $('#month_year_edit').val(year + '-' + m);
+                    } else {
+                        $('#month_year_edit').val('');
+                    }
+                } else {
+                    $('#month_year_edit').val('');
+                }
                 $('#payslip_type_edit').selectpicker('val', html.data.payslip_type);
                 $('#ctc_edit').val(html.data.ctc != null ? html.data.ctc : '');
                 $('#basic_salary_edit').val(html.data.basic_salary);
+                $('#lop_basic_edit').val(html.data.lop_basic);
                 $('#basic_salary_hra_city_type').selectpicker('val', @json($employee->hra_residence_city_type ?? 'non_metro'));
                 if (html.data.hra_amount != null && html.data.hra_amount !== '') {
                     $('#hra_amount_edit').val(html.data.hra_amount);
                 } else {
                     fillSuggestedHra();
                 }
+                $('#total_primary_allowances_edit').val(html.data.total_primary_allowances != null ? html.data.total_primary_allowances : '');
 
                 $('#basic_salary_hidden_id').val(html.data.id);
                 $('.modal-title').text('{{trans('file.Edit')}}');
