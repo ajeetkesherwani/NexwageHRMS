@@ -204,7 +204,7 @@ class PayrollService
                 'statutory_breakdown' => $statutoryBreakdown,
                 'ytd_earnings' => $grossEarnings,
                 'ytd_tax_deducted' => $ytdTaxDeducted + $deductionResult['tds'],
-                'taxable_income' => $deductionResult['projected_annual_gross'],
+                'taxable_income' => $deductionResult['projected_annual_taxable'],
                 'tax_regime' => $context['tax_regime'],
                 'remaining_months' => $remainingMonths,
             ]
