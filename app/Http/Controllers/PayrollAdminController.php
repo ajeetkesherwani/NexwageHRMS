@@ -8,8 +8,10 @@ use App\Models\SalaryComponent;
 use App\Models\EmployeeSalaryStructure;
 use App\Http\Controllers\Concerns\ResolvesPayrollCompanyContext;
 use App\Jobs\ProcessPayrollBatchJob;
+use App\Services\Payroll\GrossEarningService;
 use App\Services\Payroll\PayrollMonthYearHelper;
 use App\Services\Payroll\PayrollService;
+use App\Services\Payroll\TaxableSalaryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
@@ -19,7 +21,9 @@ class PayrollAdminController extends Controller
     use ResolvesPayrollCompanyContext;
 
     public function __construct(
-        protected PayrollService $payrollService
+        protected PayrollService $payrollService,
+        protected GrossEarningService $grossEarningService,
+        protected TaxableSalaryService $taxableSalaryService
     ) {}
     /**
      * Display a listing of payroll batches
@@ -173,11 +177,25 @@ class PayrollAdminController extends Controller
         }
 
         try {
+            $employeeId = (int) $request->employee_id;
             $preview = $this->payrollService->previewByEmployeeId(
-                (int) $request->employee_id,
+                $employeeId,
                 $monthYear,
                 $companyId
             );
+
+            $grossBreakdown = $this->grossEarningService->resolve($employeeId, $monthYear);
+            $taxableBreakdown = $this->taxableSalaryService->resolve(
+                $employeeId,
+                $monthYear,
+                $preview['context']['tax_regime'] ?? null
+            );
+
+            $preview['gross_earning'] = $grossBreakdown['total'];
+            $preview['gross_earning_breakdown'] = $grossBreakdown;
+            $preview['taxable_salary'] = $taxableBreakdown['total'];
+            $preview['taxable_salary_breakdown'] = $taxableBreakdown;
+            $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             return response()->json(['errors' => [$e->getMessage()]], $e->getStatusCode());
         }

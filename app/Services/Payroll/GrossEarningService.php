@@ -2,30 +2,39 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\SalaryBasic;
 use App\Models\EmployeeSalaryStructure;
 use App\Models\EmployeePerquisiteAssignment;
+use App\Models\SalaryBasic;
 use App\Models\SalaryDeduction;
-use Carbon\Carbon;
 
 class GrossEarningService
 {
+    public function __construct(
+        protected EmployeeSalaryPackageService $salaryPackage
+    ) {}
+
     public function calculateGrossEarning(int $employeeId, ?string $monthYear = null): float
     {
-        $monthYear = $monthYear ?: Carbon::now()->format('Y-m');
+        return $this->resolve($employeeId, $monthYear)['total'];
+    }
 
-        $salaryBasic = SalaryBasic::where('employee_id', $employeeId)
-            ->where('month_year', $monthYear)
-            ->first();
+    public function resolve(int $employeeId, ?string $monthYear = null): array
+    {
+        $monthYear = $monthYear ?: PayrollMonthYearHelper::formatFromDate(now());
 
-        $basicSalary = $salaryBasic->basic_salary ?? 0;
-        $hra = $salaryBasic->hra_amount ?? 0;
+        $salaryBasic = $this->salaryPackage->salaryBasicForMonth($employeeId, $monthYear);
+        $basicSalary = $salaryBasic ? (float) $salaryBasic->basic_salary : 0.0;
 
-        $lop = SalaryDeduction::where('employee_id', $employeeId)
+        $hra = $salaryBasic ? (float) ($salaryBasic->hra_amount ?? 0) : 0.0;
+        if ($hra <= 0 && $basicSalary > 0) {
+            $hra = SalaryBasic::suggestedMonthlyHra($salaryBasic?->hra_city_type, $basicSalary);
+        }
+
+        $lop = (float) SalaryDeduction::where('employee_id', $employeeId)
             ->where('month_year', $monthYear)
             ->sum('deduction_amount');
 
-        $nonTaxableAllowances = EmployeeSalaryStructure::where('employee_id', $employeeId)
+        $nonTaxableAllowances = (float) EmployeeSalaryStructure::where('employee_id', $employeeId)
             ->where('is_active', true)
             ->whereHas('salaryComponent', function ($query) {
                 $query->where('is_taxable', false)
@@ -33,7 +42,7 @@ class GrossEarningService
             })
             ->sum('amount');
 
-        $nonTaxablePerquisites = EmployeePerquisiteAssignment::where('employee_id', $employeeId)
+        $nonTaxablePerquisites = (float) EmployeePerquisiteAssignment::where('employee_id', $employeeId)
             ->where('is_active', true)
             ->whereHas('definition', function ($query) {
                 $query->where('taxable_new_regime', false)
@@ -41,8 +50,16 @@ class GrossEarningService
             })
             ->sum('assigned_amount');
 
-        $grossEarning = $basicSalary + $hra + $nonTaxableAllowances + $nonTaxablePerquisites - $lop;
+        $total = $basicSalary + $hra + $nonTaxableAllowances + $nonTaxablePerquisites - $lop;
 
-        return (float) max(0, $grossEarning);
+        return [
+            'month_year' => $monthYear,
+            'basic' => round($basicSalary, 2),
+            'hra' => round($hra, 2),
+            'non_taxable_allowances' => round($nonTaxableAllowances, 2),
+            'non_taxable_perquisites' => round($nonTaxablePerquisites, 2),
+            'lop' => round($lop, 2),
+            'total' => (float) max(0, round($total, 2)),
+        ];
     }
 }
