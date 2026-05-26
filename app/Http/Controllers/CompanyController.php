@@ -95,7 +95,8 @@ class CompanyController extends Controller {
 				'pf_registration',
 				'tan_number',
 				'attendance_radius',
-				'is_active'
+				'is_active',
+				'payroll_run_date'
 			),
 			[
 				'username' => 'required|unique:companies',
@@ -113,6 +114,7 @@ class CompanyController extends Controller {
 				'tan_number' => 'nullable|string',
 				'attendance_radius' => 'nullable|numeric',
 				'is_active' => 'nullable|boolean',
+				'payroll_run_date' => 'nullable|integer|between:1,31',
 			]);
 	
 			if ($validator->fails())
@@ -148,6 +150,7 @@ class CompanyController extends Controller {
 			// ✅ Operational Fields
 			$data['attendance_radius'] = $request->attendance_radius ?? 0;
 			$data['is_active'] = $request->is_active ?? 1;
+			$data['payroll_run_date'] = $request->payroll_run_date;
 	
 			// File Upload
 			$company_logo = $request->company_logo;
@@ -242,7 +245,8 @@ class CompanyController extends Controller {
 				'pf_registration',
 				'tan_number',
 				'attendance_radius',
-				'is_active'
+				'is_active',
+				'payroll_run_date'
 			),
 			[
 				'username' => 'required|unique:companies,username,' . $id,
@@ -260,6 +264,7 @@ class CompanyController extends Controller {
 				'tan_number' => 'nullable|string',
 				'attendance_radius' => 'nullable|numeric',
 				'is_active' => 'nullable|boolean',
+				'payroll_run_date' => 'nullable|integer|between:1,31',
 			]);
 
 			if ($validator->fails())
@@ -299,6 +304,7 @@ class CompanyController extends Controller {
 			// ✅ Operational Fields
 			$data['attendance_radius'] = $request->attendance_radius ?? 0;
 			$data['is_active'] = $request->is_active ?? 1;
+			$data['payroll_run_date'] = $request->payroll_run_date;
 
 			// File Upload
 			$company_logo = $request->company_logo;
