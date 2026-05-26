@@ -26,7 +26,8 @@ class DeductionCalculationService
         protected StatutoryService $statutoryService,
         protected TaxService $taxService,
         protected LoanService $loanService
-    ) {}
+    ) {
+    }
 
     /**
      * @param  Collection  $structures  Active employee_salary_structures with salaryComponent
@@ -64,7 +65,7 @@ class DeductionCalculationService
         $employeeContext = $employeeContext ?? [];
 
         $pfWageBase = $this->resolvePfWageBase($structures, $basicSalary);
-        if ($pfWageBase <= 0 && ! empty($employeeContext['basic_salary'])) {
+        if ($pfWageBase <= 0 && !empty($employeeContext['basic_salary'])) {
             $pfWageBase = (float) $employeeContext['basic_salary'];
         }
         $esiGrossBase = $this->resolveEsiGrossBase($structures, $grossEarnings);
@@ -196,10 +197,10 @@ class DeductionCalculationService
     protected function resolvePfWageBase(Collection $structures, float $basicSalary): float
     {
         $fromComponents = $structures
-            ->filter(fn ($s) => $s->salaryComponent
+            ->filter(fn($s) => $s->salaryComponent
                 && $s->salaryComponent->type === 'earning'
                 && $s->salaryComponent->is_pf_applicable)
-            ->sum(fn ($s) => (float) $s->amount);
+            ->sum(fn($s) => (float) $s->amount);
 
         return $fromComponents > 0 ? round($fromComponents, 2) : $basicSalary;
     }
@@ -207,10 +208,10 @@ class DeductionCalculationService
     protected function resolveEsiGrossBase(Collection $structures, float $grossEarnings): float
     {
         $fromComponents = $structures
-            ->filter(fn ($s) => $s->salaryComponent
+            ->filter(fn($s) => $s->salaryComponent
                 && $s->salaryComponent->type === 'earning'
                 && $s->salaryComponent->is_esic_applicable)
-            ->sum(fn ($s) => (float) $s->amount);
+            ->sum(fn($s) => (float) $s->amount);
 
         return $fromComponents > 0 ? round($fromComponents, 2) : $grossEarnings;
     }
@@ -218,10 +219,10 @@ class DeductionCalculationService
     protected function resolvePtGrossBase(Collection $structures, float $grossEarnings): float
     {
         $fromComponents = $structures
-            ->filter(fn ($s) => $s->salaryComponent
+            ->filter(fn($s) => $s->salaryComponent
                 && $s->salaryComponent->type === 'earning'
                 && $s->salaryComponent->is_pt_applicable)
-            ->sum(fn ($s) => (float) $s->amount);
+            ->sum(fn($s) => (float) $s->amount);
 
         return $fromComponents > 0 ? round($fromComponents, 2) : $grossEarnings;
     }
@@ -236,7 +237,7 @@ class DeductionCalculationService
 
         foreach ($structures->where('salaryComponent.type', 'deduction') as $struct) {
             $code = strtoupper((string) $struct->salaryComponent->code);
-            if (! in_array($code, $codes, true)) {
+            if (!in_array($code, $codes, true)) {
                 continue;
             }
             $amount = round((float) $struct->amount, 2);
@@ -287,7 +288,7 @@ class DeductionCalculationService
         Collection $structures,
         float $grossEarnings
     ): float {
-        $struct = $structures->first(fn ($s) => strtoupper((string) ($s->salaryComponent->code ?? '')) === 'LATE_PENALTY');
+        $struct = $structures->first(fn($s) => strtoupper((string) ($s->salaryComponent->code ?? '')) === 'LATE_PENALTY');
         $perOccurrence = $struct
             ? (float) $struct->amount
             : (float) config('payroll.late_penalty_per_occurrence', 0);
