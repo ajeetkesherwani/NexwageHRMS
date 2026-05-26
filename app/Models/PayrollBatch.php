@@ -9,8 +9,14 @@ class PayrollBatch extends Model
 {
     use SoftDeletes;
     protected $fillable = [
-        'company_id', 'month_year', 'processing_date', 'status', 
-        'total_earnings', 'total_deductions', 'net_payable', 'created_by'
+        'company_id',
+        'month_year',
+        'processing_date',
+        'status',
+        'total_earnings',
+        'total_deductions',
+        'net_payable',
+        'created_by'
     ];
 
     public function financialYear()

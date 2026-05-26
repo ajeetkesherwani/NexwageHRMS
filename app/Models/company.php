@@ -38,6 +38,7 @@ class company extends Model
 		'overtime_min_minutes',
 		'lop_days_basis',
 		'is_active',
+		'payroll_run_date',
 	];
 
 	public function companyHolidays()
