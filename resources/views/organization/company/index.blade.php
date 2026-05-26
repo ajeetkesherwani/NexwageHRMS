@@ -120,8 +120,8 @@ $companyTypes = [
                                        placeholder="{{__('Enter Username')}}">
                             </div>
                             <div class="col-md-6 form-group">
-                                <label>{{__('Password')}} *</label>
-                                <input type="password" name="password" id="password" class="form-control" required
+                                <label>{{__('Password')}} </label>
+                                <input type="password" name="password" id="password" class="form-control"
                                        placeholder="{{__('Enter Password')}}">
                             </div>
                             <div class="col-md-6 form-group">
@@ -165,6 +165,12 @@ $companyTypes = [
                                 <input type="number" name="attendance_radius" id="attendance_radius" required class="form-control"
                                        placeholder="{{__('Enter Attendance Radius')}}">
                                 <small>{{__('Enter Attendance Radius in meters')}}</small>
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Payroll Run Date')}} </label>
+                                <input type="number" name="payroll_run_date" id="payroll_run_date" class="form-control"
+                                       placeholder="1-31 (Optional)" min="1" max="31">
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -279,6 +285,11 @@ $companyTypes = [
                                     <tr>
                                         <th>{{__('Attendance Radius')}}</th>
                                         <td id="attendance_radius_id"></td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>{{__('Payroll Run Date')}}</th>
+                                        <td id="payroll_run_date_id"></td>
                                     </tr>
 
                                     <tr>
@@ -586,6 +597,7 @@ $companyTypes = [
                     $('#website').val(html.data.website);
                     $('#location_id').selectpicker('val', html.data.location_id);
                     $('#attendance_radius').val(html.data.attendance_radius);
+                    $('#payroll_run_date').val(html.data.payroll_run_date);
                     $('#gstin').val(html.data.gstin);
                     $('#pf_code').val(html.data.pf_code);
                     $('#esi_code').val(html.data.esi_code);
@@ -635,6 +647,7 @@ $companyTypes = [
                     $('#state_id').html(result.data.location.state);
                     $('#country_id').html(result.data.location.country.name);
                     $('#attendance_radius_id').html(result.data.attendance_radius);
+                    $('#payroll_run_date_id').html(result.data.payroll_run_date);
                     $('#zip_id').html(result.data.location.zip);
                     $('#company_modal').find('#gstin_id').html(result.data.gstin ?? '');
                     $('#company_modal').find('#pf_code_id').html(result.data.pf_code ?? '');
