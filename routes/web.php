@@ -130,6 +130,7 @@ use App\Http\Controllers\Variables\TaxTypeController;
 use App\Http\Controllers\Variables\TerminationTypeController;
 use App\Http\Controllers\Variables\TrainingTypeController;
 use App\Http\Controllers\Variables\TravelMethodController;
+use App\Http\Controllers\Variables\SalaryVariableController;
 use App\Http\Controllers\Variables\VariableController;
 use App\Http\Controllers\Variables\VariableMethodController;
 use App\Http\Controllers\Variables\WarningTypeController;
@@ -258,6 +259,7 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::get('pdf/{id}', [EmployeeController::class, 'employeePDF'])->name('employees.pdf');
             Route::post('{employee}/pension_update', [EmployeeController::class, 'employeesPensionUpdate'])->name('employees.pension_update');
             Route::post('{employee}/infoUpdate', [EmployeeController::class, 'infoUpdate'])->name('employees_basicInfo.update');
+            Route::post('{employee}/passwordUpdate', [EmployeeController::class, 'passwordUpdate'])->name('employees_password.update');
             Route::post('dynamic_dependent', [EmployeeController::class, 'fetchEmployees'])->name('dynamic_dependent.fetch');
         });
 
@@ -969,6 +971,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         // Attendance Policies (settings CRUD)
         Route::resource('attendance_policies', \App\Http\Controllers\Settings\AttendancePolicyController::class)->except(['show']);
+        Route::resource('attendance_policy_ot_rules', \App\Http\Controllers\Settings\AttendancePolicyOtRuleController::class)->except(['show']);
         Route::redirect('attendance_penalty_rules', '/settings/attendance_policies')->name('attendance_penalty_rules.index');
         Route::redirect('attendance_penalty_rules/create', '/settings/attendance_policies');
         Route::get('attendance_penalty_rules/{any}', fn () => redirect()->route('attendance_policies.index')
@@ -994,6 +997,10 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('status_type/update', [StatusTypeController::class, 'update'])->name('status_type.update');
         Route::get('status_type/{id}/delete', [StatusTypeController::class, 'destroy'])->name('status_type.destroy');
         Route::resource('status_type', StatusTypeController::class)->except(['create', 'update', 'destroy', 'show']);
+
+        Route::post('salary_variable/update', [SalaryVariableController::class, 'update'])->name('salary_variable.update');
+        Route::get('salary_variable/{id}/delete', [SalaryVariableController::class, 'destroy'])->name('salary_variable.destroy');
+        Route::resource('salary_variable', SalaryVariableController::class)->except(['create', 'update', 'destroy', 'show']);
 
         Route::post('training_type/update', [TrainingTypeController::class, 'update'])->name('training_type.update');
         Route::get('training_type/{id}/delete', [TrainingTypeController::class, 'destroy'])->name('training_type.destroy');

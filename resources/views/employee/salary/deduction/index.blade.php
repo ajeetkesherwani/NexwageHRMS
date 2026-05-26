@@ -3,6 +3,13 @@
         <strong>{{ __('Auto LOP Deduction') }}:</strong> {{ __('This is calculated from approved unpaid leaves for selected month.') }}
     </div>
 
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <label>{{__('Filter by Month-Year')}}</label>
+            <input type="month" id="month_year" name="month_year" class="form-control" value="{{ date('Y-m') }}">
+        </div>
+    </div>
+
     <div class="row">
         <div class="table-responsive">
             <table id="deduction-table" class="table ">

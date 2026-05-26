@@ -247,13 +247,15 @@
                                 </div>
                             </div>
                             <div class="col-md-6 form-group">
-                                <label class="text-bold">{{trans('file.Reporting_head')}} <span
-                                        class="text-danger">*</span></label>
-                                <select name="reporting_head_id" id="reporting_head_id" class="selectpicker form-control"
-                                    data-live-search="true" data-live-search-style="contains"
-                                    title="{{__('Selecting', ['key' => trans('file.Role')])}}...">
+                                <label class="text-bold">{{trans('file.Reporting_head')}}
+                                    <!-- <span
+                                            class="text-danger">*</span></label> -->
+                                    <select name="reporting_head_id" id="reporting_head_id"
+                                        class="selectpicker form-control" data-live-search="true"
+                                        data-live-search-style="contains"
+                                        title="{{__('Selecting', ['key' => trans('file.Role')])}}...">
 
-                                </select>
+                                    </select>
                             </div>
 
                             <div class="col-md-6 form-group">

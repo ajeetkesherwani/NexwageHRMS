@@ -7,15 +7,25 @@ use Illuminate\Database\Eloquent\Model;
 class location extends Model
 {
 	protected $fillable = [
-		'location_name', 'user_id','location_head', 'address1','address2','city','state','country','zip',
+		'location_name',
+		'user_id',
+		'location_head',
+		'address1',
+		'address2',
+		'city',
+		'state',
+		'country',
+		'zip',
 	];
 
-	public function country(){
-		return $this->hasOne('App\Models\Country','id','country');
+	public function country()
+	{
+		return $this->hasOne('App\Models\Country', 'id', 'country');
 	}
 
-	public function LocationHead(){
-		return $this->hasOne('App\Models\Employee','id','location_head');
+	public function LocationHead()
+	{
+		return $this->hasOne('App\Models\Employee', 'id', 'location_head');
 	}
 
 

@@ -3,7 +3,7 @@
     <section>
         <div class="container-fluid">
             <div class="card">
-                <ul class="nav nav-tabs d-flex justify-content-between" id="myTab" role="tablist">
+                <ul class="nav nav-tabs custom-tab" id="myTab" role="tablist" style="flex-wrap: wrap;">
                     <li class="nav-item">
                         <a class="nav-link active" href="{{route('leave_type.index')}}" id="Leave_type-tab" data-toggle="tab" data-table= "leave" data-target="#Leave_type" role="tab" aria-controls="Leave_type" aria-selected="true">{{__('Leave Type')}}</a>
                     </li>
@@ -24,6 +24,9 @@
                     </li>
                     <li class="nav-item">
                         <a class="nav-link " href="{{route('document_type.index')}}" id="Document_type-tab" data-toggle="tab" data-table= "document" data-target="#Document_type" role="tab" aria-controls="Document_type" aria-selected="false">{{__('Document Type')}}</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link " href="{{route('salary_variable.index')}}" id="Salary_variable-tab" data-toggle="tab" data-table= "salary_variable" data-target="#Salary_variable" role="tab" aria-controls="Salary_variable" aria-selected="false">{{__('Salary Variables')}}</a>
                     </li>
                 </ul>
             </div>
@@ -55,6 +58,10 @@
 
             <div class="pt-0 tab-pane fade " id="Document_type" role="tab"  aria-labelledby="Document_type-tab">
                 @include('settings.variables.partials.document_type')
+            </div>
+
+            <div class="pt-0 tab-pane fade " id="Salary_variable" role="tab"  aria-labelledby="Salary_variable-tab">
+                @include('settings.variables.partials.salary_variable')
             </div>
         </div>
     </section>
@@ -98,6 +105,10 @@
 
         $('[data-table="document"]').on('click', function (e) {
             @include('settings.variables.JS_DT.document_type_js')
+        });
+
+        $('[data-table="salary_variable"]').one('click', function (e) {
+            @include('settings.variables.JS_DT.salary_variable_js')
         });
     })(jQuery);
 </script>

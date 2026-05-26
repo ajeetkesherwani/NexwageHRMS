@@ -77,7 +77,7 @@ class AttendanceController extends Controller
             ], 400);
         }
 
-        
+
 
         $result = $this->service->punchIn($employee, [
             'latitude' => $request->latitude,

@@ -123,6 +123,12 @@
                                                data-target="#Bank_account" role="tab" aria-controls="Bank_account"
                                                aria-selected="false">{{__('Bank Account')}}</a>
                                         </li>
+                                        <li class="nav-item">
+                                            <a class="nav-link" href="#Change_password"
+                                               id="change_password-tab" data-toggle="tab" data-table="change_password"
+                                               data-target="#Change_password" role="tab" aria-controls="Change_password"
+                                               aria-selected="false">{{__('Change Password')}}</a>
+                                        </li>
                                     </ul>
                                 </div>
                                 @endcan
@@ -475,6 +481,34 @@
                                             {{__('Emergency Contacts')}}
                                             <hr>
                                             @include('employee.emergency_contacts.index')
+                                        </div>
+                                        <div class="tab-pane fade" id="Change_password" role="tabpanel"
+                                             aria-labelledby="change_password-tab">
+                                            {{__('Change Password')}}
+                                            <hr>
+                                            <span id="password_form_result"></span>
+                                            <form method="post" id="password_sample_form" class="form-horizontal" autocomplete="off">
+                                                @csrf
+                                                <div class="row">
+                                                    <div class="col-md-6 form-group">
+                                                        <label>{{__('New Password')}} <span class="text-danger">*</span></label>
+                                                        <input type="password" name="password" id="password"
+                                                               placeholder="{{__('New Password')}}"
+                                                               required class="form-control">
+                                                    </div>
+                                                    <div class="col-md-6 form-group">
+                                                        <label>{{__('Confirm Password')}} <span class="text-danger">*</span></label>
+                                                        <input type="password" name="password_confirmation" id="password_confirmation"
+                                                               placeholder="{{__('Confirm Password')}}"
+                                                               required class="form-control">
+                                                    </div>
+                                                </div>
+                                                <div class="form-group">
+                                                    <div class="form-actions">
+                                                        <button type="submit" class="btn btn-primary"><i class="fa fa-check-square-o"></i> {{trans('file.Update')}}</button>
+                                                    </div>
+                                                </div>
+                                            </form>
                                         </div>
                                         <div class="tab-pane fade" id="Social_profile" role="tabpanel"
                                              aria-labelledby="social_profile-tab">
@@ -871,6 +905,34 @@
 
     $('#company_id').change(function () {
         updateEmployeeRoleOptions($(this).val());
+    });
+
+    $('#password_sample_form').on('submit', function (event) {
+        event.preventDefault();
+        $.ajax({
+            url: "{{ route('employees_password.update', $employee->id) }}",
+            method: "POST",
+            data: new FormData(this),
+            contentType: false,
+            cache: false,
+            processData: false,
+            dataType: "json",
+            success: function (data) {
+                var html = '';
+                if (data.errors) {
+                    html = '<div class="alert alert-danger">';
+                    for (var count = 0; count < data.errors.length; count++) {
+                        html += '<p>' + data.errors[count] + '</p>';
+                    }
+                    html += '</div>';
+                }
+                if (data.success) {
+                    html = '<div class="alert alert-success">' + data.success + '</div>';
+                    $('#password_sample_form')[0].reset();
+                }
+                $('#password_form_result').html(html).slideDown(300).delay(5000).slideUp(300);
+            }
+        });
     });
 
     $('.dynamic').change(function () {
