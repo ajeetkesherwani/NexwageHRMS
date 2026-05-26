@@ -7,6 +7,8 @@ use App\Models\department;
 use App\Models\designation;
 use App\Models\DocumentType;
 use App\Models\Employee;
+use App\Models\State;
+use App\Services\Payroll\EmployeePayrollContextService;
 use App\Http\traits\LeaveTypeDataManageTrait;
 use App\Imports\UsersImport;
 use App\Models\office_shift;
@@ -79,6 +81,35 @@ class EmployeeController extends Controller
             ->orderByRaw('CASE WHEN company_id IS NULL THEN 0 ELSE 1 END')
             ->orderBy('name')
             ->get(['id', 'name']);
+    }
+
+    protected function indianStates()
+    {
+        return State::where('country_id', 99)->orderBy('name')->get(['id', 'name']);
+    }
+
+    protected function applyDerivedPayrollFields(array $data, Request $request): array
+    {
+        $ctx = app(EmployeePayrollContextService::class);
+
+        $data['pf_enabled'] = $request->boolean('pf_enabled', true);
+        $data['esi_enabled'] = $request->boolean('esi_enabled', true);
+        $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
+
+        $ptState = trim((string) $request->professional_tax_state);
+        if ($ptState === '' && $request->filled('state')) {
+            $ptState = $ctx->normalizeStateName($request->state);
+        }
+        $data['professional_tax_state'] = $ptState !== '' ? $ptState : null;
+
+        $data['esic_number'] = $request->esic_number;
+        $data['pf_number'] = $request->pf_number;
+        $data['uan_number'] = $request->uan_number;
+        $data['pan_number'] = $request->pan_number;
+        $data['aadhaar_number'] = $request->aadhaar_number;
+        $data['tax_regime'] = $request->tax_regime;
+
+        return $data;
     }
 
     protected function isAssignableRole($roleId, $companyId): bool
@@ -210,7 +241,9 @@ class EmployeeController extends Controller
                     ->only(['id', 'name', 'company', 'contacts', 'action'])
                     ->make(true);
             }
-            return view('employee.index', compact('companies', 'roles'));
+            $indianStates = $this->indianStates();
+
+            return view('employee.index', compact('companies', 'roles', 'indianStates'));
         } else {
             return response()->json(['success' => __('You are not authorized')]);
         }
@@ -250,6 +283,8 @@ class EmployeeController extends Controller
                         'tax_regime',
                         'professional_tax_state',
                         'hra_residence_city_type',
+                        'pf_enabled',
+                        'esi_enabled',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -278,6 +313,10 @@ class EmployeeController extends Controller
                         'aadhaar_number' => 'nullable|numeric|digits:12',
                         'tax_regime' => 'required|in:old,new',
                         'hra_residence_city_type' => 'nullable|in:non_metro,metro',
+                        'professional_tax_state' => 'nullable|string|max:100',
+                        'pf_enabled' => 'nullable|boolean',
+                        'esi_enabled' => 'nullable|boolean',
+                        'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
                         'ifsc_code' => 'nullable',
@@ -289,6 +328,9 @@ class EmployeeController extends Controller
                 $validator->after(function ($validator) use ($request) {
                     if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
+                    }
+                    if ($request->boolean('pf_enabled') && ! preg_match('/^\d{12}$/', (string) $request->uan_number)) {
+                        $validator->errors()->add('uan_number', __('UAN number (12 digits) is required when PF is enabled.'));
                     }
                 });
 
@@ -313,14 +355,7 @@ class EmployeeController extends Controller
                 $data['contact_no'] = $request->contact_no;
                 $data['attendance_type'] = $request->attendance_type; //new
                 $data['joining_date'] = $request->joining_date; //new
-                $data['esic_number'] = $request->esic_number;
-                $data['pf_number'] = $request->pf_number;
-                $data['uan_number'] = $request->uan_number;
-                $data['pan_number'] = $request->pan_number;
-                $data['aadhaar_number'] = $request->aadhaar_number;
-                $data['tax_regime'] = $request->tax_regime;
-                $data['professional_tax_state'] = $request->professional_tax_state;
-                $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
+                $data = $this->applyDerivedPayrollFields($data, $request);
                 $data['is_active'] = 1;
 
                 $bank_account_data = [];
@@ -431,6 +466,8 @@ class EmployeeController extends Controller
 
             $roles = $this->getAssignableRoles($employee->company_id); //--new--
 
+            $indianStates = $this->indianStates();
+
             return view('employee.dashboard', compact(
                 'employee',
                 'countries',
@@ -443,7 +480,8 @@ class EmployeeController extends Controller
                 'education_levels',
                 'language_skills',
                 'general_skills',
-                'roles'
+                'roles',
+                'indianStates'
             ));
         } else {
             return response()->json(['success' => __('You are not authorized')]);
@@ -556,6 +594,8 @@ class EmployeeController extends Controller
                         'tax_regime',
                         'professional_tax_state',
                         'hra_residence_city_type',
+                        'pf_enabled',
+                        'esi_enabled',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -583,6 +623,10 @@ class EmployeeController extends Controller
                         'aadhaar_number' => 'nullable|numeric|digits:12',
                         'tax_regime' => 'required|in:old,new',
                         'hra_residence_city_type' => 'nullable|in:non_metro,metro',
+                        'professional_tax_state' => 'nullable|string|max:100',
+                        'pf_enabled' => 'nullable|boolean',
+                        'esi_enabled' => 'nullable|boolean',
+                        'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
                         'ifsc_code' => 'nullable',
@@ -594,6 +638,9 @@ class EmployeeController extends Controller
                 $validator->after(function ($validator) use ($request) {
                     if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
+                    }
+                    if ($request->boolean('pf_enabled') && ! preg_match('/^\d{12}$/', (string) $request->uan_number)) {
+                        $validator->errors()->add('uan_number', __('UAN number (12 digits) is required when PF is enabled.'));
                     }
                 });
 
@@ -629,14 +676,7 @@ class EmployeeController extends Controller
                 $data['state'] = $request->state;
                 $data['country'] = $request->country;
                 $data['zip_code'] = $request->zip_code;
-                $data['esic_number'] = $request->esic_number;
-                $data['pf_number'] = $request->pf_number;
-                $data['uan_number'] = $request->uan_number;
-                $data['pan_number'] = $request->pan_number;
-                $data['aadhaar_number'] = $request->aadhaar_number;
-                $data['tax_regime'] = $request->tax_regime;
-                $data['professional_tax_state'] = $request->professional_tax_state;
-                $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
+                $data = $this->applyDerivedPayrollFields($data, $request);
 
                 $bank_account_data = [];
                 if ($request->bank_name || $request->account_number) {

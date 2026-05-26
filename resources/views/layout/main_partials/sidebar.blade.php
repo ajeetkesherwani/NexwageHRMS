@@ -112,7 +112,7 @@
                             </li>
                         @endcan
                         @can('customize-setting')
-                            {{-- <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li> --}}
+                            <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
                             <li id="allowance_master"><a href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
                             <li id="perquisite_definitions"><a href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
                             <li id="designation_salary_defaults"><a href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults') }}</a></li>
@@ -290,27 +290,25 @@
                 </li>
             @endcan
 
-            <!-- @can('payment-module')
-                    <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
-
-                        @if(auth()->user()->can('view-payslip') || auth()->user()->can('view-paylist'))
-                            <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
-                                <i class="dripicons-wallet"></i><span>{{trans('file.Payroll')}}</span>
-                            </a>
+            @if(auth()->user()->company_id || auth()->user()->can('view-payslip') || auth()->user()->can('view-paylist') || auth()->user()->can('view-payroll-batch'))
+                <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
+                    <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
+                        <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
+                    </a>
+                    <ul id="Payroll" class="collapse list-unstyled ">
+                        @can('view-payslip')
+                            <li id="payroll_pay"><a href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                        @endcan
+                        @can('view-paylist')
+                            <li id="payment_history"><a href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
+                        @endcan
+                        @if(auth()->user()->company_id || auth()->user()->can('view-payroll-batch'))
+                            <li id="payroll_calculator"><a href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a></li>
+                            <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a></li>
                         @endif
-
-                        <ul id="Payroll" class="collapse list-unstyled ">
-                            @can('view-payslip')
-                                <li><a href="{{route('payroll.index')}}">{{__('New Payment')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-paylist')
-                                <li><a href="{{route('payment_history.index')}}">{{__('Payment History')}}</a>
-                                </li>
-                            @endcan
-                        </ul>
-                    </li>
-                @endcan -->
+                    </ul>
+                </li>
+            @endif
 
 
             <!-- @can('performance')

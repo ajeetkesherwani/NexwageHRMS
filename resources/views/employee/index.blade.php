@@ -305,60 +305,13 @@
                                     autocomplete="off">
                             </div>
 
-                            <div class="col-md-12">
-                                <hr>
-                                <h5>{{__('Statutory/Payroll Information')}}</h5>
-                            </div>
-
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('ESIC Number')}}</label>
-                                <input type="text" name="esic_number" id="esic_number" placeholder="{{__('ESIC Number')}}"
-                                    class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('PF Number')}}</label>
-                                <input type="text" name="pf_number" id="pf_number" placeholder="{{__('PF Number')}}"
-                                    class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('UAN Number')}}</label>
-                                <input type="text" name="uan_number" id="uan_number" placeholder="{{__('UAN Number')}}"
-                                    class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('PAN Number')}}</label>
-                                <input type="text" name="pan_number" id="pan_number" placeholder="{{__('PAN Number')}}"
-                                    class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('Aadhaar Number')}}</label>
-                                <input type="text" name="aadhaar_number" id="aadhaar_number"
-                                    placeholder="{{__('Aadhaar Number')}}" class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('Tax Regime')}} <span class="text-danger">*</span></label>
-                                <select name="tax_regime" id="tax_regime" required class="selectpicker form-control"
-                                    title="{{__('Select Tax Regime...')}}">
-                                    <option value="new" selected>{{__('New')}}</option>
-                                    <option value="old">{{__('Old')}}</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label class="text-bold">{{__('HRA city type (rent accommodation)')}}</label>
-                                <select name="hra_residence_city_type" id="hra_residence_city_type_create"
-                                    class="selectpicker form-control" title="{{__('Select...')}}">
-                                    <option value="non_metro" selected>
-                                        {{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
-                                    <option value="metro">{{__('Metro city (50% of basic for HRA suggestion)')}}</option>
-                                </select>
-                                <small
-                                    class="text-muted">{{__('Used when mapping HRA allowance; default is non-metro.') }}</small>
-                            </div>
-                            <div class="col-md-6 form-group">
-                                <label class="text-bold">{{__('Professional Tax State')}}</label>
-                                <input type="text" name="professional_tax_state" id="professional_tax_state"
-                                    placeholder="{{__('Professional Tax State')}}" class="form-control">
-                            </div>
+                            @include('employee.partials.statutory_payroll_fields', [
+                                'pfEnabled' => true,
+                                'esiEnabled' => true,
+                                'indianStates' => $indianStates ?? collect(),
+                                'hraCityType' => 'non_metro',
+                                'taxRegime' => 'new',
+                            ])
 
                             <div class="col-md-12">
                                 <hr>
@@ -465,7 +418,15 @@
             });
         }
 
+        function togglePfUanRequired() {
+            var on = $('#pf_enabled').is(':checked');
+            $('.pf-uan-required').toggle(on);
+            $('#uan_number').prop('required', on);
+        }
+        $(document).on('change', '#pf_enabled', togglePfUanRequired);
+
         $(document).ready(function () {
+            togglePfUanRequired();
 
             if (window.location.href.indexOf('#formModal') != -1) {
                 $('#formModal').modal('show');
