@@ -8,12 +8,6 @@ use App\Models\PayrollBatch;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
-/**
- * Orchestrates payroll deductions: PF, ESI, PT, TDS, loan, late penalty, other.
- *
- * Total deduction = PF + PT + ESI + TDS + LOAN + PENALTY + OTHER
- * Net pay = Gross earnings - total deduction
- */
 class DeductionCalculationService
 {
     public const OTHER_DEDUCTION_CODES = [
@@ -25,30 +19,10 @@ class DeductionCalculationService
     public function __construct(
         protected StatutoryService $statutoryService,
         protected TaxService $taxService,
-        protected LoanService $loanService
-    ) {
-    }
+        protected LoanService $loanService,
+        protected TaxableSalaryService $taxableSalaryService
+    ) {}
 
-    /**
-     * @param  Collection  $structures  Active employee_salary_structures with salaryComponent
-     * @return array{
-     *   pf: float,
-     *   esi: float,
-     *   pt: float,
-     *   tds: float,
-     *   loan: float,
-     *   late_penalty: float,
-     *   other: array<string, array{name: string, amount: float}>,
-     *   other_total: float,
-     *   structure_deductions: array<string, array{name: string, amount: float}>,
-     *   structure_deductions_total: float,
-     *   total: float,
-     *   statutory: array<string, mixed>,
-     *   deductions: array<string, mixed>,
-     *   employer_statutory: array<string, mixed>,
-     *   warnings: array<int, string>
-     * }
-     */
     public function calculate(
         Employee $employee,
         PayrollBatch $batch,
@@ -62,59 +36,66 @@ class DeductionCalculationService
         ?array $employeeContext = null
     ): array {
         $warnings = [];
-        $employeeContext = $employeeContext ?? [];
+        $context = $employeeContext ?? [];
+        $regime = $employee->tax_regime ?? 'new';
+        $months = max(1, $remainingMonths);
 
-        $pfWageBase = $this->resolvePfWageBase($structures, $basicSalary);
-        if ($pfWageBase <= 0 && !empty($employeeContext['basic_salary'])) {
-            $pfWageBase = (float) $employeeContext['basic_salary'];
+        $pfBase = $this->earningBase($structures, 'is_pf_applicable', $basicSalary);
+        if ($pfBase <= 0 && ! empty($context['basic_salary'])) {
+            $pfBase = (float) $context['basic_salary'];
         }
-        $esiGrossBase = $this->resolveEsiGrossBase($structures, $grossEarnings);
-        $ptGrossBase = $this->resolvePtGrossBase($structures, $grossEarnings);
 
-        $pf = $this->statutoryService->calculatePF($pfWageBase, $employee);
+        $esiBase = $this->earningBase($structures, 'is_esic_applicable', $grossEarnings);
+        $ptBase = $this->earningBase($structures, 'is_pt_applicable', $grossEarnings);
+
+        $pf = $this->statutoryService->calculatePF($pfBase, $employee);
         if ($employee->pf_enabled && empty(trim((string) $employee->uan_number))) {
             $warnings[] = __('UAN number is required when PF is enabled for employee :name.', ['name' => $employee->full_name]);
         }
 
-        $esiEligible = $this->statutoryService->isEligibleForESI($employee, $esiGrossBase, $batch);
+        $esiEligible = $this->statutoryService->isEligibleForESI($employee, $esiBase, $batch);
         $esi = 0.0;
         if ($employee->esi_enabled ?? true) {
-            $esi = $this->statutoryService->calculateESI($esiGrossBase, $esiEligible);
+            $esi = $this->statutoryService->calculateESI($esiBase, $esiEligible);
             if ($esi > 0 && empty(trim((string) $employee->esic_number))) {
                 $warnings[] = __('ESIC number is recommended when ESI deduction applies for :name.', ['name' => $employee->full_name]);
             }
         }
 
         $ptState = $this->statutoryService->normalizePtState(
-            $employeeContext['professional_tax_state'] ?? $employee->professional_tax_state
+            $context['professional_tax_state'] ?? $employee->professional_tax_state
         );
-        $pt = $this->statutoryService->calculatePT($ptGrossBase, $ptState, (int) $employee->company_id);
+        $pt = $this->statutoryService->calculatePT($ptBase, $ptState, (int) $employee->company_id);
 
-        $projectedAnnualGross = $grossEarnings * max(1, $remainingMonths);
+        $monthlyTaxable = $this->taxableSalaryService->calculateTaxableSalary(
+            $employee->id,
+            $monthYear,
+            $regime
+        );
+        $projectedAnnualTaxable = round($monthlyTaxable * $months, 2);
         $tds = $this->taxService->calculateTDS(
-            $projectedAnnualGross,
+            $projectedAnnualTaxable,
             $ytdTaxDeducted,
-            max(1, $remainingMonths),
-            $employee->tax_regime ?? 'new'
+            $months,
+            $regime
         );
 
         $loan = $dryRun
             ? (float) $this->loanService->getEmiDeductionAmount($employee->id)
             : (float) $this->loanService->processDeduction($employee->id, $monthYear);
-        $latePenalty = $this->calculateLatePenalty($employee, $monthYear, $structures, $grossEarnings);
 
-        $other = $this->resolveOtherDeductions($structures);
+        $latePenalty = $this->calculateLatePenalty($employee, $monthYear, $structures);
+        [$other, $structureDeductions] = $this->structureDeductions($structures);
         $otherTotal = round(array_sum(array_column($other, 'amount')), 2);
-
-        $structureDeductions = $this->resolveStructureDeductions($structures);
         $structureTotal = round(array_sum(array_column($structureDeductions, 'amount')), 2);
+
+        $total = round($pf + $esi + $pt + $tds + $loan + $latePenalty + $otherTotal + $structureTotal, 2);
 
         $statutory = [
             'PF' => [
                 'name' => __('Provident Fund'),
                 'amount' => $pf,
                 'enabled' => (bool) ($employee->pf_enabled ?? true),
-                'formula' => 'min(basic × 12%, ₹1800)',
             ],
             'ESI' => [
                 'name' => __('Employee State Insurance'),
@@ -126,30 +107,16 @@ class DeductionCalculationService
                 'name' => __('Professional Tax'),
                 'amount' => $pt,
                 'state' => $ptState,
-                'hra_city_type' => $employeeContext['hra_residence_city_type'] ?? $employee->hra_residence_city_type,
+                'hra_city_type' => $context['hra_residence_city_type'] ?? $employee->hra_residence_city_type,
             ],
             'TDS' => [
                 'name' => __('Income Tax (TDS)'),
                 'amount' => $tds,
-                'regime' => $employee->tax_regime ?? 'new',
+                'regime' => $regime,
+                'monthly_taxable_salary' => $monthlyTaxable,
+                'projected_annual_taxable' => $projectedAnnualTaxable,
             ],
         ];
-
-        $deductions = [];
-        if ($loan > 0) {
-            $deductions['LOAN'] = ['name' => __('Loan Recovery'), 'amount' => $loan];
-        }
-        if ($latePenalty > 0) {
-            $deductions['LATE_PENALTY'] = ['name' => __('Late Penalty'), 'amount' => $latePenalty];
-        }
-        foreach ($other as $code => $row) {
-            $deductions[$code] = $row;
-        }
-        foreach ($structureDeductions as $code => $row) {
-            $deductions[$code] = $row;
-        }
-
-        $total = round($pf + $esi + $pt + $tds + $loan + $latePenalty + $otherTotal + $structureTotal, 2);
 
         $statutory['DEDUCTION_SUMMARY'] = [
             'name' => __('Total Deduction'),
@@ -166,13 +133,16 @@ class DeductionCalculationService
             ],
         ];
 
-        $employerStatutory = $this->statutoryService->calculateEmployerContributions(
-            $pfWageBase,
-            $esiGrossBase,
-            $employee,
-            $batch,
-            $esiEligible
-        );
+        $deductions = [];
+        if ($loan > 0) {
+            $deductions['LOAN'] = ['name' => __('Loan Recovery'), 'amount' => $loan];
+        }
+        if ($latePenalty > 0) {
+            $deductions['LATE_PENALTY'] = ['name' => __('Late Penalty'), 'amount' => $latePenalty];
+        }
+        foreach (array_merge($other, $structureDeductions) as $code => $row) {
+            $deductions[$code] = $row;
+        }
 
         return [
             'pf' => $pf,
@@ -188,107 +158,59 @@ class DeductionCalculationService
             'total' => $total,
             'statutory' => $statutory,
             'deductions' => $deductions,
-            'employer_statutory' => $employerStatutory,
+            'employer_statutory' => $this->statutoryService->calculateEmployerContributions(
+                $pfBase,
+                $esiBase,
+                $employee,
+                $batch,
+                $esiEligible
+            ),
             'warnings' => $warnings,
-            'projected_annual_gross' => $projectedAnnualGross,
+            'monthly_taxable_salary' => $monthlyTaxable,
+            'projected_annual_taxable' => $projectedAnnualTaxable,
         ];
     }
 
-    protected function resolvePfWageBase(Collection $structures, float $basicSalary): float
+    protected function earningBase(Collection $structures, string $flag, float $fallback): float
     {
-        $fromComponents = $structures
-            ->filter(fn($s) => $s->salaryComponent
+        $sum = $structures
+            ->filter(fn ($s) => $s->salaryComponent
                 && $s->salaryComponent->type === 'earning'
-                && $s->salaryComponent->is_pf_applicable)
-            ->sum(fn($s) => (float) $s->amount);
+                && $s->salaryComponent->{$flag})
+            ->sum(fn ($s) => (float) $s->amount);
 
-        return $fromComponents > 0 ? round($fromComponents, 2) : $basicSalary;
+        return $sum > 0 ? round($sum, 2) : $fallback;
     }
 
-    protected function resolveEsiGrossBase(Collection $structures, float $grossEarnings): float
+    protected function structureDeductions(Collection $structures): array
     {
-        $fromComponents = $structures
-            ->filter(fn($s) => $s->salaryComponent
-                && $s->salaryComponent->type === 'earning'
-                && $s->salaryComponent->is_esic_applicable)
-            ->sum(fn($s) => (float) $s->amount);
+        $otherCodes = array_map('strtoupper', self::OTHER_DEDUCTION_CODES);
+        $skip = array_merge($otherCodes, ['LATE_PENALTY', 'LOAN_EMI', 'LOAN']);
 
-        return $fromComponents > 0 ? round($fromComponents, 2) : $grossEarnings;
-    }
-
-    protected function resolvePtGrossBase(Collection $structures, float $grossEarnings): float
-    {
-        $fromComponents = $structures
-            ->filter(fn($s) => $s->salaryComponent
-                && $s->salaryComponent->type === 'earning'
-                && $s->salaryComponent->is_pt_applicable)
-            ->sum(fn($s) => (float) $s->amount);
-
-        return $fromComponents > 0 ? round($fromComponents, 2) : $grossEarnings;
-    }
-
-    /**
-     * Uniform / food / notice period recovery from salary structure by standard codes.
-     */
-    protected function resolveOtherDeductions(Collection $structures): array
-    {
-        $codes = array_map('strtoupper', self::OTHER_DEDUCTION_CODES);
         $other = [];
+        $structure = [];
 
         foreach ($structures->where('salaryComponent.type', 'deduction') as $struct) {
             $code = strtoupper((string) $struct->salaryComponent->code);
-            if (!in_array($code, $codes, true)) {
-                continue;
-            }
             $amount = round((float) $struct->amount, 2);
             if ($amount <= 0) {
                 continue;
             }
-            $other[$code] = [
-                'name' => $struct->salaryComponent->name,
-                'amount' => $amount,
-            ];
+
+            $row = ['name' => $struct->salaryComponent->name, 'amount' => $amount];
+            if (in_array($code, $otherCodes, true)) {
+                $other[$code] = $row;
+            } elseif (! in_array($code, $skip, true)) {
+                $structure[$code] = $row;
+            }
         }
 
-        return $other;
+        return [$other, $structure];
     }
 
-    /**
-     * Non-statutory, non-other deduction components (e.g. voluntary deductions).
-     */
-    protected function resolveStructureDeductions(Collection $structures): array
+    protected function calculateLatePenalty(Employee $employee, string $monthYear, Collection $structures): float
     {
-        $skip = array_merge(
-            array_map('strtoupper', self::OTHER_DEDUCTION_CODES),
-            ['LATE_PENALTY', 'LOAN_EMI', 'LOAN']
-        );
-
-        $rows = [];
-        foreach ($structures->where('salaryComponent.type', 'deduction') as $struct) {
-            $code = strtoupper((string) $struct->salaryComponent->code);
-            if (in_array($code, $skip, true)) {
-                continue;
-            }
-            $amount = round((float) $struct->amount, 2);
-            if ($amount <= 0) {
-                continue;
-            }
-            $rows[$code] = [
-                'name' => $struct->salaryComponent->name,
-                'amount' => $amount,
-            ];
-        }
-
-        return $rows;
-    }
-
-    protected function calculateLatePenalty(
-        Employee $employee,
-        string $monthYear,
-        Collection $structures,
-        float $grossEarnings
-    ): float {
-        $struct = $structures->first(fn($s) => strtoupper((string) ($s->salaryComponent->code ?? '')) === 'LATE_PENALTY');
+        $struct = $structures->first(fn ($s) => strtoupper((string) ($s->salaryComponent->code ?? '')) === 'LATE_PENALTY');
         $perOccurrence = $struct
             ? (float) $struct->amount
             : (float) config('payroll.late_penalty_per_occurrence', 0);
@@ -298,21 +220,16 @@ class DeductionCalculationService
         }
 
         $lateCount = $this->countLateOccurrences($employee->id, $monthYear);
-        if ($lateCount <= 0) {
-            return 0.0;
-        }
 
-        return round($perOccurrence * $lateCount, 2);
+        return $lateCount > 0 ? round($perOccurrence * $lateCount, 2) : 0.0;
     }
 
     protected function countLateOccurrences(int $employeeId, string $monthYear): int
     {
         $date = Carbon::parse($monthYear);
-        $start = $date->copy()->startOfMonth();
-        $end = $date->copy()->endOfMonth();
 
         return (int) Attendance::where('employee_id', $employeeId)
-            ->whereBetween('attendance_date', [$start, $end])
+            ->whereBetween('attendance_date', [$date->copy()->startOfMonth(), $date->copy()->endOfMonth()])
             ->whereNotNull('clock_in')
             ->where(function ($q) {
                 $q->where('time_late', '!=', '00:00')
