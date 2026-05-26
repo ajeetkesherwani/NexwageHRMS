@@ -13,6 +13,7 @@ use App\Models\SalaryComponent;
 use App\Models\SalaryStructure;
 use App\Models\company;
 use App\Services\Payroll\ComponentAmountResolver;
+use App\Services\Payroll\EmployeePayrollContextService;
 use App\Services\Payroll\PayrollMonthYearHelper;
 use App\Services\Payroll\PayrollOrganizationScope;
 use Illuminate\Http\Request;
@@ -69,20 +70,11 @@ class EmployeePayrollSetupController extends Controller
             ->whereNotNull('salary_structure_id')
             ->value('salary_structure_id');
 
-        $basicForHra = (float) ($employee->basic_salary ?? 0);
-        if ($basicForHra <= 0) {
-            $basicForHra = (float) (SalaryBasic::query()
-                ->where('employee_id', $employee->id)
-                ->orderByDesc('first_date')
-                ->value('basic_salary') ?? 0);
-        }
-
+        $payrollCtx = app(EmployeePayrollContextService::class)->resolve($employee);
+        $basicForHra = (float) $payrollCtx['basic_salary'];
         $latestSalaryRow = SalaryBasic::where('employee_id', $employee->id)->orderByDesc('first_date')->first();
-        $hraCity = $employee->hra_residence_city_type ?? 'non_metro';
-        if (! in_array($hraCity, ['metro', 'non_metro'], true)) {
-            $hraCity = 'non_metro';
-        }
-        $hraPct = $hraCity === 'metro' ? 50.0 : 40.0;
+        $hraCity = $payrollCtx['hra_residence_city_type'];
+        $hraPct = (float) $payrollCtx['hra_rule_pct'];
         $savedHraAmount = $latestSalaryRow ? $latestSalaryRow->resolvedHraAmount() : null;
 
         return response()->json([
@@ -94,7 +86,9 @@ class EmployeePayrollSetupController extends Controller
                 'company' => PayrollOrganizationScope::masterCompanyLabel(),
                 'designation' => $employee->designation?->designation_name,
                 'hra_residence_city_type' => $hraCity,
+                'professional_tax_state' => $payrollCtx['professional_tax_state'],
                 'basic_salary_for_hra' => round($basicForHra, 2),
+                'basic_salary_source' => $payrollCtx['basic_source'],
                 'basic_salary_for_hra_formatted' => $this->formatMoney($basicForHra),
                 'hra_rule_pct' => $hraPct,
             ],

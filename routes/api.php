@@ -146,6 +146,7 @@ $essRoutes = function () {
 
         // Payroll & Payslips
         Route::prefix('payroll')->middleware(['payroll.subscription', 'throttle:30,1'])->group(function () {
+            Route::get('salary-preview', [\App\Http\Controllers\API\Employee\PayrollController::class, 'salaryPreview']);
             Route::get('payslips', [\App\Http\Controllers\API\Employee\PayrollController::class, 'index']);
             Route::get('payslips/{id}', [\App\Http\Controllers\API\Employee\PayrollController::class, 'show']);
             Route::get('payslips/{id}/download', [\App\Http\Controllers\API\Employee\PayrollController::class, 'download']);
@@ -163,6 +164,11 @@ $essRoutes = function () {
 
 Route::prefix('v1')->group(function () use ($essRoutes) {
     Route::prefix('employee')->group($essRoutes);
+
+    Route::prefix('admin/payroll')->middleware(['auth:sanctum', 'payroll.subscription', 'throttle:60,1'])->group(function () {
+        Route::get('employee-context', [\App\Http\Controllers\API\Payroll\PayrollCalculationController::class, 'employeeContext']);
+        Route::post('calculate-deductions', [\App\Http\Controllers\API\Payroll\PayrollCalculationController::class, 'calculateDeductions']);
+    });
 });
 
 // Legacy routes for backward compatibility

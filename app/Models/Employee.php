@@ -66,6 +66,8 @@ class Employee extends Model
 		'esic_number',
 		'pf_number',
 		'uan_number',
+		'pf_enabled',
+		'esi_enabled',
 		'pan_number',
 		'aadhaar_number',
 		'tax_regime',
@@ -76,6 +78,8 @@ class Employee extends Model
 
     protected $casts = [
         'is_active' => 'boolean',
+        'pf_enabled' => 'boolean',
+        'esi_enabled' => 'boolean',
         'pf_number' => LegacyEncrypted::class,
         'uan_number' => LegacyEncrypted::class,
         'pan_number' => LegacyEncrypted::class,
@@ -106,6 +110,11 @@ class Employee extends Model
 	public function company()
 	{
 		return $this->hasOne('App\Models\company', 'id', 'company_id');
+	}
+
+	public function location()
+	{
+		return $this->belongsTo('App\Models\location', 'location_id', 'id');
 	}
 
 	public function designation()

@@ -392,49 +392,21 @@
                                                         </select>
                                                     </div>
 
-                                                    <div class="col-md-12"><hr><h5>{{__('Statutory/Payroll Information')}}</h5></div>
-
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('ESIC Number')}}</label>
-                                                        <input type="text" name="esic_number" id="esic_number" placeholder="{{__('ESIC Number')}}" class="form-control" value="{{$employee->esic_number}}">
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('PF Number')}}</label>
-                                                        <input type="text" name="pf_number" id="pf_number" placeholder="{{__('PF Number')}}" class="form-control" value="{{$employee->pf_number}}">
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('UAN Number')}}</label>
-                                                        <input type="text" name="uan_number" id="uan_number" placeholder="{{__('UAN Number')}}" class="form-control" value="{{$employee->uan_number}}">
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('PAN Number')}}</label>
-                                                        <input type="text" name="pan_number" id="pan_number" placeholder="{{__('PAN Number')}}" class="form-control" value="{{$employee->pan_number}}">
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('Aadhaar Number')}}</label>
-                                                        <input type="text" name="aadhaar_number" id="aadhaar_number" placeholder="{{__('Aadhaar Number')}}" class="form-control" value="{{$employee->aadhaar_number}}">
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('Tax Regime')}} <span class="text-danger">*</span></label>
-                                                        <input type="hidden" name="tax_regime_hidden" value="{{ $employee->tax_regime }}"/>
-                                                        <select name="tax_regime" id="tax_regime" required class="selectpicker form-control" title="{{__('Select Tax Regime...')}}">
-                                                            <option value="new">{{__('New')}}</option>
-                                                            <option value="old">{{__('Old')}}</option>
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('HRA city type')}}</label>
-                                                        <input type="hidden" name="hra_residence_city_type_hidden" value="{{ $employee->hra_residence_city_type ?? 'non_metro' }}"/>
-                                                        <select name="hra_residence_city_type" id="hra_residence_city_type" class="selectpicker form-control" title="{{__('Select...')}}">
-                                                            <option value="non_metro">{{__('Non-metro city (40% of basic for HRA suggestion)')}}</option>
-                                                            <option value="metro">{{__('Metro city (50% of basic for HRA suggestion)')}}</option>
-                                                        </select>
-                                                        <small class="text-muted">{{__('Default: non-metro. Edit anytime; used in payroll allowance mapping.') }}</small>
-                                                    </div>
-                                                    <div class="col-md-4 form-group">
-                                                        <label class="text-bold">{{__('Professional Tax State')}}</label>
-                                                        <input type="text" name="professional_tax_state" id="professional_tax_state" placeholder="{{__('Professional Tax State')}}" class="form-control" value="{{$employee->professional_tax_state}}">
-                                                    </div>
+                                                    @include('employee.partials.statutory_payroll_fields', [
+                                                        'pfEnabled' => $employee->pf_enabled ?? true,
+                                                        'esiEnabled' => $employee->esi_enabled ?? true,
+                                                        'indianStates' => $indianStates ?? collect(),
+                                                        'esicNumber' => $employee->esic_number,
+                                                        'pfNumber' => $employee->pf_number,
+                                                        'uanNumber' => $employee->uan_number,
+                                                        'panNumber' => $employee->pan_number,
+                                                        'aadhaarNumber' => $employee->aadhaar_number,
+                                                        'taxRegime' => $employee->tax_regime,
+                                                        'hraCityType' => $employee->hra_residence_city_type ?? 'non_metro',
+                                                        'professionalTaxState' => $employee->professional_tax_state,
+                                                    ])
+                                                    <input type="hidden" name="tax_regime_hidden" value="{{ $employee->tax_regime }}"/>
+                                                    <input type="hidden" name="hra_residence_city_type_hidden" value="{{ $employee->hra_residence_city_type ?? 'non_metro' }}"/>
 
                                                     {{-- <div class="col-md-4 form-group">
                                                         <label>{{__('Total Annual Leave')}}  (Year - {{date('Y')}})</label>
@@ -968,5 +940,13 @@
     //         $('#ipField').empty();
     //     }
     // });
+
+    function togglePfUanRequired() {
+        var on = $('#pf_enabled').is(':checked');
+        $('.pf-uan-required').toggle(on);
+        $('#uan_number').prop('required', on);
+    }
+    $(document).on('change', '#pf_enabled', togglePfUanRequired);
+    $(document).ready(togglePfUanRequired);
 </script>
 @endpush

@@ -724,10 +724,12 @@ Route::group(['middleware' => ['XSS']], function () {
             
             // Final Features
             Route::get('dashboard', [\App\Http\Controllers\PayrollAdminController::class, 'dashboard'])->name('payroll.admin.dashboard');
+            Route::get('calculator', [\App\Http\Controllers\PayrollAdminController::class, 'calculator'])->name('payroll.admin.calculator');
             Route::resource('loans', \App\Http\Controllers\LoanController::class);
             Route::resource('variable-payments', \App\Http\Controllers\VariablePayController::class);
             Route::resource('pt-slabs', \App\Http\Controllers\PTSlabController::class);
             Route::post('employee/salary-structure', [\App\Http\Controllers\PayrollAdminController::class, 'updateSalaryStructure'])->name('payroll.admin.update_structure');
+            Route::post('calculate-employee', [\App\Http\Controllers\PayrollAdminController::class, 'calculateEmployee'])->name('payroll.admin.calculate_employee');
         });
 
     });

@@ -4,11 +4,50 @@ namespace App\Http\Controllers\API\Employee;
 
 use App\Http\Controllers\Controller;
 use App\Models\PayrollBatchItem;
+use App\Services\Payroll\PayrollMonthYearHelper;
+use App\Services\Payroll\PayrollService;
 use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 
 class PayrollController extends Controller
 {
+    public function __construct(
+        protected PayrollService $payrollService
+    ) {}
+
+    /**
+     * Salary & deduction preview for logged-in employee (from emp_id only).
+     */
+    public function salaryPreview(Request $request)
+    {
+        $employeeId = $request->user()->emp_id;
+        if (! $employeeId) {
+            return response()->json(['success' => false, 'message' => __('Employee profile not linked.')], 422);
+        }
+
+        $monthYear = $request->query('month_year') ?: PayrollMonthYearHelper::formatFromDate(now());
+        if ($request->query('month_year') && ! PayrollMonthYearHelper::isValid($monthYear)) {
+            return response()->json(['success' => false, 'message' => __('Invalid month_year.')], 422);
+        }
+
+        $preview = $this->payrollService->previewByEmployeeId((int) $employeeId, $monthYear);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'month_year' => $monthYear,
+                'context' => $preview['context'],
+                'gross_earnings' => $preview['gross_earnings'],
+                'basic_salary' => $preview['basic_salary'],
+                'total_deductions' => $preview['total_deductions'],
+                'net_salary' => $preview['net_salary'],
+                'earnings' => $preview['earnings'],
+                'deductions' => $preview['deductions_breakdown'],
+                'statutory' => $preview['statutory_breakdown'],
+            ],
+        ]);
+    }
+
     /**
      * Get list of payslips for authenticated employee
      */
