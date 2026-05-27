@@ -9,6 +9,7 @@ use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\State;
 use App\Services\Payroll\EmployeePayrollContextService;
+use App\Services\Payroll\StatutoryService;
 use App\Http\traits\LeaveTypeDataManageTrait;
 use App\Imports\UsersImport;
 use App\Models\office_shift;
@@ -93,7 +94,15 @@ class EmployeeController extends Controller
         $ctx = app(EmployeePayrollContextService::class);
 
         $data['pf_enabled'] = $request->boolean('pf_enabled', true);
+        $data['pf_wage_basis'] = in_array($request->input('pf_wage_basis'), [
+            StatutoryService::PF_WAGE_BASIS_CEILING,
+            StatutoryService::PF_WAGE_BASIS_ACTUAL,
+        ], true)
+            ? $request->input('pf_wage_basis')
+            : StatutoryService::PF_WAGE_BASIS_CEILING;
+        $data['pf_deduct_lop'] = $request->boolean('pf_deduct_lop', false);
         $data['esi_enabled'] = $request->boolean('esi_enabled', true);
+        $data['esi_deduct_lop'] = $request->boolean('esi_deduct_lop', false);
         $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
 
         $ptState = trim((string) $request->professional_tax_state);
@@ -284,7 +293,10 @@ class EmployeeController extends Controller
                         'professional_tax_state',
                         'hra_residence_city_type',
                         'pf_enabled',
+                        'pf_wage_basis',
+                        'pf_deduct_lop',
                         'esi_enabled',
+                        'esi_deduct_lop',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -315,7 +327,10 @@ class EmployeeController extends Controller
                         'hra_residence_city_type' => 'nullable|in:non_metro,metro',
                         'professional_tax_state' => 'nullable|string|max:100',
                         'pf_enabled' => 'nullable|boolean',
+                        'pf_wage_basis' => 'nullable|in:statutory_ceiling,actual_wages',
+                        'pf_deduct_lop' => 'nullable|boolean',
                         'esi_enabled' => 'nullable|boolean',
+                        'esi_deduct_lop' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
@@ -595,7 +610,10 @@ class EmployeeController extends Controller
                         'professional_tax_state',
                         'hra_residence_city_type',
                         'pf_enabled',
+                        'pf_wage_basis',
+                        'pf_deduct_lop',
                         'esi_enabled',
+                        'esi_deduct_lop',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -625,7 +643,10 @@ class EmployeeController extends Controller
                         'hra_residence_city_type' => 'nullable|in:non_metro,metro',
                         'professional_tax_state' => 'nullable|string|max:100',
                         'pf_enabled' => 'nullable|boolean',
+                        'pf_wage_basis' => 'nullable|in:statutory_ceiling,actual_wages',
+                        'pf_deduct_lop' => 'nullable|boolean',
                         'esi_enabled' => 'nullable|boolean',
+                        'esi_deduct_lop' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',

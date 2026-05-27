@@ -48,15 +48,36 @@ class DeductionCalculationService
         $esiBase = $this->earningBase($structures, 'is_esic_applicable', $grossEarnings);
         $ptBase = $this->earningBase($structures, 'is_pt_applicable', $grossEarnings);
 
-        $pf = $this->statutoryService->calculatePF($pfBase, $employee);
+        $attendance = $context['statutory_attendance'] ?? null;
+        $pfBaseFull = (float) ($context['unprorated_pf_base'] ?? $pfBase);
+        $esiBaseFull = (float) ($context['unprorated_esi_base'] ?? $esiBase);
+
+        $pfBaseForCalc = $pfBaseFull;
+        $esiBaseForCalc = $esiBaseFull;
+
+        $pf = $this->statutoryService->calculatePF($pfBaseForCalc, $employee);
+        if ($attendance && ($employee->pf_deduct_lop ?? false)) {
+            $pf = $this->statutoryService->applyLopProration(
+                $pf,
+                (float) $attendance['paid_days'],
+                (float) $attendance['working_days']
+            );
+        }
         if ($employee->pf_enabled && empty(trim((string) $employee->uan_number))) {
             $warnings[] = __('UAN number is required when PF is enabled for employee :name.', ['name' => $employee->full_name]);
         }
 
-        $esiEligible = $this->statutoryService->isEligibleForESI($employee, $esiBase, $batch);
+        $esiEligible = $this->statutoryService->isEligibleForESI($employee, $esiBaseFull, $batch);
         $esi = 0.0;
         if ($employee->esi_enabled ?? true) {
-            $esi = $this->statutoryService->calculateESI($esiBase, $esiEligible);
+            $esi = $this->statutoryService->calculateESI($esiBaseForCalc, $esiEligible);
+            if ($attendance && ($employee->esi_deduct_lop ?? false)) {
+                $esi = $this->statutoryService->applyLopProration(
+                    $esi,
+                    (float) $attendance['paid_days'],
+                    (float) $attendance['working_days']
+                );
+            }
             if ($esi > 0 && empty(trim((string) $employee->esic_number))) {
                 $warnings[] = __('ESIC number is recommended when ESI deduction applies for :name.', ['name' => $employee->full_name]);
             }
@@ -158,17 +179,52 @@ class DeductionCalculationService
             'total' => $total,
             'statutory' => $statutory,
             'deductions' => $deductions,
-            'employer_statutory' => $this->statutoryService->calculateEmployerContributions(
-                $pfBase,
-                $esiBase,
+            'employer_statutory' => $this->applyEmployerLopIfNeeded(
+                $this->statutoryService->calculateEmployerContributions(
+                    $pfBaseForCalc,
+                    $esiBaseForCalc,
+                    $employee,
+                    $batch,
+                    $esiEligible
+                ),
                 $employee,
-                $batch,
-                $esiEligible
+                $attendance
             ),
             'warnings' => $warnings,
             'monthly_taxable_salary' => $monthlyTaxable,
             'projected_annual_taxable' => $projectedAnnualTaxable,
         ];
+    }
+
+    protected function applyEmployerLopIfNeeded(array $employer, Employee $employee, ?array $attendance): array
+    {
+        if (! $attendance) {
+            return $employer;
+        }
+
+        $paid = (float) $attendance['paid_days'];
+        $working = (float) $attendance['working_days'];
+
+        if ($employee->pf_deduct_lop ?? false) {
+            foreach (['pf_employer', 'eps_employer', 'epf_employer'] as $key) {
+                $employer[$key] = $this->statutoryService->applyLopProration((float) $employer[$key], $paid, $working);
+            }
+        }
+
+        if ($employee->esi_deduct_lop ?? false) {
+            $employer['esi_employer'] = $this->statutoryService->applyLopProration(
+                (float) $employer['esi_employer'],
+                $paid,
+                $working
+            );
+        }
+
+        return $employer;
+    }
+
+    public function resolveEarningBase(Collection $structures, string $flag, float $fallback): float
+    {
+        return $this->earningBase($structures, $flag, $fallback);
     }
 
     protected function earningBase(Collection $structures, string $flag, float $fallback): float

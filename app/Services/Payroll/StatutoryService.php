@@ -11,10 +11,31 @@ class StatutoryService
 
     public const PF_MONTHLY_CAP = 1800;
 
+    public const PF_WAGE_CEILING = 15000;
+
+    public const PF_WAGE_BASIS_CEILING = 'statutory_ceiling';
+
+    public const PF_WAGE_BASIS_ACTUAL = 'actual_wages';
+
     public const ESI_GROSS_THRESHOLD = 21000;
 
     /**
-     * Employee PF: min(basic × 12%, ₹1800) when PF enabled and UAN present.
+     * PF-applicable wage used for employee/employer PF (before LOP proration).
+     */
+    public function resolvePfWage(float $basic, ?Employee $employee = null): float
+    {
+        $basic = max(0, $basic);
+        $basis = $employee?->pf_wage_basis ?? self::PF_WAGE_BASIS_CEILING;
+
+        if ($basis === self::PF_WAGE_BASIS_ACTUAL) {
+            return round($basic, 2);
+        }
+
+        return round(min($basic, self::PF_WAGE_CEILING), 2);
+    }
+
+    /**
+     * Employee PF on resolved wage. Ceiling basis caps at ₹1800; actual wages: 12% with no cap.
      */
     public function calculatePF(float $basic, ?Employee $employee = null): float
     {
@@ -26,9 +47,29 @@ class StatutoryService
             return 0.0;
         }
 
-        $raw = round($basic * self::PF_EMPLOYEE_RATE, 2);
+        $wage = $this->resolvePfWage($basic, $employee);
+        $raw = round($wage * self::PF_EMPLOYEE_RATE, 2);
+
+        $basis = $employee?->pf_wage_basis ?? self::PF_WAGE_BASIS_CEILING;
+        if ($basis === self::PF_WAGE_BASIS_ACTUAL) {
+            return $raw;
+        }
 
         return round(min($raw, self::PF_MONTHLY_CAP), 2);
+    }
+
+    /**
+     * Apply LOP/LWP attendance ratio: full statutory × (paid days ÷ working days).
+     */
+    public function applyLopProration(float $amount, float $paidDays, float $workingDays): float
+    {
+        if ($amount <= 0 || $workingDays <= 0) {
+            return 0.0;
+        }
+
+        $ratio = min(1, max(0, $paidDays / $workingDays));
+
+        return round($amount * $ratio, 2);
     }
 
     public function isEligibleForESI(Employee $employee, float $gross, $batch = null): bool
@@ -145,8 +186,7 @@ class StatutoryService
             ];
         }
 
-        $pfWageLimit = 15000;
-        $eligibleBasic = min($basic, $pfWageLimit);
+        $eligibleBasic = $this->resolvePfWage($basic, $employee);
 
         $epsEmployer = round($eligibleBasic * 0.0833, 2);
         $epfEmployer = round(($eligibleBasic * 0.12) - $epsEmployer, 2);
