@@ -84,6 +84,11 @@ class PayrollService
         $grossEarnings = $package['gross'];
         $basicSalary = $package['basic_salary'];
 
+        // For preview transparency: show LOP as an explicit deduction line item.
+        // Earnings are already prorated, so this is display-only (do NOT subtract again).
+        $fullMonthFixedPackage = $this->salaryPackage->buildEarnings($employee, $month_year, $structures, 1.0);
+        $fullMonthGross = (float) ($fullMonthFixedPackage['gross'] ?? 0);
+
         if ($grossEarnings <= 0 && $context['basic_salary'] > 0) {
             $basicSalary = round($context['basic_salary'] * $prorateFactor, 2);
             $grossEarnings = $basicSalary;
@@ -96,8 +101,10 @@ class PayrollService
         }
 
         $variablePayments = $this->variablePayService->getPendingPayments($employee_id, $month_year);
+        $extrasTotal = 0.0;
         foreach ($variablePayments as $vp) {
             $grossEarnings += $vp->amount;
+            $extrasTotal += (float) $vp->amount;
             $earnings['VAR_' . $vp->id] = [
                 'name' => $vp->type . ' (Variable)',
                 'fixed_amount' => $vp->amount,
@@ -111,6 +118,7 @@ class PayrollService
 
         foreach ($arrears as $arrear) {
             $grossEarnings += $arrear->amount;
+            $extrasTotal += (float) $arrear->amount;
             $from = $arrear->from_month ?: $arrear->month_year_for;
             $to = $arrear->to_month ?: $from;
             $period = $from === $to ? $from : $from . ' to ' . $to;
@@ -124,6 +132,9 @@ class PayrollService
             ];
         }
 
+        $fullMonthGrossWithExtras = round($fullMonthGross + $extrasTotal, 2);
+        $lopDeductionAmount = round(max(0, $fullMonthGrossWithExtras - (float) $grossEarnings), 2);
+
         $ytdTaxDeducted = (float) PayrollBatchItem::where('employee_id', $employee_id)
             ->whereHas('batch', function ($q) use ($fy) {
                 if ($fy) {
@@ -132,12 +143,44 @@ class PayrollService
             })
             ->sum(DB::raw("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(statutory_breakdown, '$.TDS.amount')), 0)"));
 
+        $structureContext = array_merge($context, [
+            'basic_salary' => $package['salary_basic'] ? (float) $package['salary_basic']->basic_salary : $context['basic_salary'],
+        ]);
+
         $proratedStructures = $this->prorateStructuresForDeductions(
             $structures,
             $prorateFactor,
             $basicSalary,
-            array_merge($context, ['basic_salary' => $package['salary_basic'] ? (float) $package['salary_basic']->basic_salary : $context['basic_salary']])
+            $structureContext
         );
+
+        $unproratedStructures = $this->prorateStructuresForDeductions(
+            $structures,
+            1.0,
+            (float) ($structureContext['basic_salary'] ?? $basicSalary),
+            $structureContext
+        );
+
+        $fullMonthBasic = (float) ($structureContext['basic_salary'] ?? 0);
+        $fullMonthGross = $this->salaryPackage->buildEarnings($employee, $month_year, $structures, 1.0)['gross'];
+
+        $deductionContext = array_merge($context, [
+            'statutory_attendance' => [
+                'paid_days' => round($paidDays, 2),
+                'working_days' => (float) $daysInMonth,
+                'lop_days' => $lopDays,
+            ],
+            'unprorated_pf_base' => $this->deductionCalculationService->resolveEarningBase(
+                $unproratedStructures,
+                'is_pf_applicable',
+                $fullMonthBasic
+            ),
+            'unprorated_esi_base' => $this->deductionCalculationService->resolveEarningBase(
+                $unproratedStructures,
+                'is_esic_applicable',
+                $fullMonthGross
+            ),
+        ]);
 
         $employeeForDeductions = clone $employee;
         $employeeForDeductions->professional_tax_state = $context['professional_tax_state'];
@@ -153,7 +196,7 @@ class PayrollService
             (int) $remainingMonths,
             $month_year,
             $dryRun,
-            $context
+            $deductionContext
         );
 
         foreach ($deductionResult['warnings'] as $warning) {
@@ -178,12 +221,18 @@ class PayrollService
             'earnings' => $earnings,
             'deduction_result' => $deductionResult,
             'gross_earnings' => round($grossEarnings, 2),
+            'full_month_gross_earnings' => $fullMonthGrossWithExtras,
             'basic_salary' => $basicSalary,
             'total_deductions' => $totalDeductions,
             'net_salary' => $netSalary,
             'lop_days' => $lopDays,
+            'lop_deduction_amount' => $lopDeductionAmount,
             'statutory_breakdown' => $statutoryBreakdown,
-            'deductions_breakdown' => $deductionResult['deductions'],
+            'deductions_breakdown' => $this->withLopDeductionLine(
+                $deductionResult['deductions'],
+                $lopDays,
+                $lopDeductionAmount
+            ),
         ];
 
         if ($dryRun) {
@@ -200,7 +249,7 @@ class PayrollService
                 'lop_days' => $lopDays,
                 'lop_amount' => round(($grossEarnings / max(1, $daysInMonth)) * $lopDays, 2),
                 'earnings_breakdown' => $earnings,
-                'deductions_breakdown' => $deductionResult['deductions'],
+                'deductions_breakdown' => $payload['deductions_breakdown'],
                 'statutory_breakdown' => $statutoryBreakdown,
                 'ytd_earnings' => $grossEarnings,
                 'ytd_tax_deducted' => $ytdTaxDeducted + $deductionResult['tds'],
@@ -213,6 +262,20 @@ class PayrollService
         $payload['batch_item'] = $batchItem;
 
         return $payload;
+    }
+
+    protected function withLopDeductionLine(array $deductions, float $lopDays, float $lopAmount): array
+    {
+        if ($lopDays <= 0 || $lopAmount <= 0) {
+            return $deductions;
+        }
+
+        return array_merge([
+            'LOP' => [
+                'name' => __('Leave Deduction (LOP)') . ' - ' . round($lopDays, 2) . ' ' . __('day(s)'),
+                'amount' => round($lopAmount, 2),
+            ],
+        ], $deductions);
     }
 
     protected function prorateStructuresForDeductions($structures, float $prorateFactor, float $basicSalary, array $context)

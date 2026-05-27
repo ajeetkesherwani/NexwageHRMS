@@ -57,16 +57,20 @@ On batch run, empty PT/HRA fields are auto-synced on the employee record.
 ## 1. PF (Provident Fund)
 
 - **Employee flag:** `employees.pf_enabled` (default `true`) – create/edit employee form.
+- **PF wage basis:** `employees.pf_wage_basis` – `statutory_ceiling` (default) or `actual_wages`.
+  - **Statutory ceiling:** PF wages capped at ₹15,000 → employee share max ₹1,800/month.
+  - **Actual wages:** 12% of full PF-applicable wages (no ₹1,800 cap).
+- **LOP/LWP on PF:** `employees.pf_deduct_lop` (default `false`). When enabled: `PF = full-month PF × (paid days ÷ calendar days in month)`.
 - **UAN:** Required when PF is enabled (12 digits). Without UAN, PF amount is **0** and a warning is logged.
-- **Formula:** `PF = min(basic × 12%, ₹1800)`
-- **Basic for PF:** Sum of earnings where salary component `is_pf_applicable = 1`, else prorated `BASIC` line.
-- **Code:** `StatutoryService::calculatePF()`
+- **Basic for PF:** Sum of earnings where salary component `is_pf_applicable = 1` (full month unless LOP proration is enabled).
+- **Code:** `StatutoryService::calculatePF()`, `StatutoryService::resolvePfWage()`
 
 ---
 
 ## 2. ESI
 
 - **Flag:** `employees.esi_enabled` (default `true`).
+- **LOP/LWP on ESI:** `employees.esi_deduct_lop` (default `false`). When enabled: `ESI = full-month ESI × (paid days ÷ calendar days in month)`.
 - **Rate:** 0.75% of ESI gross base when eligible.
 - **Eligibility:** Gross ≤ ₹21,000 or ESI contribution-period rules (`StatutoryService::isEligibleForESI()`).
 - **ESI gross base:** Components with `is_esic_applicable`, else full gross.

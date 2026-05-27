@@ -1,6 +1,9 @@
 @php
     $pfEnabled = $pfEnabled ?? true;
     $esiEnabled = $esiEnabled ?? true;
+    $pfWageBasis = $pfWageBasis ?? 'statutory_ceiling';
+    $pfDeductLop = $pfDeductLop ?? false;
+    $esiDeductLop = $esiDeductLop ?? false;
     $indianStates = $indianStates ?? collect();
 @endphp
 
@@ -16,7 +19,31 @@
             {{ $pfEnabled ? 'checked' : '' }}>
         <label class="custom-control-label text-bold" for="pf_enabled">{{ __('PF Enabled') }}</label>
     </div>
-    <small class="text-muted">{{ __('12% of basic, max ₹1800/month. UAN required when enabled.') }}</small>
+    <small class="text-muted">{{ __('12% of PF wages. UAN required when enabled.') }}</small>
+</div>
+
+<div class="col-md-4 form-group pf-wage-basis-wrap">
+    <label class="text-bold">{{ __('PF deduction on') }}</label>
+    <select name="pf_wage_basis" id="pf_wage_basis" class="selectpicker form-control"
+        title="{{ __('Select PF wage basis...') }}">
+        <option value="statutory_ceiling" {{ $pfWageBasis === 'statutory_ceiling' ? 'selected' : '' }}>
+            {{ __('Statutory ceiling (₹15,000 wage — max ₹1,800/month)') }}
+        </option>
+        <option value="actual_wages" {{ $pfWageBasis === 'actual_wages' ? 'selected' : '' }}>
+            {{ __('Actual PF wages (12% of full PF-applicable salary)') }}
+        </option>
+    </select>
+    <small class="text-muted">{{ __('For salary above ₹15,000, choose whether PF is on ceiling or full wages.') }}</small>
+</div>
+
+<div class="col-md-4 form-group">
+    <div class="custom-control custom-checkbox">
+        <input type="hidden" name="pf_deduct_lop" value="0">
+        <input type="checkbox" class="custom-control-input" name="pf_deduct_lop" id="pf_deduct_lop" value="1"
+            {{ $pfDeductLop ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold" for="pf_deduct_lop">{{ __('Reduce PF for LOP/LWP') }}</label>
+    </div>
+    <small class="text-muted">{{ __('When enabled: PF × paid days ÷ calendar days in month.') }}</small>
 </div>
 
 <div class="col-md-4 form-group">
@@ -27,6 +54,16 @@
         <label class="custom-control-label text-bold" for="esi_enabled">{{ __('ESI Enabled') }}</label>
     </div>
     <small class="text-muted">{{ __('0.75% when gross ≤ ₹21,000 or in ESI contribution period.') }}</small>
+</div>
+
+<div class="col-md-4 form-group">
+    <div class="custom-control custom-checkbox">
+        <input type="hidden" name="esi_deduct_lop" value="0">
+        <input type="checkbox" class="custom-control-input" name="esi_deduct_lop" id="esi_deduct_lop" value="1"
+            {{ $esiDeductLop ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold" for="esi_deduct_lop">{{ __('Reduce ESI for LOP/LWP') }}</label>
+    </div>
+    <small class="text-muted">{{ __('When enabled: ESI × paid days ÷ calendar days in month.') }}</small>
 </div>
 
 <div class="col-md-4 form-group">

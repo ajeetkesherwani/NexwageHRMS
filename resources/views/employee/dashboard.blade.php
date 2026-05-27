@@ -400,7 +400,10 @@
 
                                                     @include('employee.partials.statutory_payroll_fields', [
                                                         'pfEnabled' => $employee->pf_enabled ?? true,
+                                                        'pfWageBasis' => $employee->pf_wage_basis ?? 'statutory_ceiling',
+                                                        'pfDeductLop' => $employee->pf_deduct_lop ?? false,
                                                         'esiEnabled' => $employee->esi_enabled ?? true,
+                                                        'esiDeductLop' => $employee->esi_deduct_lop ?? false,
                                                         'indianStates' => $indianStates ?? collect(),
                                                         'esicNumber' => $employee->esic_number,
                                                         'pfNumber' => $employee->pf_number,

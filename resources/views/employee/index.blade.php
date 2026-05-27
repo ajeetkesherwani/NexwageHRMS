@@ -307,7 +307,10 @@
 
                             @include('employee.partials.statutory_payroll_fields', [
                                 'pfEnabled' => true,
+                                'pfWageBasis' => 'statutory_ceiling',
+                                'pfDeductLop' => false,
                                 'esiEnabled' => true,
+                                'esiDeductLop' => false,
                                 'indianStates' => $indianStates ?? collect(),
                                 'hraCityType' => 'non_metro',
                                 'taxRegime' => 'new',
