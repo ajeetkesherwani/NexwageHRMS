@@ -254,4 +254,13 @@ class Employee extends Model
 		return $this->hasOne(EmployeeBankAccount::class, 'employee_id', 'id');
 	}
 
+	public function taxDeclarations()
+	{
+		return $this->hasMany(EmployeeTaxDeclaration::class, 'employee_id', 'id');
+	}
+
+	public function previousEmployerIncomes()
+	{
+		return $this->hasMany(EmployeePreviousEmployerIncome::class, 'employee_id', 'id');
+	}
 }

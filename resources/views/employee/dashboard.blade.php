@@ -66,6 +66,12 @@
                                aria-selected="false">{{trans('file.Remaining Leave')}}
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="taxDeclaration-tab" data-toggle="tab" href="#TaxDeclaration"
+                               role="tab" aria-controls="TaxDeclaration"
+                               aria-selected="false">{{__('Income Declaration')}}
+                            </a>
+                        </li>
                     </ul>
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="General" role="tabpanel"
@@ -615,6 +621,13 @@
                             {{trans('file.Remaining Leave')}}
                             <hr>
                             @include('employee.remaining_leave.index')
+                        </div>
+
+                        <div class="tab-pane fade" id="TaxDeclaration" role="tabpanel"
+                             aria-labelledby="taxDeclaration-tab">
+                            {{__('Income Declaration')}}
+                            <hr>
+                            @include('employee.tax_declaration.index')
                         </div>
 
                     </div>

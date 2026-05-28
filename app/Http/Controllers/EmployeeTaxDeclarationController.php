@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Models\Employee;
+use App\Models\EmployeeTaxDeclaration;
+use Illuminate\Support\Facades\Validator;
+use Exception;
+
+class EmployeeTaxDeclarationController extends Controller
+{
+    public function index(Employee $employee)
+    {
+        $declarations = EmployeeTaxDeclaration::where('employee_id', $employee->id)->get();
+        return response()->json(['data' => $declarations]);
+    }
+
+    public function store(Request $request, $employee)
+    {
+        $logged_user = auth()->user();
+
+        if ($logged_user->can('modify-details-employee') || $logged_user->id == Employee::find($employee)->id) {
+            if (request()->ajax()) {
+                $validator = Validator::make($request->all(), [
+                    'income_type' => 'required|in:pgbp,house_property,capital_gains,other_income',
+                    'income_subtype' => 'nullable|string|max:255',
+                    'description' => 'nullable|string',
+                    'declared_amount' => 'required|numeric',
+                    'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                ]);
+
+                if ($validator->fails()) {
+                    return response()->json(['errors' => $validator->errors()->all()]);
+                }
+
+                try {
+                    $taxDeclaration = new EmployeeTaxDeclaration();
+                    $taxDeclaration->employee_id = $employee;
+                    $taxDeclaration->income_type = $request->income_type;
+                    $taxDeclaration->income_subtype = $request->income_subtype;
+                    $taxDeclaration->description = $request->description;
+                    $taxDeclaration->declared_amount = $request->declared_amount;
+                    $taxDeclaration->status = 'pending';
+
+                    if ($request->hasFile('document')) {
+                        $file = $request->file('document');
+                        $filename = time() . '_' . $file->getClientOriginalName();
+                        $file->storeAs('tax_declarations', $filename);
+                        $taxDeclaration->document_path = $filename;
+                    }
+
+                    $taxDeclaration->save();
+
+                    return response()->json(['success' => __('Declaration added successfully.')]);
+                } catch (Exception $e) {
+                    return response()->json(['error' => $e->getMessage()]);
+                }
+            }
+        }
+
+        return response()->json(['error' => __('You are not authorized')]);
+    }
+
+    public function update(Request $request, $id)
+    {
+        $logged_user = auth()->user();
+        
+        try {
+            $taxDeclaration = EmployeeTaxDeclaration::findOrFail($id);
+            $employee = Employee::find($taxDeclaration->employee_id);
+            
+            if ($logged_user->can('modify-details-employee') || $logged_user->id == $employee->id) {
+                if (!in_array($taxDeclaration->status, ['draft', 'pending'])) {
+                    return response()->json(['error' => __('Cannot edit submitted declarations.')]);
+                }
+
+                if (request()->ajax()) {
+                    $validator = Validator::make($request->all(), [
+                        'income_subtype' => 'nullable|string|max:255',
+                        'description' => 'nullable|string',
+                        'declared_amount' => 'required|numeric',
+                        'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+                    ]);
+
+                    if ($validator->fails()) {
+                        return response()->json(['errors' => $validator->errors()->all()]);
+                    }
+
+                    $taxDeclaration->income_subtype = $request->income_subtype;
+                    $taxDeclaration->description = $request->description;
+                    $taxDeclaration->declared_amount = $request->declared_amount;
+
+                    if ($request->hasFile('document')) {
+                        $file = $request->file('document');
+                        $filename = time() . '_' . $file->getClientOriginalName();
+                        $file->storeAs('tax_declarations', $filename);
+                        $taxDeclaration->document_path = $filename;
+                    }
+
+                    $taxDeclaration->save();
+
+                    return response()->json(['success' => __('Declaration updated successfully.')]);
+                }
+            }
+            return response()->json(['error' => __('You are not authorized')]);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()]);
+        }
+    }
+
+    public function destroy($id)
+    {
+        $logged_user = auth()->user();
+        
+        try {
+            $taxDeclaration = EmployeeTaxDeclaration::findOrFail($id);
+            $employee = Employee::find($taxDeclaration->employee_id);
+            
+            if ($logged_user->can('modify-details-employee') || $logged_user->id == $employee->id) {
+                if (!in_array($taxDeclaration->status, ['draft', 'pending'])) {
+                    return response()->json(['error' => __('Cannot delete submitted declarations.')]);
+                }
+                
+                $taxDeclaration->delete();
+                return response()->json(['success' => __('Declaration deleted successfully.')]);
+            }
+            return response()->json(['error' => __('You are not authorized')]);
+        } catch (Exception $e) {
+            return response()->json(['error' => $e->getMessage()]);
+        }
+    }
+}

@@ -20,7 +20,8 @@ class DeductionCalculationService
         protected StatutoryService $statutoryService,
         protected TaxService $taxService,
         protected LoanService $loanService,
-        protected TaxableSalaryService $taxableSalaryService
+        protected TaxableSalaryService $taxableSalaryService,
+        protected ComprehensiveTaxCalculationService $comprehensiveTaxService
     ) {}
 
     public function calculate(
@@ -72,13 +73,17 @@ class DeductionCalculationService
             $monthYear,
             $regime
         );
-        $projectedAnnualTaxable = round($monthlyTaxable * $months, 2);
-        $tds = $this->taxService->calculateTDS(
-            $projectedAnnualTaxable,
+        $projectedCurrentEmployerSalary = round($monthlyTaxable * $months, 2);
+
+        $taxBreakdown = $this->comprehensiveTaxService->calculateProjectionFromAnnual(
+            $employee,
+            $projectedCurrentEmployerSalary,
             $ytdTaxDeducted,
-            $months,
-            $regime
+            $months
         );
+        
+        $tds = $taxBreakdown['monthly_tds'];
+        $projectedAnnualTaxable = $taxBreakdown['taxable_income'];
 
         $loan = $dryRun
             ? (float) $this->loanService->getEmiDeductionAmount($employee->id)
