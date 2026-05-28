@@ -114,6 +114,7 @@ use App\Http\Controllers\TrainerController;
 use App\Http\Controllers\TrainingListController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\TravelController;
+use App\Http\Controllers\EmployeeTaxDeclarationController;
 use App\Http\Controllers\Variables\AssetCategoryController;
 use App\Http\Controllers\Variables\AwardTypeController;
 use App\Http\Controllers\Variables\DocumentTypeController;
@@ -174,6 +175,9 @@ Route::get('/about', [AboutController::class, 'index'])->name('about.front');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact.front');
 Route::get('/privacy-policy', [\App\Http\Controllers\FrontEnd\PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
 Route::get('/terms-and-conditions', [\App\Http\Controllers\FrontEnd\TermsConditionsController::class, 'index'])->name('terms-conditions.front');
+
+Route::get('/test-service', [\App\Http\Controllers\TestController::class, 'testService']);
+
 
 Route::group(['middleware' => ['XSS']], function () {
 
@@ -426,6 +430,18 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('employee_payslip/details/{id}', [EmployeePayslipController::class, 'show'])->name('employee_payslip.show');
 
         Route::get('employee_leave_type_detail/{employee}', [EmployeeLeaveTypeDetailController::class, 'index'])->name('employee_leave_type_detail.index');
+
+        Route::get('tax_projection/{employee}', [\App\Http\Controllers\TaxProjectionController::class, 'show'])->name('tax_projection.show');
+
+        Route::get('tax_declaration/{employee}', [EmployeeTaxDeclarationController::class, 'index'])->name('tax_declaration.index');
+        Route::post('tax_declaration/{employee}/store', [EmployeeTaxDeclarationController::class, 'store'])->name('tax_declaration.store');
+        Route::post('tax_declaration/update/{id}', [EmployeeTaxDeclarationController::class, 'update'])->name('tax_declaration.update');
+        Route::delete('tax_declaration/delete/{id}', [EmployeeTaxDeclarationController::class, 'destroy'])->name('tax_declaration.destroy');
+
+        Route::get('previous_employer_income/{employee}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'index'])->name('previous_employer_income.index');
+        Route::post('previous_employer_income/{employee}/store', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'store'])->name('previous_employer_income.store');
+        Route::post('previous_employer_income/update/{id}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'update'])->name('previous_employer_income.update');
+        Route::delete('previous_employer_income/delete/{id}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'destroy'])->name('previous_employer_income.destroy');
 
     });
 
@@ -719,11 +735,11 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('payslip/pdf/id/{payslip}', [PayslipController::class, 'printPdf'])->name('payslip.pdf');
 
         // New Production-Ready Payroll Routes
-        Route::prefix('admin')->middleware(['payroll.subscription'])->group(function() {
+        Route::prefix('admin')->middleware(['payroll.subscription'])->group(function () {
             Route::get('batches', [\App\Http\Controllers\PayrollAdminController::class, 'index'])->name('payroll.admin.batches.index');
             Route::post('batches', [\App\Http\Controllers\PayrollAdminController::class, 'store'])->name('payroll.admin.batches.store');
             Route::post('batches/{id}/process', [\App\Http\Controllers\PayrollAdminController::class, 'process'])->name('payroll.admin.batches.process');
-            
+
             // Final Features
             Route::get('dashboard', [\App\Http\Controllers\PayrollAdminController::class, 'dashboard'])->name('payroll.admin.dashboard');
             Route::get('calculator', [\App\Http\Controllers\PayrollAdminController::class, 'calculator'])->name('payroll.admin.calculator');
@@ -974,7 +990,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::resource('attendance_policy_ot_rules', \App\Http\Controllers\Settings\AttendancePolicyOtRuleController::class)->except(['show']);
         Route::redirect('attendance_penalty_rules', '/settings/attendance_policies')->name('attendance_penalty_rules.index');
         Route::redirect('attendance_penalty_rules/create', '/settings/attendance_policies');
-        Route::get('attendance_penalty_rules/{any}', fn () => redirect()->route('attendance_policies.index')
+        Route::get('attendance_penalty_rules/{any}', fn() => redirect()->route('attendance_policies.index')
             ->with('success', 'Penalty rules are now part of Attendance Policy. Configure half-day, absent, and auto actions there.'))
             ->where('any', '.*');
     });
@@ -1165,7 +1181,7 @@ Route::group(['middleware' => ['auth']], function () {
     Route::resource('reimbursements', \App\Http\Controllers\ReimbursementAdminController::class)->except(['create', 'edit']);
     Route::post('reimbursements/{id}/status', [\App\Http\Controllers\ReimbursementAdminController::class, 'updateStatus'])->name('reimbursements.status');
     Route::get('reimbursements/company-data/{id}', [\App\Http\Controllers\ReimbursementAdminController::class, 'getCompanyData'])->name('reimbursements.company_data');
-    
+
     // Employee Web Route
     Route::get('employee-reimbursements', [\App\Http\Controllers\EmployeeReimbursementController::class, 'index'])->name('employee-reimbursements.index');
 });

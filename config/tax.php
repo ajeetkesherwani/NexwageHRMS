@@ -1,0 +1,51 @@
+<?php
+
+return [
+    'cess_rate' => 0.04,
+
+    'new_regime' => [
+        'standard_deduction' => 75000,
+        'rebate_87a_limit' => 700000,
+        'rebate_87a_max' => 25000,
+        
+        // Income Tax Slabs
+        'slabs' => [
+            ['min' => 0, 'max' => 300000, 'rate' => 0.0],
+            ['min' => 300000, 'max' => 600000, 'rate' => 0.05],
+            ['min' => 600000, 'max' => 900000, 'rate' => 0.10],
+            ['min' => 900000, 'max' => 1200000, 'rate' => 0.15],
+            ['min' => 1200000, 'max' => 1500000, 'rate' => 0.20],
+            ['min' => 1500000, 'max' => null, 'rate' => 0.30],
+        ],
+
+        // Surcharge Slabs (Based on income exceeding min)
+        'surcharge_slabs' => [
+            ['min' => 5000000, 'max' => 10000000, 'rate' => 0.10], // 50 Lakh to 1 Cr
+            ['min' => 10000000, 'max' => 20000000, 'rate' => 0.15], // 1 Cr to 2 Cr
+            ['min' => 20000000, 'max' => null, 'rate' => 0.25], // Above 2 Cr (Capped at 25%)
+        ]
+    ],
+    
+    'old_regime' => [
+        'standard_deduction' => 50000,
+        'max_80c' => 150000,
+        'rebate_87a_limit' => 500000,
+        'rebate_87a_max' => 12500,
+        
+        // Income Tax Slabs
+        'slabs' => [
+            ['min' => 0, 'max' => 250000, 'rate' => 0.0],
+            ['min' => 250000, 'max' => 500000, 'rate' => 0.05],
+            ['min' => 500000, 'max' => 1000000, 'rate' => 0.20],
+            ['min' => 1000000, 'max' => null, 'rate' => 0.30],
+        ],
+
+        // Surcharge Slabs (Based on income exceeding min)
+        'surcharge_slabs' => [
+            ['min' => 5000000, 'max' => 10000000, 'rate' => 0.10], // 50 Lakh to 1 Cr
+            ['min' => 10000000, 'max' => 20000000, 'rate' => 0.15], // 1 Cr to 2 Cr
+            ['min' => 20000000, 'max' => 50000000, 'rate' => 0.25], // 2 Cr to 5 Cr
+            ['min' => 50000000, 'max' => null, 'rate' => 0.37], // Above 5 Cr
+        ]
+    ]
+];
