@@ -27,3 +27,4 @@ class XSS
 		return $next($request);
 	}
 }
+ 

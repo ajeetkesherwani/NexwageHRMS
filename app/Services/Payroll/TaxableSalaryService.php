@@ -26,7 +26,7 @@ class TaxableSalaryService
 
         $taxableAllowances = (float) EmployeeSalaryStructure::where('employee_id', $employeeId)
             ->where('is_active', true)
-            ->whereHas('salaryComponent', function ($query) {
+            ->whereHas('salaryComponent', function ($query) { 
                 $query->where('is_taxable', true)
                       ->where('category', 'allowance');
             })
@@ -54,3 +54,4 @@ class TaxableSalaryService
         ];
     }
 }
+  
