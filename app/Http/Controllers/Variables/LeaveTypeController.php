@@ -90,7 +90,7 @@ class LeaveTypeController extends Controller
     {
         $this->normalizeLeaveTypeInputs($request);
 
-        $validated = $request->validate([
+        $validated = $request->validate([ 
             'company_id' => 'nullable|exists:companies,id',
             'leave_type' => 'required|string|max:255',
             'leave_code' => 'nullable|string|max:50',
