@@ -22,7 +22,8 @@ class PayrollService
         protected DeductionCalculationService $deductionCalculationService,
         protected EmployeePayrollContextService $employeeContext,
         protected EmployeeSalaryPackageService $salaryPackage
-    ) {}
+    ) {
+    }
 
     /**
      * Preview payroll for one employee (no batch save, no loan balance update).
@@ -164,6 +165,7 @@ class PayrollService
         $fullMonthBasic = (float) ($structureContext['basic_salary'] ?? 0);
         $fullMonthGross = $this->salaryPackage->buildEarnings($employee, $month_year, $structures, 1.0)['gross'];
 
+
         $deductionContext = array_merge($context, [
             'statutory_attendance' => [
                 'paid_days' => round($paidDays, 2),
@@ -173,13 +175,16 @@ class PayrollService
             'unprorated_pf_base' => $this->deductionCalculationService->resolveEarningBase(
                 $unproratedStructures,
                 'is_pf_applicable',
-                $fullMonthBasic
+                $fullMonthBasic,
+                ['earnings' => $fullMonthFixedPackage['earnings'] ?? []]
             ),
             'unprorated_esi_base' => $this->deductionCalculationService->resolveEarningBase(
                 $unproratedStructures,
                 'is_esic_applicable',
-                $fullMonthGross
+                $fullMonthGross,
+                ['earnings' => $fullMonthFixedPackage['earnings'] ?? []]
             ),
+            'earnings' => $earnings,
         ]);
 
         $employeeForDeductions = clone $employee;

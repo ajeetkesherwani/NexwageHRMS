@@ -17,6 +17,7 @@
                 <tr>
                     <th>{{__('Month-Year')}}</th>
                     <th>{{__('Allowance Type')}}</th>
+                    <th>{{__('ESI Applicable')}}</th>
                     <th>{{__('Allowance Title')}}</th>
                     @if(config('variable.currency_format')=='suffix')
                         <th>{{__('Allowance Amount')}} ({{config('variable.currency')}})</th>
@@ -52,7 +53,7 @@
                                 <input class="form-control month_year" id="month_year" name="month_year" type="text">
                             </div>
 
-                            <div class="col-md-6 form-group">
+                            <div class="col-md-4 form-group">
                                 <label>{{__('Allowance Type')}} *</label>
                                 <select name="is_taxable" id="allowance_is_taxable" required
                                         class="form-control selectpicker"
@@ -61,10 +62,19 @@
                                     <option value="0">{{trans('file.Non-Taxable')}}</option>
                                 </select>
                             </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('ESI Applicable')}} *</label>
+                                <select name="is_esic_applicable" id="allowance_is_esic_applicable" required
+                                        class="form-control selectpicker"
+                                        title='{{__('Selecting',['key'=>__('ESI Applicable')])}}...'>
+                                    <option value="1">{{trans('file.Yes')}}</option>
+                                    <option value="0">{{trans('file.No')}}</option>
+                                </select>
+                            </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Allowance Title')}} *</label>
                                 <input type="text" name="allowance_title" id="allowance_title"
-                                       placeholder={{__('Allowance Type')}}
+                                       placeholder={{__('Allowance Title')}}
                                                required class="form-control">
                             </div>
                             <div class="col-md-6 form-group">
@@ -75,7 +85,7 @@
                                     <label>({{config('variable.currency')}}) {{__('Allowance Amount')}}
                                             *</label>
                                 @endif
-                                <input type="text" name="allowance_amount" id="allowance_amount"
+                                <input type="number" step="any" name="allowance_amount" id="allowance_amount"
                                        placeholder={{__('Allowance Amount')}}
                                                required class="form-control">
                             </div>

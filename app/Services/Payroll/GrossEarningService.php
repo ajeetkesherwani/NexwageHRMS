@@ -50,7 +50,17 @@ class GrossEarningService
             })
             ->sum('assigned_amount');
 
-        $total = $basicSalary + $hra + $nonTaxableAllowances + $nonTaxablePerquisites - $lop;
+        $firstDate = PayrollMonthYearHelper::toFirstDate($monthYear);
+        $otherPayments = (float) \App\Models\SalaryOtherPayment::where('employee_id', $employeeId)
+            ->where(function ($q) use ($monthYear, $firstDate) {
+                $q->where('month_year', $monthYear)
+                    ->orWhere(function ($q2) use ($firstDate) {
+                        $q2->whereNotNull('first_date')->whereDate('first_date', '<=', $firstDate);
+                    });
+            })
+            ->sum('other_payment_amount');
+
+        $total = $basicSalary + $hra + $nonTaxableAllowances + $nonTaxablePerquisites + $otherPayments - $lop;
 
         return [
             'month_year' => $monthYear,
@@ -58,6 +68,7 @@ class GrossEarningService
             'hra' => round($hra, 2),
             'non_taxable_allowances' => round($nonTaxableAllowances, 2),
             'non_taxable_perquisites' => round($nonTaxablePerquisites, 2),
+            'other_payments' => round($otherPayments, 2),
             'lop' => round($lop, 2),
             'total' => (float) max(0, round($total, 2)),
         ];

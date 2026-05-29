@@ -110,6 +110,7 @@ class EmployeeSalaryPackageService
                 'fixed_amount' => (float) $allowance->allowance_amount,
                 'calculated_amount' => $amount,
                 'source' => 'salary_allowance',
+                'is_esic_applicable' => (bool) $allowance->is_esic_applicable,
             ];
             $gross += $amount;
         }
@@ -129,6 +130,10 @@ class EmployeeSalaryPackageService
                     'fixed_amount' => (float) $struct->amount,
                     'calculated_amount' => $amount,
                     'source' => 'salary_structure',
+                    'is_pf_applicable' => (bool) $struct->salaryComponent->is_pf_applicable,
+                    'is_esic_applicable' => $struct->is_esic_applicable !== null 
+                        ? (bool) $struct->is_esic_applicable 
+                        : (bool) $struct->salaryComponent->is_esic_applicable,
                 ];
                 $gross += $amount;
             }
@@ -144,6 +149,10 @@ class EmployeeSalaryPackageService
                     'fixed_amount' => (float) $struct->amount,
                     'calculated_amount' => $amount,
                     'source' => 'salary_structure',
+                    'is_pf_applicable' => (bool) $struct->salaryComponent->is_pf_applicable,
+                    'is_esic_applicable' => $struct->is_esic_applicable !== null 
+                        ? (bool) $struct->is_esic_applicable 
+                        : (bool) $struct->salaryComponent->is_esic_applicable,
                 ];
                 $gross += $amount;
                 if ($code === 'BASIC') {
@@ -191,7 +200,7 @@ class EmployeeSalaryPackageService
 
     protected function isDuplicateHraLine(string $title, array $earnings): bool
     {
-        if (! isset($earnings['HRA'])) {
+        if (!isset($earnings['HRA'])) {
             return false;
         }
 
@@ -215,7 +224,7 @@ class EmployeeSalaryPackageService
             ->whereDate('first_date', '<=', $firstDate)
             ->max('first_date');
 
-        if (! $latestFirst) {
+        if (!$latestFirst) {
             return collect();
         }
 
@@ -228,7 +237,7 @@ class EmployeeSalaryPackageService
     {
         $firstDate = PayrollMonthYearHelper::toFirstDate($monthYear);
 
-        return SalaryOtherPayment::where('employee_id', $employeeId)
+        $payments = SalaryOtherPayment::where('employee_id', $employeeId)
             ->where(function ($q) use ($monthYear, $firstDate) {
                 $q->where('month_year', $monthYear)
                     ->orWhere(function ($q2) use ($firstDate) {
@@ -236,5 +245,7 @@ class EmployeeSalaryPackageService
                     });
             })
             ->get();
+
+        return $payments;
     }
 }

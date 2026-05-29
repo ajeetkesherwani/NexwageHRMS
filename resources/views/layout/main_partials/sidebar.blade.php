@@ -305,6 +305,7 @@
                         @if(auth()->user()->company_id || auth()->user()->can('view-payroll-batch'))
                             <li id="payroll_calculator"><a href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a></li>
                             <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a></li>
+                            <li id="payroll_tax_configurations"><a href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a></li>
                         @endif
                     </ul>
                 </li>

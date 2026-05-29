@@ -127,11 +127,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                 $err.text(msgRequired);
                 return false;
             }
-            if (!isNaN(max) && val > max) {
-                $input.addClass('is-invalid');
-                $err.text(msgMax.replace(':max', max.toFixed(2)) + (name ? ' (' + name + ')' : ''));
-                return false;
-            }
+
         }
         $input.removeClass('is-invalid');
         $err.text('');
@@ -167,8 +163,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         var max = parseFloat(row.branch_max);
         var amt = row.amount != null ? parseFloat(row.amount) : max;
         if (isNaN(amt)) amt = '';
-        if (!isNaN(max) && !isNaN(amt) && amt > max) amt = max;
-        return '<td><input type="number" step="0.01" min="0" max="'+max+'" class="form-control form-control-sm '+cssClass+'" data-idx="'+idx+'" data-max="'+max+'" data-name="'+escHtml(row.name)+'" value="'+(amt !== '' ? amt : '')+'"></td>';
+        return '<td><input type="number" step="0.01" min="0" class="form-control form-control-sm '+cssClass+'" data-idx="'+idx+'" data-name="'+escHtml(row.name)+'" value="'+(amt !== '' ? amt : '')+'"></td>';
     }
 
     function loadSetup(clearResult) {
@@ -193,10 +188,12 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                 }
                 r.allowances.forEach(function(row, i) {
                     var checked = row.is_assigned ? 'checked' : '';
+                    var esiChecked = row.is_esic_applicable ? 'checked' : '';
                     aBody.append('<tr>'+
                         '<td><input type="checkbox" class="ps-allow-check" data-idx="'+i+'" '+checked+'></td>'+
                         '<td><strong>'+escHtml(row.name)+'</strong><br><small class="text-muted">'+escHtml(row.code)+'</small></td>'+
                         '<td>'+escHtml(row.payment_frequency)+'</td>'+
+                        '<td><input type="checkbox" class="ps-allow-esi-check" data-idx="'+i+'" '+esiChecked+'></td>'+
                         '<td class="text-nowrap"><strong>'+escHtml(row.branch_max_formatted)+'</strong></td>'+
                         durationCells(row, i, 'allow') +
                         amountCellHtml(row, i, 'ps-allow-amt') +
@@ -284,7 +281,8 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                     amount: $('.ps-allow-amt[data-idx="'+idx+'"]').val(),
                     duration_from_month: $('.ps-duration-from[data-idx="'+idx+'"]').val(),
                     duration_to_month: $('.ps-duration-to[data-idx="'+idx+'"]').val(),
-                    enabled: $(this).is(':checked') ? 1 : 0
+                    enabled: $(this).is(':checked') ? 1 : 0,
+                    is_esic_applicable: $('.ps-allow-esi-check[data-idx="'+idx+'"]').is(':checked') ? 1 : 0
                 });
             });
         } else {

@@ -4,6 +4,7 @@
     $pfWageBasis = $pfWageBasis ?? 'statutory_ceiling';
     $pfDeductLop = $pfDeductLop ?? false;
     $esiDeductLop = $esiDeductLop ?? false;
+    $esiDeductAboveCeiling = $esiDeductAboveCeiling ?? false;
     $indianStates = $indianStates ?? collect();
 @endphp
 
@@ -67,6 +68,16 @@
 </div>
 
 <div class="col-md-4 form-group">
+    <div class="custom-control custom-checkbox">
+        <input type="hidden" name="esi_deduct_above_ceiling" value="0">
+        <input type="checkbox" class="custom-control-input" name="esi_deduct_above_ceiling" id="esi_deduct_above_ceiling" value="1"
+            {{ $esiDeductAboveCeiling ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold" for="esi_deduct_above_ceiling">{{ __('Deduct ESI above ceiling') }}</label>
+    </div>
+    <small class="text-muted">{{ __('Deduct ESI even if gross wage > ₹21,000.') }}</small>
+</div>
+
+<div class="col-md-4 form-group">
     <label class="text-bold">{{ __('ESIC Number') }}</label>
     <input type="text" name="esic_number" id="esic_number" placeholder="{{ __('ESIC Number') }}"
         class="form-control" value="{{ $esicNumber ?? '' }}">
@@ -119,6 +130,13 @@
 </div>
 
 <div class="col-md-6 form-group">
+    <div class="custom-control custom-checkbox mb-2">
+        <input type="hidden" name="is_pt_applicable" value="0">
+        <input type="checkbox" class="custom-control-input" name="is_pt_applicable" id="is_pt_applicable" value="1"
+            {{ ($isPtApplicable ?? true) ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold" for="is_pt_applicable">{{ __('Professional Tax (PT) Applicable') }}</label>
+    </div>
+
     <label class="text-bold">{{ __('Professional Tax State') }}</label>
     <select name="professional_tax_state" id="professional_tax_state" class="selectpicker form-control"
         data-live-search="true" title="{{ __('Select state for PT...') }}">

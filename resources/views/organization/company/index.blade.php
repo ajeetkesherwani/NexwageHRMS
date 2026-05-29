@@ -1,30 +1,30 @@
 @extends('layout.main')
 @section('content')
-@php
-$companyTypes = [
-    'sole_proprietorship' => 'Sole Proprietorship',
-    'partnership' => 'Partnership',
-    'limited_liability_partnership' => 'Limited Liability Partnership (LLP)',
-    'one_person_company' => 'One Person Company (OPC)',
-    'section_8_company' => 'Section 8 Company (Non-Profit)',
-    'government_company' => 'Government Company',
-    'society' => 'Society',
-    'private_limited_company' => 'Private Limited Company',
-    'public_limited_company' => 'Public Limited Company',
-    'public_limited_company_listed' => 'Public Limited Company (Listed)',
-    'trust' => 'Trust',
-];
-@endphp
+    @php
+        $companyTypes = [
+            'sole_proprietorship' => 'Sole Proprietorship',
+            'partnership' => 'Partnership',
+            'limited_liability_partnership' => 'Limited Liability Partnership (LLP)',
+            'one_person_company' => 'One Person Company (OPC)',
+            'section_8_company' => 'Section 8 Company (Non-Profit)',
+            'government_company' => 'Government Company',
+            'society' => 'Society',
+            'private_limited_company' => 'Private Limited Company',
+            'public_limited_company' => 'Public Limited Company',
+            'public_limited_company_listed' => 'Public Limited Company (Listed)',
+            'trust' => 'Trust',
+        ];
+    @endphp
 
     <section>
         <div class="container-fluid mb-3">
             @can('store-company')
-                <button type="button" class="btn btn-info" name="create_record" id="create_record"><i
-                            class="fa fa-plus"></i> {{__('Add Branch')}}</button>
+                <button type="button" class="btn btn-info" name="create_record" id="create_record"><i class="fa fa-plus"></i>
+                    {{__('Add Branch')}}</button>
             @endcan
             @can('delete-company')
                 <button type="button" class="btn btn-danger" name="bulk_delete" id="bulk_delete"><i
-                            class="fa fa-minus-circle"></i> {{__('Bulk delete')}}</button>
+                        class="fa fa-minus-circle"></i> {{__('Bulk delete')}}</button>
             @endcan
         </div>
 
@@ -32,17 +32,17 @@ $companyTypes = [
         <div class="table-responsive">
             <table id="company-table" class="table ">
                 <thead>
-                <tr>
-                    <th class="not-exported"></th>
-                    <th>{{trans('file.Branch')}}</th>
-                    <th>{{trans('file.Email')}}</th>
-                    <th>{{trans('file.Phone')}}</th>
-                    <th>{{trans('file.City')}}</th>
-                    <th>{{trans('file.Country')}}</th>
-                    <th>{{trans('file.Attendance Radius')}}</th>
-                    <th class="not-exported">{{trans('file.action')}}</th>
+                    <tr>
+                        <th class="not-exported"></th>
+                        <th>{{trans('file.Branch')}}</th>
+                        <th>{{trans('file.Email')}}</th>
+                        <th>{{trans('file.Phone')}}</th>
+                        <th>{{trans('file.City')}}</th>
+                        <th>{{trans('file.Country')}}</th>
+                        <th>{{trans('file.Attendance Radius')}}</th>
+                        <th class="not-exported">{{trans('file.action')}}</th>
 
-                </tr>
+                    </tr>
                 </thead>
 
             </table>
@@ -57,7 +57,8 @@ $companyTypes = [
 
                 <div class="modal-header">
                     <h5 id="exampleModalLabel" class="modal-title">{{__('Add Branch')}}</h5>
-                    <button type="button" data-dismiss="modal" id="close" aria-label="Close" class="close"><i class="dripicons-cross"></i></button>
+                    <button type="button" data-dismiss="modal" id="close" aria-label="Close" class="close"><i
+                            class="dripicons-cross"></i></button>
                 </div>
 
                 <div class="modal-body">
@@ -71,14 +72,14 @@ $companyTypes = [
                             <div class="col-md-6 form-group">
                                 <label>{{__('Branch')}} *</label>
                                 <input type="text" name="company_name" id="company_name" required class="form-control"
-                                       placeholder="should be unique">
+                                    placeholder="should be unique">
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Branch Type')}} *</label>
                                 <select name="company_type" id="company_type" class="form-control selectpicker"
-                                        data-live-search="true" data-live-search-style="contains"
-                                        title='{{__('Selecting',['key'=>__('Branch Type')])}}...' required>
+                                    data-live-search="true" data-live-search-style="contains"
+                                    title='{{__('Selecting', ['key' => __('Branch Type')])}}...' required>
                                     <option value="" disabled selected>{{__('Branch Type')}}</option>
                                     @foreach($companyTypes as $key => $type)
                                         <option value="{{ $key }}">{{ $type }}</option>
@@ -89,46 +90,46 @@ $companyTypes = [
                             <div class="col-md-6 form-group">
                                 <label>{{__('Trading Name')}}</label>
                                 <input type="text" name="trading_name" id="trading_name" class="form-control"
-                                       placeholder={{trans("file.Optional")}}>
+                                    placeholder={{trans("file.Optional")}}>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Registration Number')}}</label>
                                 <input type="text" name="registration_no" id="registration_no" class="form-control"
-                                       placeholder={{trans("file.Optional")}}>
+                                    placeholder={{trans("file.Optional")}}>
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Phone')}}</label>
                                 <input type="text" name="contact_no" id="contact_no" class="form-control" required
-                                       placeholder={{trans('file.Phone')}}>
+                                    placeholder={{trans('file.Phone')}}>
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Email')}}</label>
                                 <input type="text" name="email" id="email" class="form-control" required
-                                       placeholder={{trans('file.Email')}}>
+                                    placeholder={{trans('file.Email')}}>
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Website')}}</label>
                                 <input type="text" name="website" id="website" class="form-control"
-                                       placeholder={{trans("file.Optional")}}>
+                                    placeholder={{trans("file.Optional")}}>
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Username')}} *</label>
-                                <input type="text" name="username" id="username" class="form-control" required
-                                       placeholder="{{__('Enter Username')}}">
+                                <input type="text" name="username" id="username" class="form-control"
+                                    placeholder="{{__('Enter Username')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Password')}} </label>
                                 <input type="password" name="password" id="password" class="form-control"
-                                       placeholder="{{__('Enter Password')}}">
+                                    placeholder="{{__('Enter Password')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Location')}} *</label>
                                 <select name="location_id" id="location_id" class="form-control selectpicker"
-                                        data-live-search="true" data-live-search-style="contains"
-                                        title='{{__('Selecting',['key'=>trans('file.Location')])}}...' required>
+                                    data-live-search="true" data-live-search-style="contains"
+                                    title='{{__('Selecting', ['key' => trans('file.Location')])}}...' required>
                                     @foreach($locations as $location)
                                         <option value="{{$location->id}}">{{$location->location_name}}</option>
                                     @endforeach
@@ -137,40 +138,68 @@ $companyTypes = [
                             </div>
 
                             <div class="col-md-6 form-group">
+                                <label>{{__('State')}}</label>
+                                <select name="state" id="state" class="form-control selectpicker" data-live-search="true"
+                                    title='{{__('Selecting', ['key' => __('State')])}}...'>
+                                    @foreach($states as $state)
+                                        <option value="{{$state}}">{{$state}}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Payroll Run Time')}}</label>
+                                <input type="time" name="payroll_run_time" id="payroll_run_time" class="form-control"
+                                    placeholder="{{__('Select Time')}}">
+                            </div>
+
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Payroll Run Type')}}</label>
+                                <select name="payroll_run_type" id="payroll_run_type" class="form-control selectpicker">
+                                    <option value="current_month">{{__('Current Month')}}</option>
+                                    <option value="next_month">{{__('Next Month')}}</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6 form-group">
                                 <label>{{__('Company Logo')}} </label>
                                 <input type="file" name="company_logo" id="company_logo" class="form-control"
-                                       placeholder={{trans("file.Optional")}}>
+                                    placeholder={{trans("file.Optional")}}>
                                 <span id="store_logo"></span>
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('GSTIN')}} *</label>
-                                <input type="text" name="gstin" id="gstin" class="form-control" placeholder="{{__('GSTIN')}}">
+                                <input type="text" name="gstin" id="gstin" class="form-control"
+                                    placeholder="{{__('GSTIN')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('PF Establishment ID')}} *</label>
-                                <input type="text" name="pf_registration" id="pf_registration" class="form-control" placeholder="{{__('PF Establishment ID')}}">
+                                <input type="text" name="pf_registration" id="pf_registration" class="form-control"
+                                    placeholder="{{__('PF Establishment ID')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('ESI Code')}} *</label>
-                                <input type="text" name="esi_code" id="esi_code" class="form-control" placeholder="{{__('ESI Code')}}">
+                                <input type="text" name="esi_code" id="esi_code" class="form-control"
+                                    placeholder="{{__('ESI Code')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('TAN Number')}} *</label>
-                                <input type="text" name="tan_number" id="tan_number" class="form-control" placeholder="{{__('TAN Number')}}">
+                                <input type="text" name="tan_number" id="tan_number" class="form-control"
+                                    placeholder="{{__('TAN Number')}}">
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Enter Attendance Radius')}} *</label>
-                                <input type="number" name="attendance_radius" id="attendance_radius" required class="form-control"
-                                       placeholder="{{__('Enter Attendance Radius')}}">
+                                <input type="number" name="attendance_radius" id="attendance_radius" required
+                                    class="form-control" placeholder="{{__('Enter Attendance Radius')}}">
                                 <small>{{__('Enter Attendance Radius in meters')}}</small>
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Payroll Run Date')}} </label>
                                 <input type="number" name="payroll_run_date" id="payroll_run_date" class="form-control"
-                                       placeholder="1-31 (Optional)" min="1" max="31">
+                                    placeholder="1-31 (Optional)" min="1" max="31">
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -179,10 +208,10 @@ $companyTypes = [
                             </div>
 
                             <div class="form-group mx-3" align="center">
-                                <input type="hidden" name="action" id="action"/>
-                                <input type="hidden" name="hidden_id" id="hidden_id"/>
+                                <input type="hidden" name="action" id="action" />
+                                <input type="hidden" name="hidden_id" id="hidden_id" />
                                 <input type="submit" name="action_button" id="action_button" class="btn btn-warning"
-                                       value={{trans('file.Add')}} />
+                                    value={{trans('file.Add')}} />
                             </div>
                         </div>
 
@@ -199,8 +228,7 @@ $companyTypes = [
 
 
 
-    <div class="modal fade" id="company_modal" tabindex="-1" role="dialog" aria-labelledby="basicModal"
-         aria-hidden="true">
+    <div class="modal fade" id="company_modal" tabindex="-1" role="dialog" aria-labelledby="basicModal" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
                 <div class="modal-header">
@@ -294,7 +322,8 @@ $companyTypes = [
 
                                     <tr>
                                         <th>{{trans('file.Address')}}</th>
-                                        <td><p id="address1_id"></p>
+                                        <td>
+                                            <p id="address1_id"></p>
                                             <p id="address2_id"></p>
                                             <p id="city_id"></p>
                                             <p id="state_id"></p>
@@ -355,400 +384,403 @@ $companyTypes = [
 @endsection
 
 @push('scripts')
-<script type="text/javascript">
-    (function($) {
-        "use strict";
-        $(document).ready(function () {
+    <script type="text/javascript">
+        (function ($) {
+            "use strict";
+            $(document).ready(function () {
 
-            $('#company-table').DataTable({
-                initComplete: function () {
-                    this.api().columns([2, 4]).every(function () {
-                        var column = this;
-                        var select = $('<select><option value=""></option></select>')
-                            .appendTo($(column.footer()).empty())
-                            .on('change', function () {
-                                var val = $.fn.dataTable.util.escapeRegex(
-                                    $(this).val()
-                                );
+                $('#company-table').DataTable({
+                    initComplete: function () {
+                        this.api().columns([2, 4]).every(function () {
+                            var column = this;
+                            var select = $('<select><option value=""></option></select>')
+                                .appendTo($(column.footer()).empty())
+                                .on('change', function () {
+                                    var val = $.fn.dataTable.util.escapeRegex(
+                                        $(this).val()
+                                    );
 
-                                column
-                                    .search(val ? '^' + val + '$' : '', true, false)
-                                    .draw();
+                                    column
+                                        .search(val ? '^' + val + '$' : '', true, false)
+                                        .draw();
+                                });
+
+                            column.data().unique().sort().each(function (d, j) {
+                                select.append('<option value="' + d + '">' + d + '</option>');
+                                $('select').selectpicker('refresh');
                             });
-
-                        column.data().unique().sort().each(function (d, j) {
-                            select.append('<option value="' + d + '">' + d + '</option>');
-                            $('select').selectpicker('refresh');
                         });
-                    });
-                },
-                responsive: true,
-                fixedHeader: {
-                    header: true,
-                    footer: true
-                },
-                serverSide: true,
-                ajax: {
-                    url: "{{ route('companies.index') }}",
-                },
-                columns: [
-                    {
-                        data: 'id',
-                        orderable: false,
-                        searchable: false
                     },
-                    {
-                        data: 'company_name',
-                        name: 'company_name',
-
+                    responsive: true,
+                    fixedHeader: {
+                        header: true,
+                        footer: true
                     },
-                    {
-                        data: 'email',
-                        name: 'email'
+                    serverSide: true,
+                    ajax: {
+                        url: "{{ route('companies.index') }}",
                     },
-                    {
-                        data: 'contact_no',
-                        name: 'contact_no'
-                    },
-
-                    {
-                        data: 'city',
-                        name: 'city'
-                    },
-                    {
-                        data: 'country',
-                        name: 'country'
-                    },
-                    {
-                        data: 'attendance_radius',
-                        name: 'attendance_radius'
-                    },
-                    {
-                        data: 'action',
-                        name: 'action',
-                        orderable: false
-                    }
-                ],
-
-
-                "order": [],
-                'language': {
-                    'lengthMenu': '_MENU_ {{__("records per page")}}',
-                    "info": '{{trans("file.Showing")}} _START_ - _END_ (_TOTAL_)',
-                    "search": '{{trans("file.Search")}}',
-                    'paginate': {
-                        'previous': '{{trans("file.Previous")}}',
-                        'next': '{{trans("file.Next")}}'
-                    }
-                },
-
-                'columnDefs': [
-                    {
-                        "orderable": false,
-                        'targets': [0, 6]
-                    },
-                    {
-                        'render': function (data, type, row, meta) {
-                            if (type == 'display') {
-                                data = '<div class="checkbox"><input type="checkbox" class="dt-checkboxes"><label></label></div>';
-                            }
-
-                            return data;
+                    columns: [
+                        {
+                            data: 'id',
+                            orderable: false,
+                            searchable: false
                         },
-                        'checkboxes': {
-                            'selectRow': true,
-                            'selectAllRender': '<div class="checkbox"><input type="checkbox" class="dt-checkboxes"><label></label></div>'
+                        {
+                            data: 'company_name',
+                            name: 'company_name',
+
                         },
-                        'targets': [0]
-                    }
-                ],
-
-
-                'select': {style: 'multi', selector: 'td:first-child'},
-                'lengthMenu': [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                dom: '<"row"lfB>rtip',
-                buttons: [
-                    {
-                        extend: 'pdf',
-                        text: '<i title="export to pdf" class="fa fa-file-pdf-o"></i>',
-                        exportOptions: {
-                            columns: ':visible:Not(.not-exported)',
-                            rows: ':visible'
+                        {
+                            data: 'email',
+                            name: 'email'
                         },
-                    },
-                    {
-                        extend: 'csv',
-                        text: '<i title="export to csv" class="fa fa-file-text-o"></i>',
-                        exportOptions: {
-                            columns: ':visible:Not(.not-exported)',
-                            rows: ':visible'
+                        {
+                            data: 'contact_no',
+                            name: 'contact_no'
                         },
-                    },
-                    {
-                        extend: 'print',
-                        text: '<i title="print" class="fa fa-print"></i>',
-                        exportOptions: {
-                            columns: ':visible:Not(.not-exported)',
-                            rows: ':visible'
+
+                        {
+                            data: 'city',
+                            name: 'city'
                         },
-                    },
-                    {
-                        extend: 'colvis',
-                        text: '<i title="column visibility" class="fa fa-eye"></i>',
-                        columns: ':gt(0)'
-                    },
-                ],
-            });
-        });
-
-
-        $('#create_record').on('click', function () {
-
-            $('.modal-title').text('{{__('Add New Branch')}}');
-            $('#action_button').val('{{trans("file.Add")}}');
-            $('#action').val('{{trans("file.Add")}}');
-            $('#store_logo').html('');
-            $('#formModal').modal('show');
-        });
-
-        $('#sample_form').on('submit', function (event) {
-            event.preventDefault();
-            if ($('#action').val() == '{{trans('file.Add')}}') {
-                $.ajax({
-                    url: "{{ route('companies.store') }}",
-                    method: "POST",
-                    data: new FormData(this),
-                    contentType: false,
-                    cache: false,
-                    processData: false,
-                    dataType: "json",
-                    success: function (data) {
-                        var html = '';
-                        if (data.errors) {
-                            html = '<div class="alert alert-danger">';
-                            for (var count = 0; count < data.errors.length; count++) {
-                                html += '<p>' + data.errors[count] + '</p>';
-                            }
-                            html += '</div>';
+                        {
+                            data: 'country',
+                            name: 'country'
+                        },
+                        {
+                            data: 'attendance_radius',
+                            name: 'attendance_radius'
+                        },
+                        {
+                            data: 'action',
+                            name: 'action',
+                            orderable: false
                         }
-                        if (data.success) {
-                            html = '<div class="alert alert-success">' + data.success + '</div>';
-                            $('#sample_form')[0].reset();
-                            $('select').selectpicker('refresh');
-                            $('#company-table').DataTable().ajax.reload();
-                        }
-                        $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);
-                    }
-                })
-            }
+                    ],
 
-            if ($('#action').val() == '{{trans('file.Edit')}}') {
-                $.ajax({
-                    url: "{{ route('companies.update') }}",
-                    method: "POST",
-                    data: new FormData(this),
-                    contentType: false,
-                    cache: false,
-                    processData: false,
-                    dataType: "json",
-                    success: function (data) {
-                        var html = '';
-                        if (data.errors) {
-                            html = '<div class="alert alert-danger">';
-                            for (var count = 0; count < data.errors.length; count++) {
-                                html += '<p>' + data.errors[count] + '</p>';
-                            }
-                            html += '</div>';
+
+                    "order": [],
+                    'language': {
+                        'lengthMenu': '_MENU_ {{__("records per page")}}',
+                        "info": '{{trans("file.Showing")}} _START_ - _END_ (_TOTAL_)',
+                        "search": '{{trans("file.Search")}}',
+                        'paginate': {
+                            'previous': '{{trans("file.Previous")}}',
+                            'next': '{{trans("file.Next")}}'
                         }
-                        if (data.success) {
-                            html = '<div class="alert alert-success">' + data.success + '</div>';
-                            $('#sample_form')[0].reset();
-                            $('select').selectpicker('refresh');
-                            $('#company-table').DataTable().ajax.reload();
+                    },
+
+                    'columnDefs': [
+                        {
+                            "orderable": false,
+                            'targets': [0, 6]
+                        },
+                        {
+                            'render': function (data, type, row, meta) {
+                                if (type == 'display') {
+                                    data = '<div class="checkbox"><input type="checkbox" class="dt-checkboxes"><label></label></div>';
+                                }
+
+                                return data;
+                            },
+                            'checkboxes': {
+                                'selectRow': true,
+                                'selectAllRender': '<div class="checkbox"><input type="checkbox" class="dt-checkboxes"><label></label></div>'
+                            },
+                            'targets': [0]
                         }
-                        $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);
-                    }
+                    ],
+
+
+                    'select': { style: 'multi', selector: 'td:first-child' },
+                    'lengthMenu': [[10, 25, 50, -1], [10, 25, 50, "All"]],
+                    dom: '<"row"lfB>rtip',
+                    buttons: [
+                        {
+                            extend: 'pdf',
+                            text: '<i title="export to pdf" class="fa fa-file-pdf-o"></i>',
+                            exportOptions: {
+                                columns: ':visible:Not(.not-exported)',
+                                rows: ':visible'
+                            },
+                        },
+                        {
+                            extend: 'csv',
+                            text: '<i title="export to csv" class="fa fa-file-text-o"></i>',
+                            exportOptions: {
+                                columns: ':visible:Not(.not-exported)',
+                                rows: ':visible'
+                            },
+                        },
+                        {
+                            extend: 'print',
+                            text: '<i title="print" class="fa fa-print"></i>',
+                            exportOptions: {
+                                columns: ':visible:Not(.not-exported)',
+                                rows: ':visible'
+                            },
+                        },
+                        {
+                            extend: 'colvis',
+                            text: '<i title="column visibility" class="fa fa-eye"></i>',
+                            columns: ':gt(0)'
+                        },
+                    ],
                 });
-            }
-        });
-
-
-        $(document).on('click', '.edit', function () {
-
-            var id = $(this).attr('id');
-            $('#form_result').html('');
-
-            var target = "{{ url('/organization/companies/edit')}}/" + id;
-
-
-            $.ajax({
-                url: target,
-                dataType: "json",
-                success: function (html) {
-
-
-                    $('#company_name').val(html.data.company_name);
-                    $('#company_type').selectpicker('val', html.data.company_type);
-                    $('#trading_name').val(html.data.trading_name);
-                    $('#registration_no').val(html.data.registration_no);
-                    $('#pan_no').val(html.data.pan_no);
-                    $('#contact_no').val(html.data.contact_no);
-                    $('#email').val(html.data.email);
-                    $('#website').val(html.data.website);
-                    $('#location_id').selectpicker('val', html.data.location_id);
-                    $('#attendance_radius').val(html.data.attendance_radius);
-                    $('#payroll_run_date').val(html.data.payroll_run_date);
-                    $('#gstin').val(html.data.gstin);
-                    $('#pf_code').val(html.data.pf_code);
-                    $('#esi_code').val(html.data.esi_code);
-                    $('#pf_registration').val(html.data.pf_registration);
-                    $('#tan_number').val(html.data.tan_number);
-                    $('#is_active').selectpicker('val', String(html.data.is_active ?? 1));
-                    // Never prefill password on edit
-                    $('#password').val('');
-                    if (html.data.company_logo) {
-                        $('#store_logo').html("<img src={{ URL::to('/public') }}/uploads/company_logo/" + html.data.company_logo + " width='70'  class='img-thumbnail' />");
-                        $('#store_logo').append("<input type='hidden' name='hidden_image' value='" + html.data.company_logo + "'  />");
-                    }
-                    $('#hidden_id').val(html.data.id);
-                    $('.modal-title').text('{{trans('file.Edit')}}');
-                    $('#action_button').val('{{trans('file.Edit')}}');
-                    $('#action').val('{{trans('file.Edit')}}');
-                    $('#formModal').modal('show');
-                }
-            })
-        });
-
-
-        $(document).on('click', '.show_new', function () {
-
-            var id = $(this).attr('id');
-            $('#form_result').html('');
-
-            var target = "{{ url('/organization/companies')}}/" + id;
-
-
-            $.ajax({
-                url: target,
-                dataType: "json",
-                success: function (result) {
-
-                    $('#company_name_id').html(result.data.company_name);
-                    $('#company_type_id').html(result.data.company_type);
-                    $('#trading_name_id').html(result.data.trading_name);
-                    $('#registration_no_id').html(result.data.registration_no);
-                    $('#contact_no_id').html(result.data.contact_no);
-                    $('#email_id').html(result.data.email);
-                    $('#website_id').html(result.data.website);
-                    $('#pan_no_id').html(result.data.pan_no);
-                    $('#address1_id').html(result.data.location.address1);
-                    $('#address2_id').html(result.data.location.address2);
-                    $('#city_id').html(result.data.location.city);
-                    $('#state_id').html(result.data.location.state);
-                    $('#country_id').html(result.data.location.country.name);
-                    $('#attendance_radius_id').html(result.data.attendance_radius);
-                    $('#payroll_run_date_id').html(result.data.payroll_run_date);
-                    $('#zip_id').html(result.data.location.zip);
-                    $('#company_modal').find('#gstin_id').html(result.data.gstin ?? '');
-                    $('#company_modal').find('#pf_code_id').html(result.data.pf_code ?? '');
-                    $('#company_modal').find('#esi_code_id').html(result.data.esi_code ?? '');
-                    $('#company_modal').find('#pf_registration_id').html(result.data.pf_registration ?? '');
-                    $('#company_modal').find('#tan_number_id').html(result.data.tan_number ?? '');
-                    if (result.data.company_logo) {
-                        $('#logo_id').html("<img src={{ URL::to('/public') }}/uploads/company_logo/" + result.data.company_logo + " width='70'  class='img-thumbnail' />");
-                        $('#logo_id').append("<input type='hidden'  name='hidden_image' value='" + result.data.company_logo + "'  />");
-                    }
-                    $('#company_modal').modal('show');
-                    $('.modal-title').text('{{__('Company Info')}}');
-                }
             });
-        });
 
 
-        let lid;
+            $('#create_record').on('click', function () {
 
-        $(document).on('click', '.delete', function () {
-            lid = $(this).attr('id');
-            $('#confirmModal').modal('show');
-            $('.modal-title').text('{{__('DELETE Record')}}');
-            $('#ok_button').text('{{trans('file.OK')}}');
+                $('.modal-title').text('{{__('Add New Branch')}}');
+                $('#action_button').val('{{trans("file.Add")}}');
+                $('#action').val('{{trans("file.Add")}}');
+                $('#store_logo').html('');
+                $('#formModal').modal('show');
+            });
 
-        });
-
-
-        $(document).on('click', '#bulk_delete', function () {
-            let table = $('#company-table').DataTable();
-            let id = [];
-            id = table.rows({selected: true}).ids().toArray();
-            if (id.length > 0) {
-                if (confirm("Are you sure you want to delete the selected company?")) {
+            $('#sample_form').on('submit', function (event) {
+                event.preventDefault();
+                if ($('#action').val() == '{{trans('file.Add')}}') {
                     $.ajax({
-                        url: '{{route('mass_delete_companies')}}',
-                        method: 'POST',
-                        data: {
-                            companyIdArray: id
-                        },
+                        url: "{{ route('companies.store') }}",
+                        method: "POST",
+                        data: new FormData(this),
+                        contentType: false,
+                        cache: false,
+                        processData: false,
+                        dataType: "json",
                         success: function (data) {
-                            let html = '';
+                            var html = '';
+                            if (data.errors) {
+                                html = '<div class="alert alert-danger">';
+                                for (var count = 0; count < data.errors.length; count++) {
+                                    html += '<p>' + data.errors[count] + '</p>';
+                                }
+                                html += '</div>';
+                            }
                             if (data.success) {
                                 html = '<div class="alert alert-success">' + data.success + '</div>';
+                                $('#sample_form')[0].reset();
+                                $('select').selectpicker('refresh');
+                                $('#company-table').DataTable().ajax.reload();
                             }
-                            if (data.error) {
-                                html = '<div class="alert alert-danger">' + data.error + '</div>';
-                            }
-                            table.ajax.reload();
-                            table.rows('.selected').deselect();
-                            if (data.errors) {
-                                html = '<div class="alert alert-danger">' + data.error + '</div>';
-                            }
-                            $('#general_result').html(html).slideDown(300).delay(5000).slideUp(300);
+                            $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);
                         }
+                    })
+                }
 
+                if ($('#action').val() == '{{trans('file.Edit')}}') {
+                    $.ajax({
+                        url: "{{ route('companies.update') }}",
+                        method: "POST",
+                        data: new FormData(this),
+                        contentType: false,
+                        cache: false,
+                        processData: false,
+                        dataType: "json",
+                        success: function (data) {
+                            var html = '';
+                            if (data.errors) {
+                                html = '<div class="alert alert-danger">';
+                                for (var count = 0; count < data.errors.length; count++) {
+                                    html += '<p>' + data.errors[count] + '</p>';
+                                }
+                                html += '</div>';
+                            }
+                            if (data.success) {
+                                html = '<div class="alert alert-success">' + data.success + '</div>';
+                                $('#sample_form')[0].reset();
+                                $('select').selectpicker('refresh');
+                                $('#company-table').DataTable().ajax.reload();
+                            }
+                            $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);
+                        }
                     });
                 }
-            } else {
-
-            }
-
-        });
+            });
 
 
-        $('.close').on('click', function () {
-            $('#sample_form')[0].reset();
-            $('#store_logo').html('');
-            $('#logo_id').html('');
-            $('#company-table').DataTable().ajax.reload();
-            $('select').selectpicker('refresh');
+            $(document).on('click', '.edit', function () {
+
+                var id = $(this).attr('id');
+                $('#form_result').html('');
+
+                var target = "{{ url('/organization/companies/edit')}}/" + id;
 
 
-        });
+                $.ajax({
+                    url: target,
+                    dataType: "json",
+                    success: function (html) {
 
-        $('#ok_button').on('click', function () {
-            var target = "{{ url('/organization/companies/delete')}}/" + lid;
-            $.ajax({
-                url: target,
-                beforeSend: function () {
-                    $('#ok_button').text('{{trans('file.Deleting...')}}');
-                },
-                success: function (data) {
-                    console.log(data);
-                    
-                    let html = '';
-                    if (data.success) {
-                        html = '<div class="alert alert-success">' + data.success + '</div>';
+
+                        $('#company_name').val(html.data.company_name);
+                        $('#company_type').selectpicker('val', html.data.company_type);
+                        $('#trading_name').val(html.data.trading_name);
+                        $('#registration_no').val(html.data.registration_no);
+                        $('#pan_no').val(html.data.pan_no);
+                        $('#contact_no').val(html.data.contact_no);
+                        $('#email').val(html.data.email);
+                        $('#website').val(html.data.website);
+                        $('#location_id').selectpicker('val', html.data.location_id);
+                        $('#attendance_radius').val(html.data.attendance_radius);
+                        $('#payroll_run_date').val(html.data.payroll_run_date);
+                        $('#gstin').val(html.data.gstin);
+                        $('#pf_code').val(html.data.pf_code);
+                        $('#esi_code').val(html.data.esi_code);
+                        $('#pf_registration').val(html.data.pf_registration);
+                        $('#tan_number').val(html.data.tan_number);
+                        $('#is_active').selectpicker('val', String(html.data.is_active ?? 1));
+                        $('#state').selectpicker('val', html.data.state);
+                        $('#payroll_run_time').val(html.data.payroll_run_time);
+                        $('#payroll_run_type').selectpicker('val', html.data.payroll_run_type);
+                        // Never prefill password on edit
+                        $('#password').val('');
+                        if (html.data.company_logo) {
+                            $('#store_logo').html("<img src={{ URL::to('/public') }}/uploads/company_logo/" + html.data.company_logo + " width='70'  class='img-thumbnail' />");
+                            $('#store_logo').append("<input type='hidden' name='hidden_image' value='" + html.data.company_logo + "'  />");
+                        }
+                        $('#hidden_id').val(html.data.id);
+                        $('.modal-title').text('{{trans('file.Edit')}}');
+                        $('#action_button').val('{{trans('file.Edit')}}');
+                        $('#action').val('{{trans('file.Edit')}}');
+                        $('#formModal').modal('show');
                     }
-                    if (data.error) {
-                        html = '<div class="alert alert-danger">' + data.error + '</div>';
+                })
+            });
+
+
+            $(document).on('click', '.show_new', function () {
+
+                var id = $(this).attr('id');
+                $('#form_result').html('');
+
+                var target = "{{ url('/organization/companies')}}/" + id;
+
+
+                $.ajax({
+                    url: target,
+                    dataType: "json",
+                    success: function (result) {
+
+                        $('#company_name_id').html(result.data.company_name);
+                        $('#company_type_id').html(result.data.company_type);
+                        $('#trading_name_id').html(result.data.trading_name);
+                        $('#registration_no_id').html(result.data.registration_no);
+                        $('#contact_no_id').html(result.data.contact_no);
+                        $('#email_id').html(result.data.email);
+                        $('#website_id').html(result.data.website);
+                        $('#pan_no_id').html(result.data.pan_no);
+                        $('#address1_id').html(result.data.location.address1);
+                        $('#address2_id').html(result.data.location.address2);
+                        $('#city_id').html(result.data.location.city);
+                        $('#state_id').html(result.data.location.state);
+                        $('#country_id').html(result.data.location.country.name);
+                        $('#attendance_radius_id').html(result.data.attendance_radius);
+                        $('#payroll_run_date_id').html(result.data.payroll_run_date);
+                        $('#zip_id').html(result.data.location.zip);
+                        $('#company_modal').find('#gstin_id').html(result.data.gstin ?? '');
+                        $('#company_modal').find('#pf_code_id').html(result.data.pf_code ?? '');
+                        $('#company_modal').find('#esi_code_id').html(result.data.esi_code ?? '');
+                        $('#company_modal').find('#pf_registration_id').html(result.data.pf_registration ?? '');
+                        $('#company_modal').find('#tan_number_id').html(result.data.tan_number ?? '');
+                        if (result.data.company_logo) {
+                            $('#logo_id').html("<img src={{ URL::to('/public') }}/uploads/company_logo/" + result.data.company_logo + " width='70'  class='img-thumbnail' />");
+                            $('#logo_id').append("<input type='hidden'  name='hidden_image' value='" + result.data.company_logo + "'  />");
+                        }
+                        $('#company_modal').modal('show');
+                        $('.modal-title').text('{{__('Company Info')}}');
                     }
-                    setTimeout(function () {
-                        $('#general_result').html(html).slideDown(300).delay(5000).slideUp(300);
-                        $('#confirmModal').modal('hide');
-                        $('#company-table').DataTable().ajax.reload();
-                    }, 2000);
+                });
+            });
+
+
+            let lid;
+
+            $(document).on('click', '.delete', function () {
+                lid = $(this).attr('id');
+                $('#confirmModal').modal('show');
+                $('.modal-title').text('{{__('DELETE Record')}}');
+                $('#ok_button').text('{{trans('file.OK')}}');
+
+            });
+
+
+            $(document).on('click', '#bulk_delete', function () {
+                let table = $('#company-table').DataTable();
+                let id = [];
+                id = table.rows({ selected: true }).ids().toArray();
+                if (id.length > 0) {
+                    if (confirm("Are you sure you want to delete the selected company?")) {
+                        $.ajax({
+                            url: '{{route('mass_delete_companies')}}',
+                            method: 'POST',
+                            data: {
+                                companyIdArray: id
+                            },
+                            success: function (data) {
+                                let html = '';
+                                if (data.success) {
+                                    html = '<div class="alert alert-success">' + data.success + '</div>';
+                                }
+                                if (data.error) {
+                                    html = '<div class="alert alert-danger">' + data.error + '</div>';
+                                }
+                                table.ajax.reload();
+                                table.rows('.selected').deselect();
+                                if (data.errors) {
+                                    html = '<div class="alert alert-danger">' + data.error + '</div>';
+                                }
+                                $('#general_result').html(html).slideDown(300).delay(5000).slideUp(300);
+                            }
+
+                        });
+                    }
+                } else {
+
                 }
-            })
-        });
 
-    })(jQuery);
-</script>
+            });
+
+
+            $('.close').on('click', function () {
+                $('#sample_form')[0].reset();
+                $('#store_logo').html('');
+                $('#logo_id').html('');
+                $('#company-table').DataTable().ajax.reload();
+                $('select').selectpicker('refresh');
+
+
+            });
+
+            $('#ok_button').on('click', function () {
+                var target = "{{ url('/organization/companies/delete')}}/" + lid;
+                $.ajax({
+                    url: target,
+                    beforeSend: function () {
+                        $('#ok_button').text('{{trans('file.Deleting...')}}');
+                    },
+                    success: function (data) {
+                        console.log(data);
+
+                        let html = '';
+                        if (data.success) {
+                            html = '<div class="alert alert-success">' + data.success + '</div>';
+                        }
+                        if (data.error) {
+                            html = '<div class="alert alert-danger">' + data.error + '</div>';
+                        }
+                        setTimeout(function () {
+                            $('#general_result').html(html).slideDown(300).delay(5000).slideUp(300);
+                            $('#confirmModal').modal('hide');
+                            $('#company-table').DataTable().ajax.reload();
+                        }, 2000);
+                    }
+                })
+            });
+
+        })(jQuery);
+    </script>
 @endpush

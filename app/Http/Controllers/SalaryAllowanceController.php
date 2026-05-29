@@ -56,12 +56,13 @@ class SalaryAllowanceController extends Controller {
 		if ($logged_user->can('store-details-employee'))
 		{
 			$validator = Validator::make($request->only('month_year','allowance_title', 'allowance_amount',
-				'is_taxable'),
+				'is_taxable', 'is_esic_applicable'),
 				[
 					'month_year' => 'required',
 					'allowance_title' => 'required',
 					'allowance_amount' => 'required|numeric',
 					'is_taxable' => 'required',
+					'is_esic_applicable' => 'required',
 				]
 			);
 
@@ -80,6 +81,7 @@ class SalaryAllowanceController extends Controller {
 			$data['employee_id'] = $employee->id;
 			$data['allowance_amount'] = $request->allowance_amount;
 			$data ['is_taxable'] = $request->is_taxable;
+			$data ['is_esic_applicable'] = $request->is_esic_applicable;
 
 			SalaryAllowance::create($data);
 
@@ -109,12 +111,13 @@ class SalaryAllowanceController extends Controller {
 			$id = $request->hidden_id;
 
 			$validator = Validator::make($request->only('month_year','allowance_title', 'allowance_amount',
-				'is_taxable'),
+				'is_taxable', 'is_esic_applicable'),
 				[
 					'month_year' => 'required',
 					'allowance_title' => 'required',
 					'allowance_amount' => 'required|numeric',
 					'is_taxable' => 'required',
+					'is_esic_applicable' => 'required',
 				]
 			);
 
@@ -131,6 +134,7 @@ class SalaryAllowanceController extends Controller {
 			$data['allowance_title'] = $request->allowance_title;
 			$data['allowance_amount'] = $request->allowance_amount;
 			$data ['is_taxable'] = $request->is_taxable;
+			$data ['is_esic_applicable'] = $request->is_esic_applicable;
 
 			SalaryAllowance::whereId($id)->update($data);
 

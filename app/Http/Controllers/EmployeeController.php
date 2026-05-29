@@ -94,6 +94,7 @@ class EmployeeController extends Controller
         $ctx = app(EmployeePayrollContextService::class);
 
         $data['pf_enabled'] = $request->boolean('pf_enabled', true);
+        $data['is_pt_applicable'] = $request->boolean('is_pt_applicable', true);
         $data['pf_wage_basis'] = in_array($request->input('pf_wage_basis'), [
             StatutoryService::PF_WAGE_BASIS_CEILING,
             StatutoryService::PF_WAGE_BASIS_ACTUAL,
@@ -103,6 +104,7 @@ class EmployeeController extends Controller
         $data['pf_deduct_lop'] = $request->boolean('pf_deduct_lop', false);
         $data['esi_enabled'] = $request->boolean('esi_enabled', true);
         $data['esi_deduct_lop'] = $request->boolean('esi_deduct_lop', false);
+        $data['esi_deduct_above_ceiling'] = $request->boolean('esi_deduct_above_ceiling', false);
         $data['hra_residence_city_type'] = $request->input('hra_residence_city_type', 'non_metro');
 
         $ptState = trim((string) $request->professional_tax_state);
@@ -112,10 +114,15 @@ class EmployeeController extends Controller
         $data['professional_tax_state'] = $ptState !== '' ? $ptState : null;
 
         $data['esic_number'] = $request->esic_number;
+        $data['encrypted_esic_number'] = $request->esic_number;
         $data['pf_number'] = $request->pf_number;
+        $data['encrypted_pf_number'] = $request->pf_number;
         $data['uan_number'] = $request->uan_number;
+        $data['encrypted_uan_number'] = $request->uan_number;
         $data['pan_number'] = $request->pan_number;
+        $data['encrypted_pan_number'] = $request->pan_number;
         $data['aadhaar_number'] = $request->aadhaar_number;
+        $data['encrypted_aadhaar_number'] = $request->aadhaar_number;
         $data['tax_regime'] = $request->tax_regime;
 
         return $data;
@@ -297,6 +304,7 @@ class EmployeeController extends Controller
                         'pf_deduct_lop',
                         'esi_enabled',
                         'esi_deduct_lop',
+                        'esi_deduct_above_ceiling',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -331,6 +339,7 @@ class EmployeeController extends Controller
                         'pf_deduct_lop' => 'nullable|boolean',
                         'esi_enabled' => 'nullable|boolean',
                         'esi_deduct_lop' => 'nullable|boolean',
+                        'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
@@ -344,7 +353,7 @@ class EmployeeController extends Controller
                     if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
                     }
-                    if ($request->boolean('pf_enabled') && ! preg_match('/^\d{12}$/', (string) $request->uan_number)) {
+                    if ($request->boolean('pf_enabled') && !preg_match('/^\d{12}$/', (string) $request->uan_number)) {
                         $validator->errors()->add('uan_number', __('UAN number (12 digits) is required when PF is enabled.'));
                     }
                 });
@@ -614,6 +623,7 @@ class EmployeeController extends Controller
                         'pf_deduct_lop',
                         'esi_enabled',
                         'esi_deduct_lop',
+                        'esi_deduct_above_ceiling',
                         'bank_name',
                         'account_number',
                         'ifsc_code',
@@ -624,7 +634,7 @@ class EmployeeController extends Controller
                         'first_name' => 'required',
                         'last_name' => 'required',
                         'username' => 'required|unique:users,username,' . $employee,
-                        'staff_id' => 'required|numeric|unique:employees,staff_id,' . $employee,
+                        'staff_id' => 'required|alpha_num|unique:employees,staff_id,' . $employee,
                         'email' => 'nullable|email|unique:users,email,' . $employee,
                         'contact_no' => 'required|numeric|unique:users,contact_no,' . $employee,
                         'date_of_birth' => 'required',
@@ -647,6 +657,7 @@ class EmployeeController extends Controller
                         'pf_deduct_lop' => 'nullable|boolean',
                         'esi_enabled' => 'nullable|boolean',
                         'esi_deduct_lop' => 'nullable|boolean',
+                        'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
                         'bank_name' => 'nullable',
                         'account_number' => 'nullable',
@@ -660,7 +671,7 @@ class EmployeeController extends Controller
                     if (!$this->isAssignableRole($request->input('role_users_id'), $request->input('company_id'))) {
                         $validator->errors()->add('role_users_id', __('The selected role does not belong to the selected branch.'));
                     }
-                    if ($request->boolean('pf_enabled') && ! preg_match('/^\d{12}$/', (string) $request->uan_number)) {
+                    if ($request->boolean('pf_enabled') && !preg_match('/^\d{12}$/', (string) $request->uan_number)) {
                         $validator->errors()->add('uan_number', __('UAN number (12 digits) is required when PF is enabled.'));
                     }
                 });
