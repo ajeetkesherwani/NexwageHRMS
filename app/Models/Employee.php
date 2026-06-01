@@ -71,12 +71,19 @@ class Employee extends Model
 		'pf_deduct_lop',
 		'esi_enabled',
 		'esi_deduct_lop',
+		'esi_deduct_above_ceiling',
 		'pan_number',
 		'aadhaar_number',
 		'tax_regime',
 		'professional_tax_state',
 		'hra_residence_city_type',
 		'blood_grp',
+		'encrypted_pan_number',
+		'encrypted_aadhaar_number',
+		'encrypted_uan_number',
+		'encrypted_pf_number',
+		'encrypted_esic_number',
+		'is_pt_applicable',
 	];
 
     protected $casts = [
@@ -85,11 +92,13 @@ class Employee extends Model
         'pf_deduct_lop' => 'boolean',
         'esi_enabled' => 'boolean',
         'esi_deduct_lop' => 'boolean',
-        'pf_number' => LegacyEncrypted::class,
-        'uan_number' => LegacyEncrypted::class,
-        'pan_number' => LegacyEncrypted::class,
-        'aadhaar_number' => LegacyEncrypted::class,
-        'esic_number' => LegacyEncrypted::class,
+        'esi_deduct_above_ceiling' => 'boolean',
+        'is_pt_applicable' => 'boolean',
+        'encrypted_pf_number' => LegacyEncrypted::class,
+        'encrypted_uan_number' => LegacyEncrypted::class,
+        'encrypted_pan_number' => LegacyEncrypted::class,
+        'encrypted_aadhaar_number' => LegacyEncrypted::class,
+        'encrypted_esic_number' => LegacyEncrypted::class,
     ];
 
 	public function getFullNameAttribute()

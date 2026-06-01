@@ -65,11 +65,11 @@ class EmployeeTaxDeclarationController extends Controller
     public function update(Request $request, $id)
     {
         $logged_user = auth()->user();
-        
+
         try {
             $taxDeclaration = EmployeeTaxDeclaration::findOrFail($id);
             $employee = Employee::find($taxDeclaration->employee_id);
-            
+
             if ($logged_user->can('modify-details-employee') || $logged_user->id == $employee->id) {
                 if (!in_array($taxDeclaration->status, ['draft', 'pending'])) {
                     return response()->json(['error' => __('Cannot edit submitted declarations.')]);
@@ -112,16 +112,16 @@ class EmployeeTaxDeclarationController extends Controller
     public function destroy($id)
     {
         $logged_user = auth()->user();
-        
+
         try {
             $taxDeclaration = EmployeeTaxDeclaration::findOrFail($id);
             $employee = Employee::find($taxDeclaration->employee_id);
-            
+
             if ($logged_user->can('modify-details-employee') || $logged_user->id == $employee->id) {
                 if (!in_array($taxDeclaration->status, ['draft', 'pending'])) {
                     return response()->json(['error' => __('Cannot delete submitted declarations.')]);
                 }
-                
+
                 $taxDeclaration->delete();
                 return response()->json(['success' => __('Declaration deleted successfully.')]);
             }

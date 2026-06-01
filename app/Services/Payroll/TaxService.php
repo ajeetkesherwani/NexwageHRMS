@@ -4,41 +4,64 @@ namespace App\Services\Payroll;
 
 class TaxService
 {
+    protected $taxConfig;
+
+    public function __construct(TaxConfigurationService $taxConfig)
+    {
+        $this->taxConfig = $taxConfig;
+    }
+
     /**
      * Calculate comprehensive tax and return detailed breakdown.
      */
-    public function calculateTDS($annualGross, $ytdTaxDeducted = 0, $remainingMonths = 12, $regime = 'new', $deductions80C = 0, $otherDeductions = 0)
-    {
+    public function calculateTDS(
+        $annualGross,
+        $ytdTaxDeducted = 0,
+        $remainingMonths = 12,
+        $regime = 'new',
+        $deductions80C = 0,
+        $otherDeductions = 0,
+        $specialIncomes = [], // e.g. ['stcg_111a' => 50000, 'ltcg_112a' => 100000]
+        $companyId = null,
+        $financialYear = '2024-2025'
+    ) {
         if ($remainingMonths <= 0) {
             $remainingMonths = 1; // Prevent division by zero
         }
 
         $taxableIncome = $this->calculateTaxableIncome($annualGross, $regime, $deductions80C, $otherDeductions);
         
-        $baseTax = ($regime === 'new')
-            ? $this->calculateNewRegimeBaseTax($taxableIncome)
-            : $this->calculateOldRegimeBaseTax($taxableIncome);
+        $baseTax = $this->calculateSlabTax($taxableIncome, $regime, $companyId, $financialYear);
+        
+        $specialTax = $this->calculateSpecialRateTax($specialIncomes, $companyId, $financialYear);
 
-        $rebate = $this->calculate87ARebate($taxableIncome, $baseTax, $regime);
-        $taxAfterRebate = max(0, $baseTax - $rebate);
+        $totalBaseTax = $baseTax + $specialTax;
 
-        $surchargeData = $this->calculateSurchargeAndMarginalRelief($taxableIncome, $taxAfterRebate, $regime);
+        $rebate = $this->calculate87ARebate($taxableIncome, $baseTax, $regime); // Rebate only on base slab tax usually, but sometimes total depending on laws
+        $taxAfterRebate = max(0, $totalBaseTax - $rebate);
+
+        // Include special incomes in total income for surcharge threshold calculation
+        $totalIncomeForSurcharge = $taxableIncome + array_sum($specialIncomes);
+        
+        $surchargeData = $this->calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $taxAfterRebate, $regime, $companyId, $financialYear);
         $surcharge = $surchargeData['surcharge'];
         $marginalRelief = $surchargeData['marginal_relief'];
         
         $taxAfterSurcharge = max(0, $taxAfterRebate + $surcharge - $marginalRelief);
 
-        $cessRate = config('tax.cess_rate', 0.04);
+        $cessRate = $this->taxConfig->getCessRate($companyId, $financialYear) / 100;
         $cess = round($taxAfterSurcharge * $cessRate, 2);
         
         $totalAnnualTax = round($taxAfterSurcharge + $cess, 2);
         $remainingTax = max(0, $totalAnnualTax - $ytdTaxDeducted);
         $monthlyTds = round($remainingTax / $remainingMonths, 2);
 
-        return [
+        $breakdown = [
             'gross_income' => $annualGross,
             'total_deductions' => ($regime === 'old') ? ($annualGross - $taxableIncome) : 0,
             'taxable_income' => $taxableIncome,
+            'special_incomes' => $specialIncomes,
+            'special_tax' => $specialTax,
             'base_tax' => $baseTax,
             'rebate_87a' => $rebate,
             'surcharge' => $surcharge,
@@ -49,6 +72,10 @@ class TaxService
             'remaining_months' => $remainingMonths,
             'monthly_tds' => $monthlyTds
         ];
+
+        // dump('TDS Step-by-Step Debug:', $breakdown);
+
+        return $breakdown;
     }
 
     protected function calculateTaxableIncome($annualGross, $regime, $deductions80C, $otherDeductions)
@@ -64,28 +91,29 @@ class TaxService
         }
     }
 
-    protected function calculateBaseTax($taxableIncome, $slabs)
+    protected function calculateSlabTax($taxableIncome, $regime, $companyId, $financialYear)
     {
+        $slabs = $this->taxConfig->getSlabs($companyId, $regime, $financialYear);
         $tax = 0;
+
         foreach ($slabs as $slab) {
-            if ($taxableIncome > $slab['min']) {
-                $taxableAmountInSlab = $slab['max'] ? min($taxableIncome, $slab['max']) - $slab['min'] : $taxableIncome - $slab['min'];
-                $tax += $taxableAmountInSlab * $slab['rate'];
+            if ($taxableIncome > $slab->min_amount) {
+                $taxableAmountInSlab = $slab->max_amount ? min($taxableIncome, $slab->max_amount) - $slab->min_amount : $taxableIncome - $slab->min_amount;
+                $tax += $taxableAmountInSlab * ($slab->tax_rate / 100);
             }
         }
+
         return round($tax, 2);
     }
 
-    protected function calculateNewRegimeBaseTax($taxableIncome)
+    protected function calculateSpecialRateTax($specialIncomes, $companyId, $financialYear)
     {
-        $slabs = config('tax.new_regime.slabs', []);
-        return $this->calculateBaseTax($taxableIncome, $slabs);
-    }
-
-    protected function calculateOldRegimeBaseTax($taxableIncome)
-    {
-        $slabs = config('tax.old_regime.slabs', []);
-        return $this->calculateBaseTax($taxableIncome, $slabs);
+        $specialTax = 0;
+        foreach ($specialIncomes as $type => $amount) {
+            $rate = $this->taxConfig->getSpecialRate($companyId, $financialYear, $type);
+            $specialTax += $amount * ($rate / 100);
+        }
+        return round($specialTax, 2);
     }
 
     protected function calculate87ARebate($taxableIncome, $baseTax, $regime)
@@ -97,7 +125,6 @@ class TaxService
             if ($taxableIncome <= $limit) return min($baseTax, $maxRebate);
             
             // Marginal Relief for 87A (New Regime)
-            // If taxable income slightly exceeds limit: tax shouldn't exceed income above limit.
             $incomeAboveLimit = $taxableIncome - $limit;
             $taxPayable = $incomeAboveLimit;
             if ($baseTax > $taxPayable && $incomeAboveLimit <= $maxRebate) {
@@ -109,21 +136,24 @@ class TaxService
         return 0;
     }
 
-    protected function calculateSurchargeAndMarginalRelief($taxableIncome, $baseTax, $regime)
+    protected function calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $baseTax, $regime, $companyId, $financialYear)
     {
-        $surchargeSlabs = config("tax.{$regime}_regime.surcharge_slabs", []);
+        $surchargeSlabs = $this->taxConfig->getSurcharges($companyId, $regime, $financialYear);
         
         $rate = 0;
         $threshold = 0;
 
-        // Since slabs are in order, reverse them to find the highest applicable threshold
-        $reversedSlabs = array_reverse($surchargeSlabs);
-        foreach ($reversedSlabs as $slab) {
-            if ($taxableIncome > $slab['min']) {
-                $rate = $slab['rate'];
-                $threshold = $slab['min'];
-                break;
+        // Find applicable surcharge
+        $applicableSlab = null;
+        foreach ($surchargeSlabs as $slab) {
+            if ($totalIncomeForSurcharge > $slab->min_amount) {
+                $applicableSlab = $slab;
             }
+        }
+
+        if ($applicableSlab) {
+            $rate = $applicableSlab->surcharge_rate / 100;
+            $threshold = $applicableSlab->min_amount;
         }
 
         $surcharge = 0;
@@ -133,23 +163,19 @@ class TaxService
             $surcharge = $baseTax * $rate;
             
             // Calculate Marginal Relief
-            $baseTaxOnThreshold = ($regime === 'new') 
-                ? $this->calculateNewRegimeBaseTax($threshold) 
-                : $this->calculateOldRegimeBaseTax($threshold);
+            $baseTaxOnThreshold = $this->calculateSlabTax($threshold, $regime, $companyId, $financialYear);
             
-            // Calculate surcharge on the threshold amount itself
             $thresholdRate = 0;
-            foreach ($reversedSlabs as $slab) {
-                if ($threshold > $slab['min']) {
-                    $thresholdRate = $slab['rate'];
-                    break;
+            foreach ($surchargeSlabs as $slab) {
+                if ($threshold > $slab->min_amount && $slab->min_amount < $applicableSlab->min_amount) {
+                    $thresholdRate = $slab->surcharge_rate / 100;
                 }
             }
             $surchargeOnThreshold = $baseTaxOnThreshold * $thresholdRate;
 
             $totalTaxOnThreshold = $baseTaxOnThreshold + $surchargeOnThreshold;
             $totalTaxCalculated = $baseTax + $surcharge;
-            $extraIncome = $taxableIncome - $threshold;
+            $extraIncome = $totalIncomeForSurcharge - $threshold;
 
             if ($totalTaxCalculated > ($totalTaxOnThreshold + $extraIncome)) {
                 $marginalRelief = $totalTaxCalculated - ($totalTaxOnThreshold + $extraIncome);

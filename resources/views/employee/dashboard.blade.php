@@ -410,6 +410,7 @@
                                                         'pfDeductLop' => $employee->pf_deduct_lop ?? false,
                                                         'esiEnabled' => $employee->esi_enabled ?? true,
                                                         'esiDeductLop' => $employee->esi_deduct_lop ?? false,
+                                                        'esiDeductAboveCeiling' => $employee->esi_deduct_above_ceiling ?? false,
                                                         'indianStates' => $indianStates ?? collect(),
                                                         'esicNumber' => $employee->esic_number,
                                                         'pfNumber' => $employee->pf_number,
@@ -419,6 +420,7 @@
                                                         'taxRegime' => $employee->tax_regime,
                                                         'hraCityType' => $employee->hra_residence_city_type ?? 'non_metro',
                                                         'professionalTaxState' => $employee->professional_tax_state,
+                                                        'isPtApplicable' => $employee->is_pt_applicable ?? true,
                                                     ])
                                                     <input type="hidden" name="tax_regime_hidden" value="{{ $employee->tax_regime }}"/>
                                                     <input type="hidden" name="hra_residence_city_type_hidden" value="{{ $employee->hra_residence_city_type ?? 'non_metro' }}"/>

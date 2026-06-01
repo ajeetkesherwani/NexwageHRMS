@@ -53,6 +53,18 @@
 
             },
             {
+                data: 'is_esic_applicable',
+                name: 'is_esic_applicable',
+                render: function (data, type, row) {
+                    if (data == 1) {
+                        return "{{trans('file.Yes')}}";
+                    } else {
+                        return "{{trans('file.No')}}"
+                    }
+                }
+
+            },
+            {
                 data: 'allowance_title',
                 name: 'allowance_title'
             },
@@ -197,6 +209,7 @@
                 $('#allowance_amount').val(html.data.allowance_amount);
                 $('#allowance_title').val(html.data.allowance_title);
                 $('#allowance_is_taxable').selectpicker('val', html.data.is_taxable);
+                $('#allowance_is_esic_applicable').selectpicker('val', html.data.is_esic_applicable);
 
                 $('#allowance_hidden_id').val(html.data.id);
                 $('.modal-title').text('{{trans('file.Edit')}}');

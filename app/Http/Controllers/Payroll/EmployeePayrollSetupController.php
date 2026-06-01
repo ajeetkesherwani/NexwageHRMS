@@ -100,12 +100,12 @@ class EmployeePayrollSetupController extends Controller
                 $codeUpper = strtoupper(trim((string) $master->code));
 
                 if ($current) {
-                    $assigned = min((float) $current->amount, $max);
+                    $assigned = (float) $current->amount;
                 } elseif ($codeUpper === 'HRA' && $savedHraAmount !== null && $savedHraAmount > 0) {
-                    $assigned = min(round($savedHraAmount, 2), $max);
+                    $assigned = round($savedHraAmount, 2);
                 } elseif ($codeUpper === 'HRA' && $basicForHra > 0) {
                     $rawHra = round($basicForHra * ($hraPct / 100), 2);
-                    $assigned = min($rawHra, $max);
+                    $assigned = $rawHra;
                 } else {
                     $assigned = $max;
                 }
@@ -114,8 +114,8 @@ class EmployeePayrollSetupController extends Controller
                 if ($codeUpper === 'HRA') {
                     if ($basicForHra > 0 || ($savedHraAmount !== null && $savedHraAmount > 0)) {
                         $rawHra = $savedHraAmount ?? round($basicForHra * ($hraPct / 100), 2);
-                        $suggested = min($rawHra, $max);
-                        $hraHint = __('Suggested HRA: ₹:amt (:pct% of basic :basic). Capped by branch max.', [
+                        $suggested = $rawHra;
+                        $hraHint = __('Suggested HRA: ₹:amt (:pct% of basic :basic).', [
                             'amt' => number_format($suggested, 2),
                             'pct' => rtrim(rtrim(number_format($hraPct, 1), '0'), '.'),
                             'basic' => $this->formatMoney($basicForHra),
@@ -141,6 +141,7 @@ class EmployeePayrollSetupController extends Controller
                     'branch_max_formatted' => $this->formatMoney($max),
                     'amount' => $assigned,
                     'is_assigned' => (bool) $current,
+                    'is_esic_applicable' => $current && $current->is_esic_applicable !== null ? (bool) $current->is_esic_applicable : (bool) $master->is_esic_applicable,
                     'hra_hint' => $hraHint,
                     'duration_from_month' => $current ? PayrollMonthYearHelper::formatFromDate($current->effective_from) : '',
                     'duration_to_month' => $current && $current->effective_to
@@ -152,7 +153,6 @@ class EmployeePayrollSetupController extends Controller
                 $max = $this->perquisiteBranchMax($master);
                 $current = $activePerquisites->get($master->id);
                 $assigned = $current ? (float) $current->assigned_amount : $max;
-                $assigned = min($assigned, $max);
 
                 return [
                     'perquisite_definition_id' => $master->id,
@@ -191,6 +191,7 @@ class EmployeePayrollSetupController extends Controller
             'allowances.*.salary_component_id' => 'required|integer',
             'allowances.*.amount' => 'nullable|numeric|min:0',
             'allowances.*.enabled' => 'nullable',
+            'allowances.*.is_esic_applicable' => 'nullable',
             'allowances.*.duration_from_month' => 'nullable|string',
             'allowances.*.duration_to_month' => 'nullable|string',
             'perquisites' => 'nullable|array',
@@ -275,13 +276,7 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                if ($amount > $max) {
-                    $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
-                        'name' => $component->name,
-                        'amount' => number_format($amount, 2),
-                        'max' => number_format($max, 2),
-                    ]);
-                }
+
 
                 $errors = array_merge($errors, $this->validateDurationFields($row, $component->name));
             }
@@ -313,13 +308,7 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                if ($amount > $max) {
-                    $errors[] = __(':name: assigned amount (₹:amount) cannot exceed branch max (₹:max).', [
-                        'name' => $def->name,
-                        'amount' => number_format($amount, 2),
-                        'max' => number_format($max, 2),
-                    ]);
-                }
+
 
                 $errors = array_merge($errors, $this->validateDurationFields($row, $def->name));
             }
@@ -402,7 +391,7 @@ class EmployeePayrollSetupController extends Controller
                 ->allowances()
                 ->findOrFail($componentId);
             $max = $this->allowanceBranchMax($master, $designationDefaults);
-            $amount = min(round((float) $row['amount'], 2), $max);
+            $amount = round((float) $row['amount'], 2);
             $fromMonth = trim($row['duration_from_month'] ?? '');
             $toMonth = trim($row['duration_to_month'] ?? '');
 
@@ -416,6 +405,7 @@ class EmployeePayrollSetupController extends Controller
                 'effective_from' => PayrollMonthYearHelper::toFirstDate($fromMonth),
                 'effective_to' => PayrollMonthYearHelper::toLastDateOfMonth($toMonth),
                 'is_active' => true,
+                'is_esic_applicable' => $row['is_esic_applicable'] ?? 0,
             ]);
         }
     }
@@ -434,7 +424,7 @@ class EmployeePayrollSetupController extends Controller
             $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
                 ->findOrFail($row['perquisite_definition_id']);
             $max = $this->perquisiteBranchMax($def);
-            $amount = min(round((float) $row['amount'], 2), $max);
+            $amount = round((float) $row['amount'], 2);
             $fromMonth = trim($row['duration_from_month'] ?? '');
             $toMonth = trim($row['duration_to_month'] ?? '');
 

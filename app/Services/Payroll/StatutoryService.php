@@ -34,12 +34,9 @@ class StatutoryService
         return round(min($basic, self::PF_WAGE_CEILING), 2);
     }
 
-    /**
-     * Employee PF on resolved wage. Ceiling basis caps at ₹1800; actual wages: 12% with no cap.
-     */
     public function calculatePF(float $basic, ?Employee $employee = null): float
     {
-        if ($employee && ! ($employee->pf_enabled ?? true)) {
+        if ($employee && !($employee->pf_enabled ?? true)) {
             return 0.0;
         }
 
@@ -47,14 +44,15 @@ class StatutoryService
             return 0.0;
         }
 
-        $wage = $this->resolvePfWage($basic, $employee);
-        $raw = round($wage * self::PF_EMPLOYEE_RATE, 2);
-
         $basis = $employee?->pf_wage_basis ?? self::PF_WAGE_BASIS_CEILING;
+
         if ($basis === self::PF_WAGE_BASIS_ACTUAL) {
-            return $raw;
+            // Deduct 12% from overall basic salary
+            return round($basic * self::PF_EMPLOYEE_RATE, 2);
         }
 
+        // Statutory ceiling: 12% of basic, capped at 1800
+        $raw = round($basic * self::PF_EMPLOYEE_RATE, 2);
         return round(min($raw, self::PF_MONTHLY_CAP), 2);
     }
 
@@ -74,11 +72,15 @@ class StatutoryService
 
     public function isEligibleForESI(Employee $employee, float $gross, $batch = null): bool
     {
-        if (! ($employee->esi_enabled ?? true)) {
+        if (!($employee->esi_enabled ?? true)) {
             return false;
         }
 
         if ($gross <= self::ESI_GROSS_THRESHOLD) {
+            return true;
+        }
+
+        if ($employee->esi_deduct_above_ceiling ?? false) {
             return true;
         }
 
@@ -105,10 +107,9 @@ class StatutoryService
      */
     public function calculateESI(float $gross, bool $isEligible = true): float
     {
-        if (! $isEligible || $gross <= 0) {
+        if (!$isEligible || $gross <= 0) {
             return 0.0;
         }
-
         return (float) ceil($gross * 0.0075);
     }
 
@@ -152,7 +153,7 @@ class StatutoryService
     {
         $rules = config('payroll.default_pt_by_state', []);
 
-        if (! isset($rules[$state])) {
+        if (!isset($rules[$state])) {
             return 0.0;
         }
 
@@ -175,9 +176,9 @@ class StatutoryService
         ?bool $esiEligible = null
     ): array {
         $pfEnabled = $employee ? ($employee->pf_enabled ?? true) : true;
-        $hasUan = $employee ? ! empty(trim((string) $employee->uan_number)) : true;
+        $hasUan = $employee ? !empty(trim((string) $employee->uan_number)) : true;
 
-        if (! $pfEnabled || ! $hasUan) {
+        if (!$pfEnabled || !$hasUan) {
             return [
                 'pf_employer' => 0.0,
                 'eps_employer' => 0.0,

@@ -19,6 +19,7 @@
                     <th width="40"><input type="checkbox" id="ps_all_allowances" title="{{ __('Assign') }}"></th>
                     <th>{{ __('Component') }}</th>
                     <th>{{ __('Frequency') }}</th>
+                    <th>{{ __('ESI Applicable') }}</th>
                     <th>{{ __('Branch max') }}</th>
                     <th style="min-width:110px">{{ __('Duration from') }} *</th>
                     <th style="min-width:110px">{{ __('Duration to') }} *</th>
