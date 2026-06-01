@@ -16,16 +16,14 @@
             var $container = $(this).closest('form, .modal-body, .card-body, section');
             var isPercentage = calcType === 'percentage';
             var isPerUnit = calcType === 'per_unit';
-            var $baseFields = $container.find('.calc-base-field');
             var $unitFields = $container.find('.calc-unit-field');
             var $fixedFields = $container.find('.calc-fixed-field');
 
-            $baseFields.toggle(isPercentage);
             $unitFields.toggle(isPerUnit);
             $fixedFields.toggle(!isPerUnit);
 
-            if (!isPercentage) {
-                $baseFields.find('input[name="calculation_base"], input[name="calculation_base_edit"]').val('');
+            if (isPercentage) {
+                $container.find('input[name="calculation_base"], input[name="calculation_base_edit"]').val('BASIC');
             }
             if (!isPerUnit) {
                 $unitFields.find('select[name="unit_type"], select[name="unit_type_edit"]').val('none');
@@ -34,7 +32,7 @@
             var $hint = $container.find('.js-default-hint').first();
             if ($hint.length) {
                 if (isPercentage) {
-                    $hint.text('{{ __("Percentage e.g. 40") }}');
+                    $hint.text('{{ __("% of basic — e.g. 8 means 8%,") }}');
                 } else if (isPerUnit) {
                     $hint.text('{{ __("Auto from rate × units if blank") }}');
                 } else {

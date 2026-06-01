@@ -7,6 +7,43 @@ use App\Models\SalaryComponent;
 
 class ComponentAmountResolver
 {
+    public static function isPercentageType(SalaryComponent|CompanyPerquisiteDefinition $item): bool
+    {
+        return ($item->calculation_type ?? '') === 'percentage'
+            || ($item->valuation_method ?? '') === 'percentage';
+    }
+
+    public static function percentageValue(SalaryComponent|CompanyPerquisiteDefinition $item): float
+    {
+        if (($item->calculation_type ?? '') === 'percentage') {
+            return (float) ($item->default_value ?? 0);
+        }
+
+        return (float) ($item->percentage_value ?? 0);
+    }
+
+    /**
+     * Monthly rupee amount. For percentage types, pass employee basic salary.
+     */
+    public static function resolveMonthlyAmount(
+        SalaryComponent|CompanyPerquisiteDefinition $item,
+        ?float $basicSalary = null
+    ): float {
+        if (self::isPercentageType($item)) {
+            $pct = self::percentageValue($item);
+            if ($pct <= 0) {
+                return 0.0;
+            }
+            if ($basicSalary !== null && $basicSalary > 0) {
+                return round($basicSalary * ($pct / 100), 2);
+            }
+
+            return 0.0;
+        }
+
+        return self::resolveDefaultMonthly($item);
+    }
+
     public static function resolveDefaultMonthly(SalaryComponent|CompanyPerquisiteDefinition $item): float
     {
         if ($item->calculation_type === 'per_unit' || $item->valuation_method === 'per_unit') {
@@ -18,11 +55,30 @@ class ComponentAmountResolver
             }
         }
 
-        if (($item->calculation_type ?? '') === 'percentage' || ($item->valuation_method ?? '') === 'percentage') {
-            return (float) ($item->default_value ?? $item->percentage_value ?? 0);
+        if (self::isPercentageType($item)) {
+            return 0.0;
         }
 
         return (float) ($item->default_value ?? $item->fixed_amount ?? 0);
+    }
+
+    public static function formatDefaultColumn(
+        SalaryComponent|CompanyPerquisiteDefinition $item,
+        ?float $basicSalary = null
+    ): string {
+        if (self::isPercentageType($item)) {
+            $pct = self::percentageValue($item);
+            $label = rtrim(rtrim(number_format($pct, 2), '0'), '.').'% '.__('of Basic');
+            if ($basicSalary !== null && $basicSalary > 0) {
+                $amount = self::resolveMonthlyAmount($item, $basicSalary);
+
+                return $label.' · ₹'.number_format($amount, 2);
+            }
+
+            return $label;
+        }
+
+        return '₹'.number_format(self::resolveDefaultMonthly($item), 2);
     }
 
     public static function paymentFrequencyLabel(string $frequency): string

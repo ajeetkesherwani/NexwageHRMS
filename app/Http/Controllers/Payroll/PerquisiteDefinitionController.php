@@ -48,15 +48,12 @@ class PerquisiteDefinitionController extends Controller
                         return $label;
                     }
                     if ($data->valuation_method === 'percentage') {
-                        return __(':pct% of :base', [
-                            'pct' => number_format((float) ($data->percentage_value ?? 0), 2),
-                            'base' => $data->percentage_base ?: '—',
-                        ]);
+                        return rtrim(rtrim(number_format(ComponentAmountResolver::percentageValue($data), 2), '0'), '.').'% '.__('of Basic');
                     }
 
                     return __('Fixed');
                 })
-                ->addColumn('default_amount', fn ($data) => '₹'.number_format(ComponentAmountResolver::resolveDefaultMonthly($data), 2))
+                ->addColumn('default_amount', fn ($data) => ComponentAmountResolver::formatDefaultColumn($data))
                 ->addColumn('status', function ($data) {
                     if ($data->trashed()) {
                         return '<span class="badge badge-danger">'.__('Deleted').'</span>';
@@ -232,7 +229,15 @@ class PerquisiteDefinitionController extends Controller
             'units_per_period' => 'nullable|numeric|min:0',
             'exempt_limit' => 'nullable|numeric|min:0',
             'fixed_amount' => 'nullable|numeric|min:0',
-            'percentage_value' => 'nullable|numeric|min:0',
+            'percentage_value' => [
+                Rule::requiredIf($request->input('valuation_method') === 'percentage'),
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:100',
+            ],
+        ], [
+            'percentage_value.required' => __('Enter percentage value (e.g. 8 for 8% of employee basic salary).'),
         ]);
     }
 
@@ -245,8 +250,10 @@ class PerquisiteDefinitionController extends Controller
             'category' => $request->input('category'),
             'valuation_method' => $request->input('valuation_method'),
             'fixed_amount' => $request->input('fixed_amount'),
-            'percentage_base' => $request->input('percentage_base'),
-            'percentage_value' => $request->input('percentage_value'),
+            'percentage_base' => $request->input('valuation_method') === 'percentage' ? 'basic' : null,
+            'percentage_value' => $request->input('valuation_method') === 'percentage'
+                ? $request->input('percentage_value')
+                : null,
             'taxable_new_regime' => $request->has('taxable') || $request->has('taxable_edit'),
             'taxable_old_regime' => $request->has('taxable') || $request->has('taxable_edit'),
             'show_on_payslip' => $request->boolean('show_on_payslip', true),
