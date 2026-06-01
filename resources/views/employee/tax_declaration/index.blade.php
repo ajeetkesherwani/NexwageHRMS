@@ -169,8 +169,62 @@
                         <input type="text" name="income_subtype" id="income_subtype" class="form-control"
                             placeholder="e.g. FD Interest, Rental Income">
                     </div>
+                    
+                    <div id="hp_fields" style="display:none;">
+                        <div class="form-group">
+                            <label>{{__('House Type')}}</label>
+                            <select id="hp_house_type" class="form-control">
+                                <option value="self_occupied">Self Occupied</option>
+                                <option value="letout">Let Out</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Rental Income (Gross Annual Value)')}}</label>
+                            <input type="number" step="0.01" id="hp_rental_income" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Property Tax Paid')}}</label>
+                            <input type="number" step="0.01" id="hp_property_tax" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Net Annual Value (NAV)')}}</label>
+                            <input type="number" step="0.01" id="hp_nav" class="form-control" value="0" readonly tabindex="-1">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Standard Deduction (30% of NAV)')}}</label>
+                            <input type="number" step="0.01" id="hp_standard_deduction" class="form-control" value="0" readonly tabindex="-1">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Interest on Home Loan')}}</label>
+                            <input type="number" step="0.01" id="hp_interest" class="form-control" value="0">
+                        </div>
+                    </div>
+
+                    <div id="cg_fields" style="display:none;">
+                        <div class="form-group">
+                            <label>{{__('Short Term Capital Gain (Equity Shares) - 20% Taxable')}}</label>
+                            <input type="number" step="0.01" id="cg_stcg_equity" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Short Term Capital Gain (Other Assets) - Slab Rate')}}</label>
+                            <input type="number" step="0.01" id="cg_stcg_other" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Long Term Capital Gain (Equity Shares) - 12.5% Taxable')}}</label>
+                            <input type="number" step="0.01" id="cg_ltcg_equity" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Long Term Capital Gain (Debt Mutual Funds) - 12.5% Taxable')}}</label>
+                            <input type="number" step="0.01" id="cg_ltcg_debt" class="form-control" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label>{{__('Taxable Amount (Total Calculated Tax)')}}</label>
+                            <input type="number" step="0.01" id="cg_total_tax" class="form-control" value="0">
+                        </div>
+                    </div>
+
                     <div class="form-group">
-                        <label>{{__('Declared Amount')}}</label>
+                        <label>{{__('Declared Amount')}} <span id="auto_declared_note" class="text-info small" style="display:none;">(Auto-calculated)</span></label>
                         <input type="number" step="0.01" name="declared_amount" id="declared_amount"
                             class="form-control" required>
                     </div>
@@ -182,6 +236,29 @@
                         <label>{{__('Document')}}</label>
                         <input type="file" name="document" id="document" class="form-control">
                     </div>
+
+                    @can('modify-details-employee')
+                        <div class="row td-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="approved_amount" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="td_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="td_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
                     <div class="form-group">
                         <button type="submit" class="btn btn-primary"
                             id="taxDeclarationSubmitBtn">{{__('Save')}}</button>
@@ -295,10 +372,15 @@
                     $('#pgbp-table tbody, #house_property-table tbody, #capital_gains-table tbody, #other_income-table tbody').empty();
 
                     data.forEach(function (item) {
-                        let actionBtns = '';
+                        let viewBtn = `<button class="btn btn-sm btn-primary view-tax-declaration" data-id="${item.id}"><i class="fa fa-eye"></i></button>`;
+                        let actionBtns = viewBtn;
                         if (item.status === 'draft' || item.status === 'pending') {
-                            actionBtns = `<button class="btn btn-sm btn-info edit-tax-declaration" data-id="${item.id}"><i class="fa fa-edit"></i></button>
+                            actionBtns += ` <button class="btn btn-sm btn-info edit-tax-declaration" data-id="${item.id}"><i class="fa fa-edit"></i></button>
                                           <button class="btn btn-sm btn-danger delete-tax-declaration" data-id="${item.id}"><i class="fa fa-trash"></i></button>`;
+                        } else {
+                            @can('modify-details-employee')
+                                actionBtns += ` <button class="btn btn-sm btn-info edit-tax-declaration" data-id="${item.id}"><i class="fa fa-edit"></i></button>`;
+                            @endcan
                         }
 
                         let docLink = item.document_path ? `<a href="/storage/tax_declarations/${item.document_path}" target="_blank">View</a>` : 'N/A';
@@ -325,10 +407,110 @@
         $('.add-tax-declaration').on('click', function () {
             let type = $(this).data('type');
             $('#taxDeclarationForm')[0].reset();
+            $('#taxDeclarationForm :input').prop('disabled', false);
+            $('#taxDeclarationSubmitBtn').show();
+            $('.td-hr-only').hide();
+            $('#approved_amount').val('');
+            $('#td_status').val('draft');
+            $('#td_hr_remark').val('');
+            
             $('#tax_declaration_id').val('');
             $('#income_type').val(type);
+            
+            if (type === 'house_property') {
+                $('#hp_fields').show();
+                $('#cg_fields').hide();
+                $('#auto_declared_note').show();
+                $('#hp_house_type').trigger('change');
+            } else if (type === 'capital_gains') {
+                $('#hp_fields').hide();
+                $('#cg_fields').show();
+                $('#auto_declared_note').show();
+                calculateCapitalGains();
+            } else {
+                $('#hp_fields').hide();
+                $('#cg_fields').hide();
+                $('#auto_declared_note').hide();
+            }
+
             $('#taxDeclarationModal').modal('show');
         });
+
+        // Capital Gains Calculations
+        function calculateCapitalGains() {
+            if ($('#income_type').val() !== 'capital_gains') return;
+
+            let stcg_equity = parseFloat($('#cg_stcg_equity').val()) || 0;
+            let stcg_other = parseFloat($('#cg_stcg_other').val()) || 0;
+            let ltcg_equity = parseFloat($('#cg_ltcg_equity').val()) || 0;
+            let ltcg_debt = parseFloat($('#cg_ltcg_debt').val()) || 0;
+
+            let tax_stcg_equity = stcg_equity * 0.20;
+            let tax_stcg_other = 0; // Taxed at slab rate, so 0 is added to this specific direct tax calculation
+            let tax_ltcg_equity = ltcg_equity * 0.125;
+            let tax_ltcg_debt = ltcg_debt * 0.125;
+
+            let totalTax = tax_stcg_equity + tax_stcg_other + tax_ltcg_equity + tax_ltcg_debt;
+            let totalGains = stcg_equity + stcg_other + ltcg_equity + ltcg_debt;
+            
+            $('#cg_total_tax').val(totalTax.toFixed(2));
+            $('#declared_amount').val(totalGains.toFixed(2));
+
+            let breakdown = `STCG Eq: ${stcg_equity} (Tax: ${tax_stcg_equity}), ` +
+                            `STCG Oth: ${stcg_other} (Tax: ${tax_stcg_other}), ` +
+                            `LTCG Eq: ${ltcg_equity} (Tax: ${tax_ltcg_equity}), ` +
+                            `LTCG Debt: ${ltcg_debt} (Tax: ${tax_ltcg_debt}), ` +
+                            `Total Tax: ${totalTax}`;
+            $('#description').val(breakdown);
+        }
+
+        $('#cg_stcg_equity, #cg_stcg_other, #cg_ltcg_equity, #cg_ltcg_debt').on('input change', calculateCapitalGains);
+
+        // House Property Calculations
+        function calculateHouseProperty() {
+            if ($('#income_type').val() !== 'house_property') return;
+
+            let type = $('#hp_house_type').val();
+            let rental = parseFloat($('#hp_rental_income').val()) || 0;
+            let tax = parseFloat($('#hp_property_tax').val()) || 0;
+            let interest = parseFloat($('#hp_interest').val()) || 0;
+
+            if (type === 'self_occupied') {
+                rental = 0;
+                $('#hp_rental_income').val(0).prop('readonly', true);
+            } else {
+                $('#hp_rental_income').prop('readonly', false);
+            }
+
+            let nav = rental - tax;
+            if (type === 'self_occupied') {
+                nav = 0; // NAV is always nil for self-occupied
+            }
+            $('#hp_nav').val(nav.toFixed(2));
+
+            let standardDeduction = nav > 0 ? (nav * 0.3) : 0;
+            $('#hp_standard_deduction').val(standardDeduction.toFixed(2));
+
+            // Final taxable income
+            // For self occupied: max loss is 200000. Loss is represented as a negative income.
+            let finalTaxable = nav - standardDeduction - interest;
+            
+            if (type === 'self_occupied') {
+                if (finalTaxable < -200000) {
+                    finalTaxable = -200000;
+                }
+            }
+            
+            $('#declared_amount').val(finalTaxable.toFixed(2));
+
+            // Optional: update description with the breakdown so it gets saved in DB
+            let breakdown = `Type: ${type === 'self_occupied' ? 'Self Occupied' : 'Let Out'}, ` +
+                            `Rental: ${rental}, Tax: ${tax}, NAV: ${nav.toFixed(2)}, ` +
+                            `Std Ded: ${standardDeduction.toFixed(2)}, Interest: ${interest}`;
+            $('#description').val(breakdown);
+        }
+
+        $('#hp_house_type, #hp_rental_income, #hp_property_tax, #hp_interest').on('input change', calculateHouseProperty);
 
         // Form Submit
         $('#taxDeclarationForm').on('submit', function (e) {
@@ -386,11 +568,56 @@
                 success: function (response) {
                     let data = response.data.find(i => i.id == id);
                     if (data) {
+                        $('#taxDeclarationForm :input').prop('disabled', false);
+                        $('#taxDeclarationSubmitBtn').show();
+                        
                         $('#tax_declaration_id').val(data.id);
                         $('#income_type').val(data.income_type);
                         $('#income_subtype').val(data.income_subtype);
                         $('#declared_amount').val(data.declared_amount);
                         $('#description').val(data.description);
+                        
+                        @can('modify-details-employee')
+                            $('.td-hr-only').show();
+                            $('#approved_amount').val(data.approved_amount);
+                            $('#td_status').val(data.status);
+                            $('#td_hr_remark').val(data.hr_remark);
+                        @endcan
+                        
+                        $('#taxDeclarationModal').modal('show');
+                    }
+                }
+            });
+        });
+
+        // View Option
+        $(document).on('click', '.view-tax-declaration', function () {
+            let id = $(this).data('id');
+            $.ajax({
+                url: "{{ route('tax_declaration.index', $employee->id) }}",
+                type: "GET",
+                success: function (response) {
+                    let data = response.data.find(i => i.id == id);
+                    if (data) {
+                        $('#tax_declaration_id').val(data.id);
+                        $('#income_type').val(data.income_type);
+                        $('#income_subtype').val(data.income_subtype);
+                        $('#declared_amount').val(data.declared_amount);
+                        $('#description').val(data.description);
+                        
+                        @can('modify-details-employee')
+                            $('.td-hr-only').show();
+                            $('#approved_amount').val(data.approved_amount);
+                            $('#td_status').val(data.status);
+                            $('#td_hr_remark').val(data.hr_remark);
+                        @else
+                            $('.td-hr-only').hide();
+                        @endcan
+
+                        $('#taxDeclarationForm :input').prop('disabled', true);
+                        $('#taxDeclarationModal .close').prop('disabled', false);
+                        $('#taxDeclarationSubmitBtn').hide();
+
                         $('#taxDeclarationModal').modal('show');
                     }
                 }
