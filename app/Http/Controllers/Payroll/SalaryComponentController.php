@@ -62,22 +62,12 @@ class SalaryComponentController extends Controller
                         return $label.' · '.__('Per unit');
                     }
                     if ($data->calculation_type === 'percentage') {
-                        return __(':pct% of :base', [
-                            'pct' => number_format((float) $data->default_value, 2),
-                            'base' => $data->calculation_base ?: '—',
-                        ]);
+                        return rtrim(rtrim(number_format(ComponentAmountResolver::percentageValue($data), 2), '0'), '.').'% '.__('of Basic');
                     }
 
                     return __('Fixed');
                 })
-                ->addColumn('default_value', function ($data) {
-                    $monthly = ComponentAmountResolver::resolveDefaultMonthly($data);
-                    if ($data->calculation_type === 'percentage') {
-                        return number_format((float) $data->default_value, 2).'% · ≈ ₹'.number_format($monthly, 2);
-                    }
-
-                    return '₹'.number_format($monthly, 2);
-                })
+                ->addColumn('default_value', fn ($data) => ComponentAmountResolver::formatDefaultColumn($data))
                 ->addColumn('status', function ($data) {
                     if ($data->trashed()) {
                         return '<span class="badge badge-danger">'.__('Deleted').'</span>';
@@ -284,14 +274,16 @@ class SalaryComponentController extends Controller
             'unit_rate' => 'nullable|numeric|min:0',
             'units_per_period' => 'nullable|numeric|min:0',
             'exempt_limit' => 'nullable|numeric|min:0',
-            'calculation_base' => [
-                Rule::requiredIf($request->input('calculation_type') === 'percentage'),
+            'calculation_base' => 'nullable|max:50',
+            'default_value' => [
+                Rule::requiredIf(in_array($request->input('calculation_type'), ['fixed', 'percentage'], true)),
                 'nullable',
-                'max:50',
+                'numeric',
+                'min:0',
             ],
-            'default_value' => 'required|numeric|min:0',
         ], [
             'code.regex' => __('Code must be uppercase letters, numbers or underscore only.'),
+            'default_value.required' => __('Default value is required. For percentage, enter the % number (e.g. 40 for 40% of basic).'),
         ]);
     }
 
@@ -307,9 +299,7 @@ class SalaryComponentController extends Controller
             'type' => $category === 'allowance' ? 'earning' : $request->input('type', 'earning'),
             'category' => $request->input('category_edit') ?? $request->input('category', $category),
             'calculation_type' => $calcType = ($request->input('calculation_type') ?? $request->input('calculation_type_edit')),
-            'calculation_base' => $calcType === 'percentage'
-                ? ($request->input('calculation_base') ?? $request->input('calculation_base_edit'))
-                : null,
+            'calculation_base' => $calcType === 'percentage' ? 'BASIC' : null,
             'is_taxable' => $request->boolean('is_taxable') || $request->boolean('is_taxable_edit'),
             'is_pf_applicable' => $request->boolean('is_pf_applicable') || $request->boolean('is_pf_applicable_edit'),
             'is_esic_applicable' => $request->boolean('is_esic_applicable') || $request->boolean('is_esic_applicable_edit'),

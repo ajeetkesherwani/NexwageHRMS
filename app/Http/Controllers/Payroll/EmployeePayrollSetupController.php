@@ -95,7 +95,7 @@ class EmployeePayrollSetupController extends Controller
             'structures' => $structures,
             'current_structure_id' => $currentStructureId,
             'allowances' => $allowanceMasters->map(function ($master) use ($designationDefaults, $activeAllowances, $basicForHra, $hraPct, $hraCity, $savedHraAmount) {
-                $max = $this->allowanceBranchMax($master, $designationDefaults);
+                $max = $this->allowanceBranchMax($master, $designationDefaults, $basicForHra);
                 $current = $activeAllowances->get($master->id);
                 $codeUpper = strtoupper(trim((string) $master->code));
 
@@ -128,6 +128,16 @@ class EmployeePayrollSetupController extends Controller
                     }
                 }
 
+                $pctNote = null;
+                if (ComponentAmountResolver::isPercentageType($master)) {
+                    $pct = ComponentAmountResolver::percentageValue($master);
+                    if ($basicForHra <= 0) {
+                        $pctNote = __(':pct% of basic — set employee basic salary to calculate amount.', [
+                            'pct' => rtrim(rtrim(number_format($pct, 2), '0'), '.'),
+                        ]);
+                    }
+                }
+
                 return [
                     'salary_component_id' => $master->id,
                     'code' => $master->code,
@@ -138,7 +148,9 @@ class EmployeePayrollSetupController extends Controller
                     'unit_type' => $master->unit_type,
                     'unit_label' => $this->basisLabel($master),
                     'branch_max' => $max,
-                    'branch_max_formatted' => $this->formatMoney($max),
+                    'branch_max_formatted' => ComponentAmountResolver::isPercentageType($master) && $basicForHra > 0
+                        ? $this->formatMoney($max).' ('.rtrim(rtrim(number_format(ComponentAmountResolver::percentageValue($master), 2), '0'), '.').'% '.__('of basic').')'
+                        : ($pctNote ?: $this->formatMoney($max)),
                     'amount' => $assigned,
                     'is_assigned' => (bool) $current,
                     'is_esic_applicable' => $current && $current->is_esic_applicable !== null ? (bool) $current->is_esic_applicable : (bool) $master->is_esic_applicable,
@@ -149,10 +161,20 @@ class EmployeePayrollSetupController extends Controller
                         : ($current ? PayrollMonthYearHelper::formatFromDate($current->effective_from) : ''),
                 ];
             })->values(),
-            'perquisites' => $perquisiteMasters->map(function ($master) use ($activePerquisites) {
-                $max = $this->perquisiteBranchMax($master);
+            'perquisites' => $perquisiteMasters->map(function ($master) use ($activePerquisites, $basicForHra) {
+                $max = $this->perquisiteBranchMax($master, $basicForHra);
                 $current = $activePerquisites->get($master->id);
                 $assigned = $current ? (float) $current->assigned_amount : $max;
+
+                $pctNote = null;
+                if (ComponentAmountResolver::isPercentageType($master)) {
+                    $pct = ComponentAmountResolver::percentageValue($master);
+                    if ($basicForHra <= 0) {
+                        $pctNote = __(':pct% of basic — set employee basic salary to calculate amount.', [
+                            'pct' => rtrim(rtrim(number_format($pct, 2), '0'), '.'),
+                        ]);
+                    }
+                }
 
                 return [
                     'perquisite_definition_id' => $master->id,
@@ -164,7 +186,9 @@ class EmployeePayrollSetupController extends Controller
                     'unit_type' => $master->unit_type,
                     'unit_label' => $this->basisLabel($master),
                     'branch_max' => $max,
-                    'branch_max_formatted' => $this->formatMoney($max),
+                    'branch_max_formatted' => ComponentAmountResolver::isPercentageType($master) && $basicForHra > 0
+                        ? $this->formatMoney($max).' ('.rtrim(rtrim(number_format(ComponentAmountResolver::percentageValue($master), 2), '0'), '.').'% '.__('of basic').')'
+                        : ($pctNote ?: $this->formatMoney($max)),
                     'amount' => $assigned,
                     'is_assigned' => (bool) $current,
                     'duration_from_month' => $current ? PayrollMonthYearHelper::formatFromDate($current->effective_from) : '',
@@ -267,7 +291,8 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                $max = $this->allowanceBranchMax($component, $designationDefaults);
+                $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
+                $max = $this->allowanceBranchMax($component, $designationDefaults, $basic);
                 $amount = round((float) ($row['amount'] ?? 0), 2);
 
                 if ($amount <= 0) {
@@ -299,7 +324,8 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                $max = $this->perquisiteBranchMax($def);
+                $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
+                $max = $this->perquisiteBranchMax($def, $basic);
                 $amount = round((float) ($row['amount'] ?? 0), 2);
 
                 if ($amount <= 0) {
@@ -356,18 +382,18 @@ class EmployeePayrollSetupController extends Controller
         return filter_var($enabled, FILTER_VALIDATE_BOOLEAN);
     }
 
-    protected function allowanceBranchMax(SalaryComponent $component, array $designationDefaults): float
+    protected function allowanceBranchMax(SalaryComponent $component, array $designationDefaults, float $basicSalary = 0): float
     {
         if (isset($designationDefaults[$component->id])) {
             return round((float) $designationDefaults[$component->id], 2);
         }
 
-        return round(ComponentAmountResolver::resolveDefaultMonthly($component), 2);
+        return round(ComponentAmountResolver::resolveMonthlyAmount($component, $basicSalary), 2);
     }
 
-    protected function perquisiteBranchMax(CompanyPerquisiteDefinition $definition): float
+    protected function perquisiteBranchMax(CompanyPerquisiteDefinition $definition, float $basicSalary = 0): float
     {
-        return round(ComponentAmountResolver::resolveDefaultMonthly($definition), 2);
+        return round(ComponentAmountResolver::resolveMonthlyAmount($definition, $basicSalary), 2);
     }
 
     protected function formatMoney(float $amount): string
@@ -390,7 +416,8 @@ class EmployeePayrollSetupController extends Controller
             $master = SalaryComponent::where('company_id', $masterCompanyId)
                 ->allowances()
                 ->findOrFail($componentId);
-            $max = $this->allowanceBranchMax($master, $designationDefaults);
+            $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
+            $max = $this->allowanceBranchMax($master, $designationDefaults, $basic);
             $amount = round((float) $row['amount'], 2);
             $fromMonth = trim($row['duration_from_month'] ?? '');
             $toMonth = trim($row['duration_to_month'] ?? '');
@@ -423,7 +450,8 @@ class EmployeePayrollSetupController extends Controller
 
             $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
                 ->findOrFail($row['perquisite_definition_id']);
-            $max = $this->perquisiteBranchMax($def);
+            $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
+            $max = $this->perquisiteBranchMax($def, $basic);
             $amount = round((float) $row['amount'], 2);
             $fromMonth = trim($row['duration_from_month'] ?? '');
             $toMonth = trim($row['duration_to_month'] ?? '');
@@ -470,10 +498,9 @@ class EmployeePayrollSetupController extends Controller
         }
 
         if ($calcType === 'percentage') {
-            $pct = $item->default_value ?? $item->percentage_value ?? 0;
-            $base = $item->calculation_base ?? $item->percentage_base ?? '';
+            $pct = ComponentAmountResolver::percentageValue($item);
 
-            return __(':pct% of :base', ['pct' => number_format((float) $pct, 2), 'base' => $base ?: '—']);
+            return rtrim(rtrim(number_format($pct, 2), '0'), '.').'% '.__('of Basic');
         }
 
         return __('Fixed amount');

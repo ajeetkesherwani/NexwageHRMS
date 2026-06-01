@@ -47,15 +47,11 @@
                         <div class="col-md-2 perq-field perq-fixed"><input type="number" step="0.01" name="fixed_amount" class="form-control" placeholder="{{ __('Fixed amount') }}"></div>
                     </div>
                     <div class="row px-3 mb-2 perq-field perq-pct" style="display:none;">
-                        <div class="col-md-2"><input type="number" step="0.01" name="percentage_value" class="form-control" placeholder="{{ __('% value') }}"></div>
-                        <div class="col-md-2">
-                            <select name="percentage_base" class="form-control">
-                                <option value="">{{ __('% base') }}</option>
-                                <option value="basic">{{ __('Basic') }}</option>
-                                <option value="gross">{{ __('Gross') }}</option>
-                                <option value="ctc">{{ __('CTC') }}</option>
-                            </select>
+                        <div class="col-md-3">
+                            <input type="number" step="0.01" min="0" max="100" name="percentage_value" class="form-control" placeholder="{{ __('e.g. 8 for 8%') }}">
+                            
                         </div>
+                        <input type="hidden" name="percentage_base" value="basic">
                     </div>
                     <div class="row px-3 mb-2 perq-field perq-unit" style="display:none;">
                         <div class="col-md-2">
@@ -140,15 +136,11 @@
                             </select>
                         </div>
                         <div class="col-md-4 perq-field perq-fixed"><input type="number" name="fixed_amount_edit" id="perq_fixed_edit" class="form-control"></div>
-                        <div class="col-md-4 perq-field perq-pct" style="display:none;"><input type="number" name="percentage_value_edit" id="perq_pct_edit" class="form-control"></div>
                         <div class="col-md-4 perq-field perq-pct" style="display:none;">
-                            <select name="percentage_base_edit" id="perq_pct_base_edit" class="form-control">
-                                <option value="">{{ __('% base') }}</option>
-                                <option value="basic">{{ __('Basic') }}</option>
-                                <option value="gross">{{ __('Gross') }}</option>
-                                <option value="ctc">{{ __('CTC') }}</option>
-                            </select>
+                            <input type="number" step="0.01" min="0" max="100" name="percentage_value_edit" id="perq_pct_edit" class="form-control" placeholder="{{ __('e.g. 8 for 8%') }}">
+                            <small class="text-muted d-block">{{ __('% of employee basic') }}</small>
                         </div>
+                        <input type="hidden" name="percentage_base_edit" id="perq_pct_base_edit" value="basic">
                         <div class="col-md-4 perq-field perq-unit" style="display:none;">
                             <select name="unit_type_edit" id="perq_unit_type_edit" class="form-control">
                                 <option value="per_meal">{{ __('Per meal') }}</option>
@@ -234,7 +226,7 @@
             $('#perq_method_edit').val(d.valuation_method);
             $('#perq_freq_edit').val(d.payment_frequency || 'monthly');
             $('#perq_fixed_edit').val(d.fixed_amount); $('#perq_pct_edit').val(d.percentage_value);
-            $('#perq_pct_base_edit').val(d.percentage_base || '');
+            $('#perq_pct_base_edit').val('basic');
             $('#perq_unit_type_edit').val(d.unit_type || 'per_meal');
             $('#perq_unit_rate_edit').val(d.unit_rate);
             $('#perq_units_edit').val(d.units_per_period);

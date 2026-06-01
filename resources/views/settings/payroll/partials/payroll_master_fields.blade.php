@@ -20,10 +20,7 @@
     </select>
     <small class="text-muted d-block">{{ __('Calculation') }}</small>
 </div>
-<div class="col-md-2 calc-base-field" style="display:none;">
-    <input type="text" name="calculation_base{{ $suffix }}" id="{{ $idPrefix }}calculation_base{{ $suffix }}" class="form-control" placeholder="{{ __('Base code e.g. BASIC') }}">
-    <small class="text-muted d-block">{{ __('% of component') }}</small>
-</div>
+<input type="hidden" name="calculation_base{{ $suffix }}" id="{{ $idPrefix }}calculation_base{{ $suffix }}" value="BASIC">
 <div class="col-md-2 calc-unit-field" style="display:none;">
     <select name="unit_type{{ $suffix }}" id="{{ $idPrefix }}unit_type{{ $suffix }}" class="form-control">
         <option value="none">{{ __('Unit') }}</option>
