@@ -25,10 +25,19 @@ class PayrollOrganizationScope
         return (int) $user->id;
     }
 
+    public static function masterCompanyIds(?User $user = null): array
+    {
+        $ownerId = self::tenantOwnerUserId($user);
+        return company::where('user_id', $ownerId)
+            ->where('is_active', 1)
+            ->orderBy('id')
+            ->pluck('id') // <-- This gets only the ids
+            ->toArray();
+    }
+
     public static function masterCompanyId(?User $user = null): ?int
     {
         $ownerId = self::tenantOwnerUserId($user);
-
         return company::where('user_id', $ownerId)
             ->where('is_active', 1)
             ->orderBy('id')
@@ -38,7 +47,7 @@ class PayrollOrganizationScope
     public static function masterCompanyIdForBranch(int $branchCompanyId): ?int
     {
         $branch = company::find($branchCompanyId);
-        if (! $branch?->user_id) {
+        if (!$branch?->user_id) {
             return null;
         }
 
@@ -59,11 +68,25 @@ class PayrollOrganizationScope
     {
         $company = self::masterCompany($user);
 
-        if (! $company) {
+        if (!$company) {
             return '—';
         }
 
         return $company->trading_name ?: $company->company_name;
+    }
+
+    public static function tenantBranchNames(?User $user = null): string
+    {
+        $ownerId = self::tenantOwnerUserId($user);
+        $companies = company::where('user_id', $ownerId)->where('is_active', 1)->get();
+        
+        if ($companies->isEmpty()) {
+            return '—';
+        }
+
+        return $companies->map(function ($c) {
+            return $c->trading_name ?: $c->company_name;
+        })->unique()->filter()->join(', ');
     }
 
     /** @return int[] */

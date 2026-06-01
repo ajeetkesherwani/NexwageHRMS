@@ -1,14 +1,25 @@
 @php
-    use App\Services\Payroll\PayrollOrganizationScope;
-    $payrollMasterCompanyId = PayrollOrganizationScope::masterCompanyId();
-    $payrollMasterCompanyName = PayrollOrganizationScope::masterCompanyLabel();
-    $fieldName = $fieldName ?? 'company_id';
+    use App\Models\company;
+    // use App\Services\Payroll\PayrollOrganizationScope;
+    // $payrollMasterCompanyId = PayrollOrganizationScope::masterCompanyId();
+    // dd($payrollMasterCompanyId);
+    // $payrollAllCompanyNames = PayrollOrganizationScope::tenantBranchNames();
+    // $fieldName = $fieldName ?? 'company_id';
+    $logged_user = auth()->user();
+    if ($logged_user->company_id) {
+        $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+    } else {
+        $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+
+    }
 @endphp
-@if ($payrollMasterCompanyId)
-    <input type="hidden" name="{{ $fieldName }}" value="{{ $payrollMasterCompanyId }}">
-    <div class="form-control-plaintext border rounded px-2 py-1 bg-light payroll-company-name">
-        <strong>{{ $payrollMasterCompanyName }}</strong>
-    </div>
+@if ($companies)
+    <select name="company_id" id="company_id" class="form-control">
+        <option value="" selected disabled>{{ __('Select Company') }}</option>
+        @foreach ($companies as $company)
+            <option value="{{ $company->id }}">{{ $company->company_name }}</option>
+        @endforeach
+    </select>
 @else
     <div class="text-danger small">{{ __('No company found for your account.') }}</div>
 @endif
