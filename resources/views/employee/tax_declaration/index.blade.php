@@ -171,55 +171,110 @@
                     </div>
                     
                     <div id="hp_fields" style="display:none;">
-                        <div class="form-group">
-                            <label>{{__('House Type')}}</label>
-                            <select id="hp_house_type" class="form-control">
-                                <option value="self_occupied">Self Occupied</option>
-                                <option value="letout">Let Out</option>
-                            </select>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('House Type')}}</label>
+                                <select id="hp_house_type" class="form-control">
+                                    <option value="self_occupied">Self Occupied</option>
+                                    <option value="letout">Let Out</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Rental Income (Gross Annual Value)')}}</label>
+                                <input type="number" step="0.01" id="hp_rental_income" class="form-control" value="0">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Rental Income (Gross Annual Value)')}}</label>
-                            <input type="number" step="0.01" id="hp_rental_income" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Property Tax Paid')}}</label>
+                                <input type="number" step="0.01" id="hp_property_tax" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Net Annual Value (NAV)')}}</label>
+                                <input type="number" step="0.01" id="hp_nav" class="form-control" value="0" readonly tabindex="-1">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Property Tax Paid')}}</label>
-                            <input type="number" step="0.01" id="hp_property_tax" class="form-control" value="0">
-                        </div>
-                        <div class="form-group">
-                            <label>{{__('Net Annual Value (NAV)')}}</label>
-                            <input type="number" step="0.01" id="hp_nav" class="form-control" value="0" readonly tabindex="-1">
-                        </div>
-                        <div class="form-group">
-                            <label>{{__('Standard Deduction (30% of NAV)')}}</label>
-                            <input type="number" step="0.01" id="hp_standard_deduction" class="form-control" value="0" readonly tabindex="-1">
-                        </div>
-                        <div class="form-group">
-                            <label>{{__('Interest on Home Loan')}}</label>
-                            <input type="number" step="0.01" id="hp_interest" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Standard Deduction (30% of NAV)')}}</label>
+                                <input type="number" step="0.01" id="hp_standard_deduction" class="form-control" value="0" readonly tabindex="-1">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Interest on Home Loan')}}</label>
+                                <input type="number" step="0.01" id="hp_interest" class="form-control" value="0">
+                            </div>
                         </div>
                     </div>
 
                     <div id="cg_fields" style="display:none;">
-                        <div class="form-group">
-                            <label>{{__('Short Term Capital Gain (Equity Shares) - 20% Taxable')}}</label>
-                            <input type="number" step="0.01" id="cg_stcg_equity" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('STCG (Equity) - 20%')}}</label>
+                                <input type="number" step="0.01" id="cg_stcg_equity" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('STCG (Other) - Slab Rate')}}</label>
+                                <input type="number" step="0.01" id="cg_stcg_other" class="form-control" value="0">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Short Term Capital Gain (Other Assets) - Slab Rate')}}</label>
-                            <input type="number" step="0.01" id="cg_stcg_other" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('LTCG (Equity) - 12.5%')}}</label>
+                                <input type="number" step="0.01" id="cg_ltcg_equity" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('LTCG (Debt) - 12.5%')}}</label>
+                                <input type="number" step="0.01" id="cg_ltcg_debt" class="form-control" value="0">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Long Term Capital Gain (Equity Shares) - 12.5% Taxable')}}</label>
-                            <input type="number" step="0.01" id="cg_ltcg_equity" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-12 form-group">
+                                <label>{{__('Taxable Amount (Total Calculated Tax)')}}</label>
+                                <input type="number" step="0.01" id="cg_total_tax" class="form-control" value="0">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Long Term Capital Gain (Debt Mutual Funds) - 12.5% Taxable')}}</label>
-                            <input type="number" step="0.01" id="cg_ltcg_debt" class="form-control" value="0">
+                    </div>
+
+                    <div id="oi_fields" style="display:none;">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Saving Bank Interest (Slab Basis)')}}</label>
+                                <input type="number" step="0.01" id="oi_saving_interest" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('FD Interest (Slab Basis)')}}</label>
+                                <input type="number" step="0.01" id="oi_fd_interest" class="form-control" value="0">
+                            </div>
                         </div>
-                        <div class="form-group">
-                            <label>{{__('Taxable Amount (Total Calculated Tax)')}}</label>
-                            <input type="number" step="0.01" id="cg_total_tax" class="form-control" value="0">
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('RD Interest (Slab Basis)')}}</label>
+                                <input type="number" step="0.01" id="oi_rd_interest" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Dividend Interest (Slab Basis)')}}</label>
+                                <input type="number" step="0.01" id="oi_dividend_interest" class="form-control" value="0">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Gift (Slab Basis, 5000 Exempt)')}}</label>
+                                <input type="number" step="0.01" id="oi_gift" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Any Other Income (Slab Basis)')}}</label>
+                                <input type="number" step="0.01" id="oi_any_other" class="form-control" value="0">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Total Taxable Amount')}}</label>
+                                <input type="number" step="0.01" id="oi_taxable_amount" class="form-control" value="0" readonly tabindex="-1">
+                            </div>
+                            <div class="col-md-6 form-group">
+                                <label>{{__('Total Calculated Tax')}}</label>
+                                <input type="number" step="0.01" id="oi_calculated_tax" class="form-control" value="0" readonly tabindex="-1">
+                            </div>
                         </div>
                     </div>
 
@@ -420,16 +475,25 @@
             if (type === 'house_property') {
                 $('#hp_fields').show();
                 $('#cg_fields').hide();
+                $('#oi_fields').hide();
                 $('#auto_declared_note').show();
                 $('#hp_house_type').trigger('change');
             } else if (type === 'capital_gains') {
                 $('#hp_fields').hide();
                 $('#cg_fields').show();
+                $('#oi_fields').hide();
                 $('#auto_declared_note').show();
                 calculateCapitalGains();
+            } else if (type === 'other_income') {
+                $('#hp_fields').hide();
+                $('#cg_fields').hide();
+                $('#oi_fields').show();
+                $('#auto_declared_note').show();
+                calculateOtherIncome();
             } else {
                 $('#hp_fields').hide();
                 $('#cg_fields').hide();
+                $('#oi_fields').hide();
                 $('#auto_declared_note').hide();
             }
 
@@ -511,6 +575,95 @@
         }
 
         $('#hp_house_type, #hp_rental_income, #hp_property_tax, #hp_interest').on('input change', calculateHouseProperty);
+
+        // Other Income Calculations
+        function calculateOtherIncome() {
+            if ($('#income_type').val() !== 'other_income') return;
+
+            let saving = parseFloat($('#oi_saving_interest').val()) || 0;
+            let fd = parseFloat($('#oi_fd_interest').val()) || 0;
+            let rd = parseFloat($('#oi_rd_interest').val()) || 0;
+            let dividend = parseFloat($('#oi_dividend_interest').val()) || 0;
+            let gift = parseFloat($('#oi_gift').val()) || 0;
+            let other = parseFloat($('#oi_any_other').val()) || 0;
+
+            let taxableSaving = saving;
+            let taxableFD = fd;
+            let taxableRD = rd;
+            let taxableDividend = dividend;
+            let taxableGift = gift <= 50000 ? 0 : gift;
+            let taxableOther = other;
+
+            let employeeDob = "{{ $employee->date_of_birth ?? '' }}";
+            let employeeTaxRegime = "{{ $employee->tax_regime ?? 'old' }}";
+            
+            let age = 0;
+            if (employeeDob) {
+                let today = new Date();
+                let birthDate = new Date(employeeDob);
+                age = today.getFullYear() - birthDate.getFullYear();
+                let m = today.getMonth() - birthDate.getMonth();
+                if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+                    age--;
+                }
+            }
+
+            if (employeeTaxRegime === 'old' && age >= 60) {
+                let interestSum = saving + fd + rd;
+                if (interestSum <= 50000) {
+                    taxableSaving = 0;
+                    taxableFD = 0;
+                    taxableRD = 0;
+                } else {
+                    let remainingRelief = 50000;
+                    
+                    let deductSaving = Math.min(taxableSaving, remainingRelief);
+                    taxableSaving -= deductSaving;
+                    remainingRelief -= deductSaving;
+
+                    let deductFD = Math.min(taxableFD, remainingRelief);
+                    taxableFD -= deductFD;
+                    remainingRelief -= deductFD;
+
+                    let deductRD = Math.min(taxableRD, remainingRelief);
+                    taxableRD -= deductRD;
+                    remainingRelief -= deductRD;
+                }
+            }
+
+            let totalTaxable = taxableSaving + taxableFD + taxableRD + taxableDividend + taxableGift + taxableOther;
+            
+            $('#oi_taxable_amount').val(totalTaxable.toFixed(2));
+            
+            let incomesData = {
+                saving: taxableSaving,
+                fd: taxableFD,
+                rd: taxableRD,
+                dividend: taxableDividend,
+                gift: taxableGift,
+                other: taxableOther
+            };
+
+            $.ajax({
+                url: "{{ route('tax_declaration.calculate_tax') }}",
+                type: "POST",
+                data: {
+                    _token: "{{ csrf_token() }}",
+                    incomes: incomesData
+                },
+                success: function (response) {
+                    let taxes = response.taxes;
+                    let totalTax = response.total_tax;
+                    $('#oi_calculated_tax').val(totalTax.toFixed(2));
+                    $('#declared_amount').val(totalTax.toFixed(2));
+
+                    let breakdown = `Tax: Saving=${taxes.saving.toFixed(2)}, FD=${taxes.fd.toFixed(2)}, RD=${taxes.rd.toFixed(2)}, Div=${taxes.dividend.toFixed(2)}, Gift=${taxes.gift.toFixed(2)}, Other=${taxes.other.toFixed(2)} | Total Tax=${totalTax.toFixed(2)}`;
+                    $('#description').val(breakdown);
+                }
+            });
+        }
+
+        $('#oi_saving_interest, #oi_fd_interest, #oi_rd_interest, #oi_dividend_interest, #oi_gift, #oi_any_other').on('input change', calculateOtherIncome);
 
         // Form Submit
         $('#taxDeclarationForm').on('submit', function (e) {

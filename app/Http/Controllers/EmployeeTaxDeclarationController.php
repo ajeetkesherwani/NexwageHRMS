@@ -10,6 +10,25 @@ use Exception;
 
 class EmployeeTaxDeclarationController extends Controller
 {
+    public function calculateTax(Request $request)
+    {
+        $incomes = $request->input('incomes', []);
+        $taxService = new \App\Services\TaxCalculationService();
+        $taxes = [];
+        $totalTax = 0;
+        
+        foreach ($incomes as $key => $income) {
+            $tax = $taxService->calculateTax((float)$income);
+            $taxes[$key] = $tax;
+            $totalTax += $tax;
+        }
+        
+        return response()->json([
+            'taxes' => $taxes,
+            'total_tax' => $totalTax
+        ]);
+    }
+
     public function index(Employee $employee)
     {
         $declarations = EmployeeTaxDeclaration::where('employee_id', $employee->id)->get();
