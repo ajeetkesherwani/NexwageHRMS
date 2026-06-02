@@ -433,6 +433,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::get('tax_projection/{employee}', [\App\Http\Controllers\TaxProjectionController::class, 'show'])->name('tax_projection.show');
 
+        Route::post('tax_declaration/calculate_tax', [EmployeeTaxDeclarationController::class, 'calculateTax'])->name('tax_declaration.calculate_tax');
         Route::get('tax_declaration/{employee}', [EmployeeTaxDeclarationController::class, 'index'])->name('tax_declaration.index');
         Route::post('tax_declaration/{employee}/store', [EmployeeTaxDeclarationController::class, 'store'])->name('tax_declaration.store');
         Route::post('tax_declaration/update/{id}', [EmployeeTaxDeclarationController::class, 'update'])->name('tax_declaration.update');
