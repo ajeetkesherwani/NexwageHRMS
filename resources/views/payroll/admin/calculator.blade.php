@@ -10,7 +10,8 @@
             </div>
 
             <p class="text-muted">
-                {{ __('Preview gross earning, taxable salary, statutory deductions and net pay for an employee.') }}</p>
+                {{ __('Preview gross earning, taxable salary, statutory deductions and net pay for an employee.') }}
+            </p>
 
             @include('payroll.admin.partials.company_selector', ['selectorAction' => route('payroll.admin.calculator')])
 
@@ -32,7 +33,8 @@
                                 <option value="">{{ __('Select Employee') }}</option>
                                 @foreach ($employees as $emp)
                                     <option value="{{ $emp->id }}">{{ $emp->staff_id }} — {{ $emp->first_name }}
-                                        {{ $emp->last_name }}</option>
+                                        {{ $emp->last_name }}
+                                    </option>
                                 @endforeach
                             </select>
                         </div>
@@ -149,6 +151,15 @@
                             </div>
                         </div>
                     </div>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="card">
+                            <div class="card-header">{{ __('TDS Calculation Step-by-Step Breakdown') }}</div>
+                            <div class="card-body">
+                                <pre id="tds_breakdown_debug" class="bg-dark text-light p-3 rounded mb-0" style="max-height: 400px; overflow-y: auto; font-size: 0.85rem;"></pre>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -228,6 +239,18 @@
                     otherRows += '<tr><td>' + (ded[code].name || code) + '</td><td class="text-right">' + fmt(ded[code].amount) + '</td></tr>';
                 });
                 $('#other_table tbody').html(otherRows || '<tr><td colspan="2" class="text-muted">—</td></tr>');
+
+                // Output TDS Breakdown JSON Debug
+                var taxBreakdown = {};
+                var deductionResult = d.deduction_result || {};
+                if (deductionResult.tax_breakdown_json) {
+                    try {
+                        taxBreakdown = JSON.parse(deductionResult.tax_breakdown_json);
+                    } catch (e) {
+                        console.error("Failed to parse tax breakdown json", e);
+                    }
+                }
+                $('#tds_breakdown_debug').text(JSON.stringify(taxBreakdown, null, 4));
 
             }).fail(function (xhr) {
                 var msg = (xhr.responseJSON?.errors || []).join('<br>') || xhr.responseJSON?.message || '{{ __('Calculation failed') }}';

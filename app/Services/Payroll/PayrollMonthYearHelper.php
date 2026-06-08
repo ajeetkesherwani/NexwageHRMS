@@ -10,7 +10,7 @@ class PayrollMonthYearHelper
     public static function toFirstDate(string $monthYear): string
     {
         $parsed = self::parse($monthYear);
-        if (! $parsed) {
+        if (!$parsed) {
             throw new InvalidArgumentException(__('Invalid month-year format. Use format like May-2026.'));
         }
 
@@ -20,7 +20,7 @@ class PayrollMonthYearHelper
     public static function toLastDateOfMonth(string $monthYear): string
     {
         $parsed = self::parse($monthYear);
-        if (! $parsed) {
+        if (!$parsed) {
             throw new InvalidArgumentException(__('Invalid month-year format. Use format like May-2026.'));
         }
 
@@ -35,12 +35,12 @@ class PayrollMonthYearHelper
 
         $monthYear = trim($monthYear);
 
-        foreach (['!m-Y', '!n-Y', '!F-Y', '!M-Y'] as $format) {
+        foreach (['!Y-m', '!m-Y', '!n-Y', '!F-Y', '!M-Y'] as $format) {
             try {
                 $parsed = Carbon::createFromFormat($format, $monthYear);
                 $errors = Carbon::getLastErrors();
 
-                if ($parsed && ! ($errors['warning_count'] ?? 0) && ! ($errors['error_count'] ?? 0)) {
+                if ($parsed && !($errors['warning_count'] ?? 0) && !($errors['error_count'] ?? 0)) {
                     return $parsed->startOfMonth();
                 }
             } catch (\Throwable) {
@@ -53,7 +53,7 @@ class PayrollMonthYearHelper
 
     public static function formatFromDate($date): string
     {
-        if (! $date) {
+        if (!$date) {
             return '';
         }
 
@@ -69,7 +69,7 @@ class PayrollMonthYearHelper
     {
         $fromDate = self::parse($from);
         $toDate = self::parse($to);
-        if (! $fromDate || ! $toDate) {
+        if (!$fromDate || !$toDate) {
             return false;
         }
 

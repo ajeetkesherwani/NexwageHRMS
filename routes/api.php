@@ -86,6 +86,8 @@ $essRoutes = function () {
         // Leave APIs
         Route::get('leave-summary', [\App\Http\Controllers\API\Employee\LeaveController::class, 'leaveSummary'])
             ->name('api.employee.leave_summary');
+        Route::get('leaves/applied', [\App\Http\Controllers\API\Employee\LeaveController::class, 'appliedLeaveList'])
+            ->name('api.employee.leaves.applied_list');
         Route::post('leaves/apply', [\App\Http\Controllers\API\Employee\LeaveController::class, 'apply'])
             ->name('api.employee.leaves.apply');
         Route::get('leaves/types', [\App\Http\Controllers\API\Employee\LeaveController::class, 'leaveTypes'])
@@ -148,6 +150,7 @@ $essRoutes = function () {
         Route::prefix('payroll')->middleware(['payroll.subscription', 'throttle:30,1'])->group(function () {
             Route::get('salary-preview', [\App\Http\Controllers\API\Employee\PayrollController::class, 'salaryPreview']);
             Route::get('payslips', [\App\Http\Controllers\API\Employee\PayrollController::class, 'index']);
+            Route::get('payslips/current-and-previous', [\App\Http\Controllers\API\Employee\PayrollController::class, 'currentAndPreviousPayslips']);
             Route::get('payslips/{id}', [\App\Http\Controllers\API\Employee\PayrollController::class, 'show']);
             Route::get('payslips/{id}/download', [\App\Http\Controllers\API\Employee\PayrollController::class, 'download']);
 

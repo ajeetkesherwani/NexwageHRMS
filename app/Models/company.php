@@ -39,6 +39,7 @@ class company extends Model
 		'lop_days_basis',
 		'is_active',
 		'payroll_run_date',
+		'financial_year_id',
 	];
 
 	public function companyHolidays()

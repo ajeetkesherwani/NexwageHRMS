@@ -59,6 +59,9 @@ class EmployeeTaxDeclarationController extends Controller
                     $taxDeclaration->income_type = $request->income_type;
                     $taxDeclaration->income_subtype = $request->income_subtype;
                     $taxDeclaration->description = $request->description;
+                    if ($request->has('details')) {
+                        $taxDeclaration->details = $request->details;
+                    }
                     $taxDeclaration->declared_amount = $request->declared_amount;
                     $taxDeclaration->status = 'pending';
 
@@ -90,7 +93,7 @@ class EmployeeTaxDeclarationController extends Controller
             $employee = Employee::find($taxDeclaration->employee_id);
 
             if ($logged_user->can('modify-details-employee') || $logged_user->id == $employee->id) {
-                if (!in_array($taxDeclaration->status, ['draft', 'pending'])) {
+                if (!$logged_user->can('modify-details-employee') && !in_array($taxDeclaration->status, ['draft', 'pending'])) {
                     return response()->json(['error' => __('Cannot edit submitted declarations.')]);
                 }
 
@@ -108,7 +111,22 @@ class EmployeeTaxDeclarationController extends Controller
 
                     $taxDeclaration->income_subtype = $request->income_subtype;
                     $taxDeclaration->description = $request->description;
+                    if ($request->has('details')) {
+                        $taxDeclaration->details = $request->details;
+                    }
                     $taxDeclaration->declared_amount = $request->declared_amount;
+
+                    if ($logged_user->can('modify-details-employee')) {
+                        if ($request->has('approved_amount')) {
+                            $taxDeclaration->approved_amount = $request->approved_amount;
+                        }
+                        if ($request->has('status')) {
+                            $taxDeclaration->status = $request->status;
+                        }
+                        if ($request->has('hr_remark')) {
+                            $taxDeclaration->hr_remark = $request->hr_remark;
+                        }
+                    }
 
                     if ($request->hasFile('document')) {
                         $file = $request->file('document');

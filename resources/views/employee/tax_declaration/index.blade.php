@@ -164,6 +164,7 @@
                     @csrf
                     <input type="hidden" name="id" id="tax_declaration_id">
                     <input type="hidden" name="income_type" id="income_type">
+                    <input type="hidden" name="details" id="details">
                     <div class="form-group">
                         <label>{{__('Income Subtype')}}</label>
                         <input type="text" name="income_subtype" id="income_subtype" class="form-control"
@@ -525,7 +526,9 @@
                             `LTCG Eq: ${ltcg_equity} (Tax: ${tax_ltcg_equity}), ` +
                             `LTCG Debt: ${ltcg_debt} (Tax: ${tax_ltcg_debt}), ` +
                             `Total Tax: ${totalTax}`;
+            let rawData = JSON.stringify({ stcg_equity, stcg_other, ltcg_equity, ltcg_debt });
             $('#description').val(breakdown);
+            $('#details').val(rawData);
         }
 
         $('#cg_stcg_equity, #cg_stcg_other, #cg_ltcg_equity, #cg_ltcg_debt').on('input change', calculateCapitalGains);
@@ -571,7 +574,9 @@
             let breakdown = `Type: ${type === 'self_occupied' ? 'Self Occupied' : 'Let Out'}, ` +
                             `Rental: ${rental}, Tax: ${tax}, NAV: ${nav.toFixed(2)}, ` +
                             `Std Ded: ${standardDeduction.toFixed(2)}, Interest: ${interest}`;
+            let rawData = JSON.stringify({ type, rental, tax, interest });
             $('#description').val(breakdown);
+            $('#details').val(rawData);
         }
 
         $('#hp_house_type, #hp_rental_income, #hp_property_tax, #hp_interest').on('input change', calculateHouseProperty);
@@ -658,7 +663,9 @@
                     $('#declared_amount').val(totalTax.toFixed(2));
 
                     let breakdown = `Tax: Saving=${taxes.saving.toFixed(2)}, FD=${taxes.fd.toFixed(2)}, RD=${taxes.rd.toFixed(2)}, Div=${taxes.dividend.toFixed(2)}, Gift=${taxes.gift.toFixed(2)}, Other=${taxes.other.toFixed(2)} | Total Tax=${totalTax.toFixed(2)}`;
+                    let rawData = JSON.stringify({ saving, fd, rd, dividend, gift, other });
                     $('#description').val(breakdown);
+                    $('#details').val(rawData);
                 }
             });
         }
@@ -725,10 +732,39 @@
                         $('#taxDeclarationSubmitBtn').show();
                         
                         $('#tax_declaration_id').val(data.id);
-                        $('#income_type').val(data.income_type);
+                        $('#income_type').val(data.income_type).trigger('change');
                         $('#income_subtype').val(data.income_subtype);
                         $('#declared_amount').val(data.declared_amount);
                         $('#description').val(data.description);
+                        $('#details').val(data.details);
+                        
+                        let rawDataStr = data.details || (data.description ? (data.description.match(/<!--\s*(\{.*?\})\s*-->/) || [])[1] : null);
+                        if (rawDataStr) {
+                            try {
+                                let rawData = (typeof rawDataStr === 'string') ? JSON.parse(rawDataStr) : rawDataStr;
+                                if (data.income_type === 'other_income') {
+                                    $('#oi_saving_interest').val(rawData.saving || 0);
+                                    $('#oi_fd_interest').val(rawData.fd || 0);
+                                    $('#oi_rd_interest').val(rawData.rd || 0);
+                                    $('#oi_dividend_interest').val(rawData.dividend || 0);
+                                    $('#oi_gift').val(rawData.gift || 0);
+                                    $('#oi_any_other').val(rawData.other || 0);
+                                    calculateOtherIncome();
+                                } else if (data.income_type === 'house_property') {
+                                    $('#hp_house_type').val(rawData.type || 'self_occupied');
+                                    $('#hp_rental_income').val(rawData.rental || 0);
+                                    $('#hp_property_tax').val(rawData.tax || 0);
+                                    $('#hp_interest').val(rawData.interest || 0);
+                                    calculateHouseProperty();
+                                } else if (data.income_type === 'capital_gains') {
+                                    $('#cg_stcg_equity').val(rawData.stcg_equity || 0);
+                                    $('#cg_stcg_other').val(rawData.stcg_other || 0);
+                                    $('#cg_ltcg_equity').val(rawData.ltcg_equity || 0);
+                                    $('#cg_ltcg_debt').val(rawData.ltcg_debt || 0);
+                                    calculateCapitalGains();
+                                }
+                            } catch(e) { console.error("Could not parse raw data", e); }
+                        }
                         
                         @can('modify-details-employee')
                             $('.td-hr-only').show();
@@ -753,10 +789,39 @@
                     let data = response.data.find(i => i.id == id);
                     if (data) {
                         $('#tax_declaration_id').val(data.id);
-                        $('#income_type').val(data.income_type);
+                        $('#income_type').val(data.income_type).trigger('change');
                         $('#income_subtype').val(data.income_subtype);
                         $('#declared_amount').val(data.declared_amount);
                         $('#description').val(data.description);
+                        $('#details').val(data.details);
+                        
+                        let rawDataStr = data.details || (data.description ? (data.description.match(/<!--\s*(\{.*?\})\s*-->/) || [])[1] : null);
+                        if (rawDataStr) {
+                            try {
+                                let rawData = (typeof rawDataStr === 'string') ? JSON.parse(rawDataStr) : rawDataStr;
+                                if (data.income_type === 'other_income') {
+                                    $('#oi_saving_interest').val(rawData.saving || 0);
+                                    $('#oi_fd_interest').val(rawData.fd || 0);
+                                    $('#oi_rd_interest').val(rawData.rd || 0);
+                                    $('#oi_dividend_interest').val(rawData.dividend || 0);
+                                    $('#oi_gift').val(rawData.gift || 0);
+                                    $('#oi_any_other').val(rawData.other || 0);
+                                    calculateOtherIncome();
+                                } else if (data.income_type === 'house_property') {
+                                    $('#hp_house_type').val(rawData.type || 'self_occupied');
+                                    $('#hp_rental_income').val(rawData.rental || 0);
+                                    $('#hp_property_tax').val(rawData.tax || 0);
+                                    $('#hp_interest').val(rawData.interest || 0);
+                                    calculateHouseProperty();
+                                } else if (data.income_type === 'capital_gains') {
+                                    $('#cg_stcg_equity').val(rawData.stcg_equity || 0);
+                                    $('#cg_stcg_other').val(rawData.stcg_other || 0);
+                                    $('#cg_ltcg_equity').val(rawData.ltcg_equity || 0);
+                                    $('#cg_ltcg_debt').val(rawData.ltcg_debt || 0);
+                                    calculateCapitalGains();
+                                }
+                            } catch(e) { console.error("Could not parse raw data", e); }
+                        }
                         
                         @can('modify-details-employee')
                             $('.td-hr-only').show();

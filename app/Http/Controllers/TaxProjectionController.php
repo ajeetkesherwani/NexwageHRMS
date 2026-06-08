@@ -19,17 +19,18 @@ class TaxProjectionController extends Controller
         TaxableSalaryService $taxableSalaryService
     ) {
         $employee = Employee::findOrFail($id);
-        
+
         $monthYear = $request->get('month_year', date('Y-m'));
         $remainingMonths = (int) $request->get('remaining_months', 12);
         $ytdTaxDeducted = (float) $request->get('ytd_tax_deducted', 0);
-        
+
         // Calculate a projected monthly taxable salary based on their current structure
         $monthlyTaxable = $taxableSalaryService->calculateTaxableSalary(
             $employee->id,
             $monthYear,
             $employee->tax_regime ?? 'new'
         );
+
         
         $projectedCurrentEmployerSalary = round($monthlyTaxable * $remainingMonths, 2);
 

@@ -24,14 +24,15 @@ class PayrollAdminController extends Controller
         protected PayrollService $payrollService,
         protected GrossEarningService $grossEarningService,
         protected TaxableSalaryService $taxableSalaryService
-    ) {}
+    ) {
+    }
     /**
      * Display a listing of payroll batches
      */
     protected function authorizePayrollAdmin(): void
     {
         $user = auth()->user();
-        if (! $user) {
+        if (!$user) {
             abort(403);
         }
         if ($user->company_id || (int) $user->role_users_id === 1 || $user->can('view-payroll-batch') || $user->can('customize-setting')) {
@@ -49,8 +50,8 @@ class PayrollAdminController extends Controller
         $companies = $this->accessibleBranchCompanies();
         $companyId = $this->resolvePayrollCompanyId($request);
 
-        $batches = PayrollBatch::when($companyId, fn ($q) => $q->where('company_id', $companyId))
-            ->when(! $companyId && (int) auth()->user()->role_users_id === 1, fn ($q) => $q)
+        $batches = PayrollBatch::when($companyId, fn($q) => $q->where('company_id', $companyId))
+            ->when(!$companyId && (int) auth()->user()->role_users_id === 1, fn($q) => $q)
             ->latest()
             ->get();
 
@@ -71,7 +72,7 @@ class PayrollAdminController extends Controller
         $companies = $this->accessibleBranchCompanies();
         $companyId = $this->resolvePayrollCompanyId($request);
 
-        $employees = Employee::when($companyId, fn ($q) => $q->where('company_id', $companyId))
+        $employees = Employee::when($companyId, fn($q) => $q->where('company_id', $companyId))
             ->where('is_active', 1)
             ->orderBy('first_name')
             ->get(['id', 'first_name', 'last_name', 'staff_id']);
@@ -87,10 +88,10 @@ class PayrollAdminController extends Controller
         $this->authorizePayrollAdmin();
         $logged_user = auth()->user();
         $companyId = $this->resolvePayrollCompanyId($request);
-        if (! $companyId) {
+        if (!$companyId) {
             return response()->json(['error' => __('Please select a branch company first.')], 422);
         }
-        
+
         $validator = Validator::make($request->all(), [
             'month_year' => 'required|string', // e.g., April-2024
             'processing_date' => 'required|date',
@@ -104,7 +105,7 @@ class PayrollAdminController extends Controller
         $exists = PayrollBatch::where('company_id', $companyId)
             ->where('month_year', $request->month_year)
             ->exists();
-        
+
         if ($exists) {
             return response()->json(['error' => 'Payroll batch for this month already exists.']);
         }
@@ -126,7 +127,7 @@ class PayrollAdminController extends Controller
     public function process($id)
     {
         $batch = PayrollBatch::findOrFail($id);
-        
+
         // Dispatch Background Job
         ProcessPayrollBatchJob::dispatch($batch->id);
 
@@ -139,10 +140,10 @@ class PayrollAdminController extends Controller
     public function updateSalaryStructure(Request $request)
     {
         $logged_user = auth()->user();
-        
+
         // Validation logic...
         // This would link employee to components with amounts
-        
+
         return response()->json(['success' => 'Salary structure updated.']);
     }
 
@@ -164,7 +165,7 @@ class PayrollAdminController extends Controller
         }
 
         $monthYear = $request->month_year ?: PayrollMonthYearHelper::formatFromDate(now());
-        if ($request->month_year && ! PayrollMonthYearHelper::isValid($monthYear)) {
+        if ($request->month_year && !PayrollMonthYearHelper::isValid($monthYear)) {
             return response()->json(['errors' => [__('Invalid month year format.')]], 422);
         }
 

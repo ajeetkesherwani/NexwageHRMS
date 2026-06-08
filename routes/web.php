@@ -560,6 +560,7 @@ Route::group(['middleware' => ['XSS']], function () {
     });
 
     Route::prefix('organization')->group(function () {
+        Route::resource('financial-years', \App\Http\Controllers\FinancialYearController::class);
 
         Route::resource('locations', LocationController::class)->except([
             'create',
@@ -730,6 +731,14 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('payslip/payment/bulk', [PayrollController::class, 'payBulk'])->name('paySlip.bulk_pay');
         Route::get('payslip/generate', [PayrollController::class, 'payslipGenerateInfoShow'])->name('paySlip.generate');
 
+        Route::get('automated-report', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'index'])->name('payroll.automated-report.index');
+        Route::get('automated-report/{id}', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'show'])->name('payroll.automated-report.show');
+        Route::get('automated-report/{id}/edit', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'edit'])->name('payroll.automated-report.edit');
+        Route::put('automated-report/{id}', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'update'])->name('payroll.automated-report.update');
+        Route::get('automated-report-export-esi', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'exportEsi'])->name('payroll.automated-report.export-esi');
+        Route::get('automated-report-export-pf', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'exportPf'])->name('payroll.automated-report.export-pf');
+        Route::get('automated-report-export-tds', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'exportTds'])->name('payroll.automated-report.export-tds');
+        Route::get('automated-report-export-all', [\App\Http\Controllers\Payroll\AutomatedPayrollReportController::class, 'exportAll'])->name('payroll.automated-report.export-all');
         Route::get('payment_history', [PayslipController::class, 'index'])->name('payment_history.index');
         Route::get('payslip/delete/{payslip}', [PayslipController::class, 'delete'])->name('payslip.destroy');
         Route::get('payslip/id/{payslip}', [PayslipController::class, 'show'])->name('payslip_details.show');

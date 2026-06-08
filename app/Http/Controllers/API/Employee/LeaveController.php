@@ -89,6 +89,53 @@ class LeaveController extends Controller
     }
 
     /**
+     * Fetches employee applied leave list.
+     * 
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function appliedLeaveList(Request $request)
+    {
+        $user = $request->user();
+        $employee = Employee::find($user->id);
+
+        if (!$employee) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Employee record not found.'
+            ], 404);
+        }
+
+        // Fetch Leave Requests from leaves table
+        $requests = Leave::with('LeaveType')
+            ->where('employee_id', $user->id)
+            ->orderByDesc('created_at')
+            ->get();
+
+        $leaveRequests = $requests->map(function ($req) {
+            $date = str_replace('--', ' ', $req->created_at);
+            return [
+                'leave_request_id' => $req->id,
+                'leave_type_name' => $req->LeaveType->leave_type ?? 'Unknown',
+                'from_date' => $req->getRawOriginal('start_date'),
+                'to_date' => $req->getRawOriginal('end_date'),
+                'applied_on' => $date
+                    ? Carbon::createFromFormat('d-m-Y H:i', $date)->toIso8601String()
+                    : null,
+                'status' => ucfirst($req->status),
+                'reason' => $req->leave_reason,
+                'attachment_url' => $req->attachment
+                    ? asset('storage/leave_attachments/' . $req->attachment)
+                    : null,
+            ];
+        });
+
+        return response()->json([
+            'status' => true,
+            'data' => $leaveRequests
+        ]);
+    }
+
+    /**
      * Apply for leave.
      * 
      * POST /api/employee/leaves/apply
