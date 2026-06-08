@@ -35,7 +35,8 @@ class DeductionCalculationService
         int $remainingMonths,
         string $monthYear,
         bool $dryRun = false,
-        ?array $employeeContext = null
+        ?array $employeeContext = null,
+        float $variableTaxableTotal = 0.0
     ): array {
         $warnings = [];
         $context = $employeeContext ?? [];
@@ -101,15 +102,30 @@ class DeductionCalculationService
         );
         $projectedCurrentEmployerSalary = round($monthlyTaxable * $months, 2);
 
+        $previousVariableIncome = \App\Models\EmployeeVariableTaxAudit::where('employee_id', $employee->id)
+            ->where('financial_year_id', $batch->financial_year_id)
+            ->sum('variable_taxable_total');
+
+        $totalVariableIncomeForFY = $previousVariableIncome + $variableTaxableTotal;
+        $projectedCurrentEmployerSalary += $totalVariableIncomeForFY;
+
+        $advanceTaxOnVariable = 0.0;
+        if ($variableTaxableTotal > 0) {
+            $advanceTaxOnVariable = round($variableTaxableTotal * 0.30, 2);
+        }
+
+        $ytdTaxDeductedForProjection = $ytdTaxDeducted + $advanceTaxOnVariable;
+
         $taxBreakdown = $this->comprehensiveTaxService->calculateProjectionFromAnnual(
             $employee,
             $projectedCurrentEmployerSalary,
-            $ytdTaxDeducted,
+            $ytdTaxDeductedForProjection,
             $months
         );
 
-        $tds = $taxBreakdown['monthly_tds'];
+        $tds = $taxBreakdown['monthly_tds'] + $advanceTaxOnVariable;
         $projectedAnnualTaxable = $taxBreakdown['taxable_income'];
+        $totalAnnualTax = $taxBreakdown['total_annual_tax'];
 
 
 
@@ -205,7 +221,10 @@ class DeductionCalculationService
             'warnings' => $warnings,
             'monthly_taxable_salary' => $monthlyTaxable,
             'projected_annual_taxable' => $projectedAnnualTaxable,
+            'total_annual_tax' => $totalAnnualTax,
             'tax_breakdown_json' => json_encode($taxBreakdown),
+            'advance_tax_on_variable' => $advanceTaxOnVariable,
+            'adjusted_monthly_tds' => $taxBreakdown['monthly_tds'],
         ];
     }
 

@@ -34,7 +34,7 @@ class ComprehensiveTaxCalculationService
         $regime = $employee->tax_regime ?? 'new';
         $companyId = $employee->company_id;
         // In a real scenario, determine FY dynamically based on payroll month
-        $financialYear = '2024-2025'; 
+        $financialYear = '2024-2025';
 
         // 1. Previous Employer Income
         $previousEmployerGross = 0;
@@ -42,7 +42,7 @@ class ComprehensiveTaxCalculationService
         $previousEmployerExemptions = 0;
         $previousEmployerProfessionalTax = 0;
 
-        $previousIncomes = DB::table('employee_previous_employer_tax')
+        $previousIncomes = DB::table('employee_previous_employer_incomes')
             ->where('employee_id', $employee->id)
             ->where('status', 'approved')
             ->get();
@@ -119,6 +119,7 @@ class ComprehensiveTaxCalculationService
             $specialIncomes[$cg->type] += $cg->amount;
         }
 
+        // dump($projectedAnnualSalary, $previousEmployerTaxable, $housePropertyIncome, $additionalSlabIncome, "Total Annual Slab Gross", );
         // 5. Aggregate Gross Slab Income
         $totalAnnualSlabGross = $projectedAnnualSalary + $previousEmployerTaxable + $housePropertyIncome + $additionalSlabIncome;
 
@@ -148,12 +149,19 @@ class ComprehensiveTaxCalculationService
         $taxBreakdown['breakdown'] = [
             'projected_salary' => $projectedAnnualSalary,
             'previous_employer_taxable' => $previousEmployerTaxable,
+            'previous_employer_details' => $previousIncomes,
             'house_property_income' => $housePropertyIncome,
             'house_property_loss_applied' => ($regime === 'old') ? min($housePropertyLoss, 200000) : 0,
+            'house_property_details' => $houseProperties,
             'additional_slab_income' => $additionalSlabIncome,
+            'additional_slab_income_details' => $otherIncomes,
             'previous_employer_tds' => $previousEmployerTds,
             'deductions_80c' => $deductions80C,
             'other_deductions' => $otherDeductions,
+            'declarations_details' => $declarations,
+            'capital_gains_details' => $capitalGains,
+            'total_annual_slab_gross' => $totalAnnualSlabGross,
+            'total_ytd_tds' => $totalYtdTds,
         ];
 
         // dump('Comprehensive Aggregation Debug:', $taxBreakdown['breakdown']);

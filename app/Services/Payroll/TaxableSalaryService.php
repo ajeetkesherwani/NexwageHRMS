@@ -10,7 +10,8 @@ class TaxableSalaryService
 {
     public function __construct(
         protected GrossEarningService $grossEarningService
-    ) {}
+    ) {
+    }
 
     public function calculateTaxableSalary(int $employeeId, ?string $monthYear = null, ?string $taxRegime = null): float
     {
@@ -26,9 +27,9 @@ class TaxableSalaryService
 
         $taxableAllowances = (float) EmployeeSalaryStructure::where('employee_id', $employeeId)
             ->where('is_active', true)
-            ->whereHas('salaryComponent', function ($query) { 
+            ->whereHas('salaryComponent', function ($query) {
                 $query->where('is_taxable', true)
-                      ->where('category', 'allowance');
+                    ->where('category', 'allowance');
             })
             ->sum('amount');
 
@@ -54,4 +55,3 @@ class TaxableSalaryService
         ];
     }
 }
-  

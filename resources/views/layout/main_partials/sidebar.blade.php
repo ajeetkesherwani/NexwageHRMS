@@ -44,9 +44,9 @@
                         <li id="user-roles"><a href={{route('user-roles')}}>{{__('User Roles and Access')}}</a></li>
                         @endcan --}}
                         <!-- @can('role-access-user')
-                                                                    <li id="user-roles"><a
-                                                                                href={{route('user-roles')}}>{{__('Assign Role')}}</a></li>
-                                                                @endcan -->
+                                                                            <li id="user-roles"><a
+                                                                                        href={{route('user-roles')}}>{{__('Assign Role')}}</a></li>
+                                                                        @endcan -->
                         @can('last-login-user')
                             <li id="user-last-login"><a href="{{route('login-info')}}">{{__('Users Last Login')}}</a>
                             </li>
@@ -96,40 +96,49 @@
                         @endcan
 
                         <!-- @can('view-mail-setting')
-                                                                    <li id="mail_setting"><a
-                                                                                href="{{route('setting.mail')}}">{{__('Mail Setting')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="mail_setting"><a
+                                                                                        href="{{route('setting.mail')}}">{{__('Mail Setting')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
 
                         <!-- @can('access-language')
-                                                                    <li id="language_switch"><a
-                                                                                href="{{route('languages.translations.index','English')}}">{{__('Language Settings')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="language_switch"><a
+                                                                                        href="{{route('languages.translations.index','English')}}">{{__('Language Settings')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
 
                         @can('access-variable_type')
                             <li id="variable_type"><a href="{{route('variables.index')}}">{{__('Variable Type')}}</a>
                             </li>
                         @endcan
                         @can('customize-setting')
-                            <li id="salary_components"><a href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
-                            <li id="allowance_master"><a href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
-                            <li id="perquisite_definitions"><a href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
-                            {{-- <li id="designation_salary_defaults"><a href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults') }}</a></li> --}}
-                            {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary Structure') }}</a></li> --}}
-                            {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{ __('Assign Employee Salary') }}</a></li> --}}
+                            <li id="salary_components"><a
+                                    href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
+                            <li id="allowance_master"><a
+                                    href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
+                            <li id="perquisite_definitions"><a
+                                    href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
+                            {{-- <li id="designation_salary_defaults"><a
+                                    href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults')
+                                    }}</a></li> --}}
+                            {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary
+                                    Structure') }}</a></li> --}}
+                            {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{
+                                    __('Assign Employee Salary') }}</a></li> --}}
                         @endcan
                         @can('access-variable_method')
                             <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
                             </li>
                         @endcan
                         @can('customize-setting')
-                            <li id="attendance_policies"><a href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
-                            <li id="attendance_policy_ot_rules"><a href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
+                            <li id="attendance_policies"><a
+                                    href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
+                            <li id="attendance_policy_ot_rules"><a
+                                    href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
                         @endcan
                         <!-- @can('view-general-setting')
-                                                                    <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>
-                                                                @endcan -->
+                                                                            <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>
+                                                                        @endcan -->
 
                     </ul>
                 </li>
@@ -186,26 +195,30 @@
                 @endcan -->
 
 
-        @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
-            <li class="has-dropdown {{ (request()->is('reimbursements*') || request()->is('reimbursement_categories*')) ? 'active' : '' }}">
-                <a href="#Core_hr_menu" aria-expanded="false" data-toggle="collapse">
-                    <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
-                </a>
-                <ul id="Core_hr_menu" class="collapse list-unstyled">
-                    <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a></li>
-                    <li id="reimbursement_categories"><a href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
-                </ul>
-            </li>
-        @else
-            <li class="has-dropdown {{ (request()->is('employee-reimbursements*')) ? 'active' : '' }}">
-                <a href="#Self_Service_menu" aria-expanded="false" data-toggle="collapse">
-                    <i class="dripicons-user"></i><span>{{__('Self Service')}}</span>
-                </a>
-                <ul id="Self_Service_menu" class="collapse list-unstyled">
-                    <li id="employee_reimbursements"><a href="{{url('employee-reimbursements')}}">{{__('Reimbursements')}}</a></li>
-                </ul>
-            </li>
-        @endif
+            @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
+                <li
+                    class="has-dropdown {{ (request()->is('reimbursements*') || request()->is('reimbursement_categories*')) ? 'active' : '' }}">
+                    <a href="#Core_hr_menu" aria-expanded="false" data-toggle="collapse">
+                        <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
+                    </a>
+                    <ul id="Core_hr_menu" class="collapse list-unstyled">
+                        <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a>
+                        </li>
+                        <li id="reimbursement_categories"><a
+                                href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
+                    </ul>
+                </li>
+            @else
+                <li class="has-dropdown {{ (request()->is('employee-reimbursements*')) ? 'active' : '' }}">
+                    <a href="#Self_Service_menu" aria-expanded="false" data-toggle="collapse">
+                        <i class="dripicons-user"></i><span>{{__('Self Service')}}</span>
+                    </a>
+                    <ul id="Self_Service_menu" class="collapse list-unstyled">
+                        <li id="employee_reimbursements"><a
+                                href="{{url('employee-reimbursements')}}">{{__('Reimbursements')}}</a></li>
+                    </ul>
+                </li>
+            @endif
 
             <li class="has-dropdown {{ (request()->is('organization*')) ? 'active' : '' }}"><a href="#Organization"
                     aria-expanded="false" data-toggle="collapse">
@@ -213,6 +226,8 @@
                 <ul id="Organization" class="collapse list-unstyled ">
                     @can('view-company')
                         <li id="company"><a href="{{route('companies.index')}}">{{trans('file.Branch')}}</a></li>
+                        <li id="financial_year"><a href="{{route('financial-years.index')}}">{{__('Financial Year')}}</a>
+                        </li>
                     @endcan
                     <!-- @can('view-sub-branch') -->
                     <!-- <li id="sub-branch"><a href="{{route('sub-branches.index')}}">{{trans('file.Sub Branch')}}</a></li> -->
@@ -297,15 +312,25 @@
                     </a>
                     <ul id="Payroll" class="collapse list-unstyled ">
                         @can('view-payslip')
-                            <li id="payroll_pay"><a href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                            <li id="payroll_pay"><a
+                                    href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                            <li id="payroll_automated_report"><a
+                                    href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
+                            </li>
                         @endcan
                         @can('view-paylist')
-                            <li id="payment_history"><a href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
+                            <li id="payment_history"><a
+                                    href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
                         @endcan
                         @if(auth()->user()->company_id || auth()->user()->can('view-payroll-batch'))
-                            <li id="payroll_calculator"><a href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a></li>
-                            <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a></li>
-                            <li id="payroll_tax_configurations"><a href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a></li>
+                            <li id="payroll_calculator"><a
+                                    href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
+                            </li>
+                            <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
+                            </li>
+                            <li id="payroll_tax_configurations"><a
+                                    href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
+                            </li>
                         @endif
                     </ul>
                 </li>
@@ -368,13 +393,13 @@
                         @endcan
 
                         <!-- @can('report-training')
-                                    <li id="training_report"><a href="{{route('report.training')}}">{{__('Training Report')}}</a>
-                                    </li>
-                                @endcan -->
+                                            <li id="training_report"><a href="{{route('report.training')}}">{{__('Training Report')}}</a>
+                                            </li>
+                                        @endcan -->
                         <!-- @can('report-project')
-                                    <li id="project_report"><a href="{{route('report.project')}}">{{__('Project Report')}}</a>
-                                    </li>
-                                @endcan -->
+                                            <li id="project_report"><a href="{{route('report.project')}}">{{__('Project Report')}}</a>
+                                            </li>
+                                        @endcan -->
                         @can('report-task')
                             <li id="task_report"><a href="{{route('report.task')}}">{{__('Task Report')}}</a></li>
                         @endcan
@@ -383,30 +408,30 @@
                             </li>
                         @endcan
                         <!-- @can('report-account')
-                                                                    <li id="account_report"><a
-                                                                                href="{{route('report.account')}}">{{__('Account Report')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="account_report"><a
+                                                                                        href="{{route('report.account')}}">{{__('Account Report')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
                         <!-- @can('report-expense')
-                                                                    <li id="expense_report"><a
-                                                                                href="{{route('report.expense')}}">{{__('Expense Report')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="expense_report"><a
+                                                                                        href="{{route('report.expense')}}">{{__('Expense Report')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
                         <!-- @can('report-deposit')
-                                                                    <li id="deposit_report"><a
-                                                                                href="{{route('report.deposit')}}">{{__('Deposit Report')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="deposit_report"><a
+                                                                                        href="{{route('report.deposit')}}">{{__('Deposit Report')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
                         <!-- @can('report-transaction')
-                                                                    <li id="transaction_report"><a
-                                                                                href="{{route('report.transaction')}}">{{__('Transaction Report')}}</a>
-                                                                    </li>
-                                                                @endcan -->
+                                                                            <li id="transaction_report"><a
+                                                                                        href="{{route('report.transaction')}}">{{__('Transaction Report')}}</a>
+                                                                            </li>
+                                                                        @endcan -->
 
                         <!-- New -->
                         <!-- @can('report-pension')
-                                                                    <li id="pension_report"><a href="{{route('report.pension')}}">{{__('Pension Report')}}</a></li>
-                                                                @endcan -->
+                                                                            <li id="pension_report"><a href="{{route('report.pension')}}">{{__('Pension Report')}}</a></li>
+                                                                        @endcan -->
                     </ul>
                 </li>
             @endcan
@@ -532,13 +557,13 @@
                         </li>
                     @endcan -->
 
-            <!-- @can('view-ticket')
-                        <li class="{{ (request()->is('tickets*')) ? 'active' : '' }}">
-                                <a href="{{route('tickets.index')}}"> <i
-                                            class="dripicons-ticket"></i><span>{{__('Support Tickets')}}</span>
-                                </a>
-                        </li>
-                    @endcan -->
+            @can('view-ticket')
+                <li class="{{ (request()->is('tickets*')) ? 'active' : '' }}">
+                    <a href="{{route('tickets.index')}}"> <i
+                            class="dripicons-ticket"></i><span>{{__('Support Tickets')}}</span>
+                    </a>
+                </li>
+            @endcan
 
             <!-- @can('finance')
                         <li class="has-dropdown {{ (request()->is('accounting*')) ? 'active' : '' }}">

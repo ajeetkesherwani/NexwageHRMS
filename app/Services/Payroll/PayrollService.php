@@ -103,6 +103,7 @@ class PayrollService
 
         $variablePayments = $this->variablePayService->getPendingPayments($employee_id, $month_year);
         $extrasTotal = 0.0;
+        $variableTaxableTotal = 0.0;
         foreach ($variablePayments as $vp) {
             $grossEarnings += $vp->amount;
             $extrasTotal += (float) $vp->amount;
@@ -111,6 +112,11 @@ class PayrollService
                 'fixed_amount' => $vp->amount,
                 'calculated_amount' => $vp->amount,
             ];
+            
+            $type = strtolower($vp->type);
+            if (in_array($type, ['bonus', 'incentive'])) {
+                $variableTaxableTotal += (float) $vp->amount;
+            }
         }
 
         $arrears = SalaryArrear::where('employee_id', $employee_id)
@@ -120,6 +126,7 @@ class PayrollService
         foreach ($arrears as $arrear) {
             $grossEarnings += $arrear->amount;
             $extrasTotal += (float) $arrear->amount;
+            $variableTaxableTotal += (float) $arrear->amount;
             $from = $arrear->from_month ?: $arrear->month_year_for;
             $to = $arrear->to_month ?: $from;
             $period = $from === $to ? $from : $from . ' to ' . $to;
@@ -201,7 +208,8 @@ class PayrollService
             (int) $remainingMonths,
             $month_year,
             $dryRun,
-            $deductionContext
+            $deductionContext,
+            $variableTaxableTotal
         );
 
         foreach ($deductionResult['warnings'] as $warning) {
@@ -265,6 +273,26 @@ class PayrollService
         );
 
         $payload['batch_item'] = $batchItem;
+
+        if ($variableTaxableTotal > 0 && !$dryRun) {
+            \App\Models\EmployeeVariableTaxAudit::updateOrCreate(
+                [
+                    'employee_id' => $employee_id,
+                    'month_year' => $month_year,
+                    'payroll_batch_id' => $batch->id,
+                ],
+                [
+                    'financial_year_id' => $fy ? $fy->id : ($batch->financial_year_id ?? null),
+                    'variable_taxable_total' => $variableTaxableTotal,
+                    'advance_tax_amount' => $deductionResult['advance_tax_on_variable'] ?? 0,
+                    'new_yearly_projection' => $deductionResult['projected_annual_taxable'] ?? 0,
+                    'total_annual_tax' => $deductionResult['total_annual_tax'] ?? 0,
+                    'tax_already_paid' => $ytdTaxDeducted,
+                    'adjusted_monthly_tds' => $deductionResult['adjusted_monthly_tds'] ?? 0,
+                    'current_month_tds' => $deductionResult['tds'] ?? 0,
+                ]
+            );
+        }
 
         return $payload;
     }
