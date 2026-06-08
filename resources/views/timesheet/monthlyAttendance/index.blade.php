@@ -59,7 +59,7 @@
                 </div>
             </div>
             <span class="attendace_mark_info mb-3">
-                <small>{{trans('file.present')}} = P  , {{trans('file.Absent')}} = A  ,{{trans('file.Leave')}} = L  , {{trans('file.Holiday')}} = H  ,{{__('Off Day')}} = O</small>
+                <small>{{trans('file.present')}} = P, {{trans('file.Absent')}} = A, {{__('Half Day')}} = HD, {{trans('file.Leave')}} = L, {{trans('file.Holiday')}} = H, {{__('Off Day')}} = O, {{__('Pending')}} = —</small>
             </span>
         </div>
         <div class="table-responsive">
@@ -100,6 +100,7 @@
                     <th></th>
                     <th></th>
                     <th>{{__('Worked Days')}}</th>
+                    <th>{{__('Absent Days')}}</th>
                     <th>{{__('Total Worked Hours')}}</th>
                 </tr>
 
@@ -321,6 +322,10 @@
                         {
                             data: 'worked_days',
                             name: 'worked_days',
+                        },
+                        {
+                            data: 'absent_days',
+                            name: 'absent_days',
                         },
                         {
                             data: 'total_worked_hours',

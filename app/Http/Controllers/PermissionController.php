@@ -14,15 +14,22 @@ class PermissionController extends Controller {
 		{
 			$id = $request['roleId'];
 			try {
-				$role = Role::findById($id);
+				$role = Role::findOrFail($id);
 				$all_permissions = $request['checkedId'];
-				$role->syncPermissions($all_permissions);
+				if (!empty($all_permissions)) {
+					$permissionIds = \Spatie\Permission\Models\Permission::whereIn('name', $all_permissions)
+						->pluck('id')->toArray();
+					$role->permissions()->sync($permissionIds);
+				} else {
+					$role->permissions()->sync([]);
+				}
+				app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 				return response()->json(['success' => __('Successfully saved the permission')]);
 			} catch (\Exception $e) {
-				return response()->json(['error' => __('Role not found')], 404);
+				return response()->json(['error' => $e->getMessage()], 404);
 			}
 		}
-		return response()->json(['success' => __('You are not authorized')]);
+		return response()->json(['error' => __('You are not authorized')], 403);
 	}
 
 	public function rolePermission($id)
@@ -38,19 +45,19 @@ class PermissionController extends Controller {
             // //Remove This Part Later
 
 			try {
-				$role = Role::findById($id);
+				$role = Role::findOrFail($id);
 				return view('settings.roles.permission',compact('role'));
 			} catch (\Exception $e) {
 				return response()->json(['error' => __('Role not found')], 404);
 			}
 		}
-		return response()->json(['success' => __('You are not authorized')]);
+		return response()->json(['error' => __('You are not authorized')], 403);
 	}
 
 	public function permissionDetails($id)
 	{
 		try {
-			$role = Role::findById($id);
+			$role = Role::findOrFail($id);
 			$role_permissions = $role->permissions()->select('name')->get();
             //return response($role_permissions);
 

@@ -14,7 +14,7 @@ class TestController extends Controller
         // Test DeductionCalculationService
         $grossSalary = 60000;
         // $deductionsResult = $deductionCalculationService->calculateProfessionalTax($grossSalary);
-        $deductionsResult += $deductionCalculationService->calculate ProvidentFund($grossSalary, 15);
+        $deductionsResult = $deductionCalculationService->calculateProvidentFund($grossSalary, 15);
 
         // Test TaxService
         $annualGross = $grossSalary * 12;
