@@ -151,18 +151,43 @@
                             </div>
                         </div>
                     </div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3" id="pe_tds_container" style="display:none;">
+                    <div class="col-md-12">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">{{ __('Previous Employer TDS Calculation & Proration') }}</div>
+                            <div class="card-body table-responsive p-0">
+                                <table class="table table-sm table-bordered mb-0" id="pe_tds_table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ __('Employment Period') }}</th>
+                                            <th>{{ __('Overlap with FY') }}</th>
+                                            <th>{{ __('Proration Ratio') }}</th>
+                                            <th class="text-right">{{ __('Gross (Orig → Prorated)') }}</th>
+                                            <th class="text-right">{{ __('TDS (Orig → Prorated)') }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="row mt-3">
                     <div class="col-md-12">
                         <div class="card">
                             <div class="card-header">{{ __('TDS Calculation Step-by-Step Breakdown') }}</div>
                             <div class="card-body">
-                                <pre id="tds_breakdown_debug" class="bg-dark text-light p-3 rounded mb-0" style="max-height: 400px; overflow-y: auto; font-size: 0.85rem;"></pre>
+                                <pre id="tds_breakdown_debug" class="bg-dark text-light p-3 rounded mb-0"
+                                    style="max-height: 400px; overflow-y: auto; font-size: 0.85rem;"></pre>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
     </section>
 @endsection
 
@@ -250,6 +275,24 @@
                         console.error("Failed to parse tax breakdown json", e);
                     }
                 }
+                
+                if (taxBreakdown && taxBreakdown.breakdown && taxBreakdown.breakdown.previous_employer_proration_details && taxBreakdown.breakdown.previous_employer_proration_details.length > 0) {
+                    var peRows = '';
+                    taxBreakdown.breakdown.previous_employer_proration_details.forEach(function(pe) {
+                        peRows += '<tr>' +
+                            '<td>' + pe.start_date + ' <br>to ' + pe.end_date + ' <br><small class="text-muted">(' + pe.total_days + ' days)</small></td>' +
+                            '<td>' + pe.overlap_start + ' <br>to ' + pe.overlap_end + ' <br><small class="text-muted">(' + pe.overlap_days + ' days)</small></td>' +
+                            '<td class="align-middle"><strong>' + (pe.ratio * 100).toFixed(2) + '%</strong></td>' +
+                            '<td class="text-right align-middle"><del class="text-muted">' + fmt(pe.original_gross) + '</del><br><strong class="text-dark">' + fmt(pe.prorated_gross) + '</strong></td>' +
+                            '<td class="text-right align-middle"><del class="text-muted">' + fmt(pe.original_tds) + '</del><br><strong class="text-dark">' + fmt(pe.prorated_tds) + '</strong></td>' +
+                            '</tr>';
+                    });
+                    $('#pe_tds_table tbody').html(peRows);
+                    $('#pe_tds_container').show();
+                } else {
+                    $('#pe_tds_container').hide();
+                }
+
                 $('#tds_breakdown_debug').text(JSON.stringify(taxBreakdown, null, 4));
 
             }).fail(function (xhr) {

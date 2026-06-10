@@ -58,6 +58,8 @@ class ComprehensiveTaxCalculationService
             ->where('status', 'approved')
             ->get();
 
+        $previousEmployerProrationDetails = [];
+
         foreach ($previousIncomes as $pe) {
             $peStart = \Carbon\Carbon::parse($pe->start_date);
             $peEnd = \Carbon\Carbon::parse($pe->end_date);
@@ -67,18 +69,14 @@ class ComprehensiveTaxCalculationService
             $overlapEnd = $peEnd->min($fyEnd);
 
             if ($overlapStart->lessThanOrEqualTo($overlapEnd)) {
-                $totalMonths = round($peStart->floatDiffInMonths($peEnd->copy()->addDay()));
-                $overlapMonths = round($overlapStart->floatDiffInMonths($overlapEnd->copy()->addDay()));
+                $totalDays = $peStart->diffInDays($peEnd) + 1;
+                $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
 
-                if ($totalMonths == 0) {
-                    $totalMonths = 1;
+                if ($totalDays <= 0) {
+                    $totalDays = 1;
                 }
 
-                if ($overlapStart->diffInDays($overlapEnd) == $peStart->diffInDays($peEnd)) {
-                    $ratio = 1;
-                } else {
-                    $ratio = min(1, $overlapMonths / $totalMonths);
-                }
+                $ratio = min(1, $overlapDays / $totalDays);
 
                 $proratedGross = round($pe->gross_salary * $ratio, 2);
                 $proratedTds = round($pe->tds_deducted * $ratio, 2);
@@ -91,8 +89,8 @@ class ComprehensiveTaxCalculationService
                     'pe_end' => $pe->end_date,
                     'fy_start' => $fyStart->toDateString(),
                     'fy_end' => $fyEnd->toDateString(),
-                    'total_months' => $totalMonths,
-                    'overlap_months' => $overlapMonths,
+                    'total_days' => $totalDays,
+                    'overlap_days' => $overlapDays,
                     'ratio' => $ratio,
                     'original_gross' => $pe->gross_salary,
                     'prorated_gross' => $proratedGross,
@@ -104,6 +102,20 @@ class ComprehensiveTaxCalculationService
                 $previousEmployerTds += $proratedTds;
                 $previousEmployerExemptions += $proratedExemptions;
                 $previousEmployerProfessionalTax += $proratedPT;
+
+                $previousEmployerProrationDetails[] = [
+                    'start_date' => $pe->start_date,
+                    'end_date' => $pe->end_date,
+                    'overlap_start' => $overlapStart->toDateString(),
+                    'overlap_end' => $overlapEnd->toDateString(),
+                    'total_days' => $totalDays,
+                    'overlap_days' => $overlapDays,
+                    'ratio' => $ratio,
+                    'original_gross' => $pe->gross_salary,
+                    'prorated_gross' => $proratedGross,
+                    'original_tds' => $pe->tds_deducted,
+                    'prorated_tds' => $proratedTds,
+                ];
             }
         }
 
@@ -203,6 +215,7 @@ class ComprehensiveTaxCalculationService
             'projected_salary' => $projectedAnnualSalary,
             'previous_employer_taxable' => $previousEmployerTaxable,
             'previous_employer_details' => $previousIncomes,
+            'previous_employer_proration_details' => $previousEmployerProrationDetails,
             'house_property_income' => $housePropertyIncome,
             'house_property_loss_applied' => ($regime === 'old') ? min($housePropertyLoss, 200000) : 0,
             'house_property_details' => $houseProperties,
