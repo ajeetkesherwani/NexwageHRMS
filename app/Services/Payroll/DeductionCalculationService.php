@@ -100,7 +100,61 @@ class DeductionCalculationService
             $monthYear,
             $regime
         );
-        $projectedCurrentEmployerSalary = round($monthlyTaxable * $months, 2);
+
+        // Deduct PT from taxable salary (Section 16(iii))
+        $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+
+        // Fetch branch financial year
+        $fyRecord = \App\Models\FinancialYear::where('company_id', $employee->company_id)
+            ->where('is_current', 1)
+            ->first();
+
+        if ($fyRecord && $fyRecord->start_date && $fyRecord->end_date) {
+            $fyStart = Carbon::parse($fyRecord->start_date);
+            $fyEnd = Carbon::parse($fyRecord->end_date);
+        } else {
+            $currentDate = Carbon::parse($monthYear);
+            $fyStartMonth = 4; // April fallback
+            $fyStart = $currentDate->copy()->month($fyStartMonth)->startOfMonth();
+            if ($currentDate->month < $fyStartMonth) {
+                $fyStart->subYear();
+            }
+            $fyEnd = $fyStart->copy()->addYears(1)->subDays(1);
+        }
+        
+        $joiningDate = $fyStart;
+        if (!empty($employee->joining_date) && strpos($employee->joining_date, '0000') === false && strpos($employee->joining_date, '-0001') === false) {
+            try {
+                $joiningDate = Carbon::parse($employee->joining_date);
+            } catch (\Exception $e) {
+                // fallback to $fyStart if parsing fails
+            }
+        }
+        
+        $calcStart = $joiningDate->greaterThan($fyStart) ? $joiningDate : $fyStart;
+        $fallbackTotalActiveMonths = $calcStart->diffInMonths($fyEnd) + 1;
+        $fallbackTotalActiveMonths = min(12, $fallbackTotalActiveMonths);
+
+        // Fetch YTD actual earnings from locked payroll records for past months in current FY
+        $pastPayrollItems = \App\Models\PayrollBatchItem::where('employee_id', $employee->id)
+            ->whereHas('batch', function ($q) use ($batch) {
+                if ($batch->financial_year_id) {
+                    $q->where('financial_year_id', $batch->financial_year_id)->where('status', 'locked');
+                }
+            })->get();
+
+        $ytdActualEarnings = 0.0;
+        if ($pastPayrollItems->count() > 0) {
+            foreach ($pastPayrollItems as $item) {
+                // Approximate monthly taxable gross from locked payrolls (Gross Earnings - PT if present)
+                $ptDeducted = $item->statutory_breakdown['PT']['amount'] ?? 0;
+                $ytdActualEarnings += max(0, $item->gross_earnings - $ptDeducted);
+            }
+            $projectedCurrentEmployerSalary = $ytdActualEarnings + ($monthlyTaxable * $months);
+        } else {
+            // Fallback for new employees with zero payroll history in the current FY
+            $projectedCurrentEmployerSalary = round($monthlyTaxable * $fallbackTotalActiveMonths, 2);
+        }
 
         $previousVariableIncome = \App\Models\EmployeeVariableTaxAudit::where('employee_id', $employee->id)
             ->where('financial_year_id', $batch->financial_year_id)
@@ -120,7 +174,10 @@ class DeductionCalculationService
             $employee,
             $projectedCurrentEmployerSalary,
             $ytdTaxDeductedForProjection,
-            $months
+            $months,
+            $monthYear,
+            $fyStart,
+            $fyEnd
         );
 
         $tds = $taxBreakdown['monthly_tds'] + $advanceTaxOnVariable;
