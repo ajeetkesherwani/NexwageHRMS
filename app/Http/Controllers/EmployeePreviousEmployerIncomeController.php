@@ -39,6 +39,18 @@ class EmployeePreviousEmployerIncomeController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                $start = \Carbon\Carbon::parse($request->start_date);
+                $end = \Carbon\Carbon::parse($request->end_date);
+                $fyStart = \Carbon\Carbon::parse($start->year . '-04-01');
+                if ($start->month < 4) {
+                    $fyStart = \Carbon\Carbon::parse(($start->year - 1) . '-04-01');
+                }
+                $fyEnd = $fyStart->copy()->addYear()->subDay();
+
+                if ($end->greaterThan($fyEnd)) {
+                    return response()->json(['errors' => ['Previous employment spans multiple FYs. Please enter only the current FY income and TDS.']]);
+                }
+
                 try {
                     $income = new EmployeePreviousEmployerIncome();
                     $income->employee_id = $employee;
@@ -108,6 +120,18 @@ class EmployeePreviousEmployerIncomeController extends Controller
 
                     if ($validator->fails()) {
                         return response()->json(['errors' => $validator->errors()->all()]);
+                    }
+
+                    $start = \Carbon\Carbon::parse($request->start_date);
+                    $end = \Carbon\Carbon::parse($request->end_date);
+                    $fyStart = \Carbon\Carbon::parse($start->year . '-04-01');
+                    if ($start->month < 4) {
+                        $fyStart = \Carbon\Carbon::parse(($start->year - 1) . '-04-01');
+                    }
+                    $fyEnd = $fyStart->copy()->addYear()->subDay();
+
+                    if ($end->greaterThan($fyEnd)) {
+                        return response()->json(['errors' => ['Previous employment spans multiple FYs. Please enter only the current FY income and TDS.']]);
                     }
 
                     $income->company_name = $request->company_name;

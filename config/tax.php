@@ -10,12 +10,13 @@ return [
         
         // Income Tax Slabs
         'slabs' => [
-            ['min' => 0, 'max' => 300000, 'rate' => 0.0],
-            ['min' => 300000, 'max' => 600000, 'rate' => 0.05],
-            ['min' => 600000, 'max' => 900000, 'rate' => 0.10],
-            ['min' => 900000, 'max' => 1200000, 'rate' => 0.15],
-            ['min' => 1200000, 'max' => 1500000, 'rate' => 0.20],
-            ['min' => 1500000, 'max' => null, 'rate' => 0.30],
+            ['min' => 0, 'max' => 400000, 'rate' => 0.0],
+            ['min' => 400000, 'max' => 800000, 'rate' => 0.05],
+            ['min' => 800000, 'max' => 1200000, 'rate' => 0.10],
+            ['min' => 1200000, 'max' => 1600000, 'rate' => 0.15],
+            ['min' => 1600000, 'max' => 2000000, 'rate' => 0.20],
+            ['min' => 2000000, 'max' => 2400000, 'rate' => 0.25],
+            ['min' => 2400000, 'max' => null, 'rate' => 0.30],
         ],
 
         // Surcharge Slabs (Based on income exceeding min)

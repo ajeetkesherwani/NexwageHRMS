@@ -29,12 +29,23 @@ class ComprehensiveTaxCalculationService
         return $this->calculateProjectionFromAnnual($employee, $currentMonthTaxableSalary, $ytdTaxDeducted, $remainingMonths);
     }
 
-    public function calculateProjectionFromAnnual(Employee $employee, $projectedAnnualSalary, $ytdTaxDeducted, $remainingMonths)
+    public function calculateProjectionFromAnnual(Employee $employee, $projectedAnnualSalary, $ytdTaxDeducted, $remainingMonths, $monthYear = null, $fyStart = null, $fyEnd = null)
     {
         $regime = $employee->tax_regime ?? 'new';
         $companyId = $employee->company_id;
-        // In a real scenario, determine FY dynamically based on payroll month
-        $financialYear = '2024-2025';
+
+        $payrollMonth = $monthYear ? \Carbon\Carbon::parse($monthYear) : now();
+
+        if (!$fyStart || !$fyEnd) {
+            $fyStart = \Carbon\Carbon::parse($payrollMonth->year . '-04-01');
+            if ($payrollMonth->month < 4) {
+                $fyStart = \Carbon\Carbon::parse(($payrollMonth->year - 1) . '-04-01');
+            }
+            $fyEnd = $fyStart->copy()->addYear()->subDay(); // March 31
+        }
+
+        $financialYearStr = $fyStart->year . '-' . $fyEnd->year;
+        $financialYear = $financialYearStr;
 
         // 1. Previous Employer Income
         $previousEmployerGross = 0;
@@ -48,10 +59,52 @@ class ComprehensiveTaxCalculationService
             ->get();
 
         foreach ($previousIncomes as $pe) {
-            $previousEmployerGross += $pe->gross_salary;
-            $previousEmployerTds += $pe->tds_deducted;
-            $previousEmployerExemptions += $pe->exemptions;
-            $previousEmployerProfessionalTax += $pe->professional_tax;
+            $peStart = \Carbon\Carbon::parse($pe->start_date);
+            $peEnd = \Carbon\Carbon::parse($pe->end_date);
+
+            // Check if it overlaps the current FY
+            $overlapStart = $peStart->max($fyStart);
+            $overlapEnd = $peEnd->min($fyEnd);
+
+            if ($overlapStart->lessThanOrEqualTo($overlapEnd)) {
+                $totalMonths = round($peStart->floatDiffInMonths($peEnd->copy()->addDay()));
+                $overlapMonths = round($overlapStart->floatDiffInMonths($overlapEnd->copy()->addDay()));
+
+                if ($totalMonths == 0) {
+                    $totalMonths = 1;
+                }
+
+                if ($overlapStart->diffInDays($overlapEnd) == $peStart->diffInDays($peEnd)) {
+                    $ratio = 1;
+                } else {
+                    $ratio = min(1, $overlapMonths / $totalMonths);
+                }
+
+                $proratedGross = round($pe->gross_salary * $ratio, 2);
+                $proratedTds = round($pe->tds_deducted * $ratio, 2);
+                $proratedExemptions = round($pe->exemptions * $ratio, 2);
+                $proratedPT = round($pe->professional_tax * $ratio, 2);
+
+                \Log::info('--- Previous Employer Proration Debug ---', [
+                    'employee_id' => $employee->id,
+                    'pe_start' => $pe->start_date,
+                    'pe_end' => $pe->end_date,
+                    'fy_start' => $fyStart->toDateString(),
+                    'fy_end' => $fyEnd->toDateString(),
+                    'total_months' => $totalMonths,
+                    'overlap_months' => $overlapMonths,
+                    'ratio' => $ratio,
+                    'original_gross' => $pe->gross_salary,
+                    'prorated_gross' => $proratedGross,
+                    'original_tds' => $pe->tds_deducted,
+                    'prorated_tds' => $proratedTds,
+                ]);
+
+                $previousEmployerGross += $proratedGross;
+                $previousEmployerTds += $proratedTds;
+                $previousEmployerExemptions += $proratedExemptions;
+                $previousEmployerProfessionalTax += $proratedPT;
+            }
         }
 
         // Net previous employer taxable salary
@@ -165,6 +218,18 @@ class ComprehensiveTaxCalculationService
         ];
 
         // dump('Comprehensive Aggregation Debug:', $taxBreakdown['breakdown']);
+
+        \Log::info('--- Comprehensive Tax Aggregation Debug ---', [
+            'employee_id' => $employee->id,
+            'projected_current_salary' => $projectedAnnualSalary,
+            'net_previous_employer_taxable' => $previousEmployerTaxable,
+            'total_annual_slab_gross' => $totalAnnualSlabGross,
+            'current_ytd_tds' => $ytdTaxDeducted,
+            'previous_employer_tds' => $previousEmployerTds,
+            'total_ytd_tds_combined' => $totalYtdTds,
+            'remaining_months' => $remainingMonths,
+            'calculated_monthly_tds' => $taxBreakdown['monthly_tds'] ?? 0,
+        ]);
 
         return $taxBreakdown;
     }
