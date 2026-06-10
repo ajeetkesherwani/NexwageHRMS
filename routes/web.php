@@ -4,7 +4,7 @@
 use App\Http\Controllers\AccountListController;
 use App\Http\Controllers\AllUserController;
 use App\Http\Controllers\AnnouncementController;
-// use App\Http\Controllers\EmployeeSocialProfileController;
+use App\Http\Controllers\EmployeeSocialProfileController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssignRoleController;
 use App\Http\Controllers\AttendanceController;
@@ -286,7 +286,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('contacts/{id}/delete', [EmployeeContactController::class, 'destroy'])->name('contacts.destroy');
 
         // check - EmployeeSocialProfileController
-        Route::get('social_profile/{employee}', [EmployeeSocialProfileController::class, 'show'])->name('social_profile.show');
+        // Route::get('social_profile/{employee}', [EmployeeSocialProfileController::class, 'show'])->name('social_profile.show');
         Route::post('social_profile/{employee}/store', [EmployeeController::class, 'storeSocialInfo'])->name('social_profile.store');
 
         Route::post('profile_picture/{employee}/store', [EmployeeController::class, 'storeProfilePicture'])->name('profile_picture.store');

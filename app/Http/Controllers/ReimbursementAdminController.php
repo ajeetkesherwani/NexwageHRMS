@@ -100,13 +100,15 @@ class ReimbursementAdminController extends Controller
     public function show($id)
     {
         $company_id = session('company_id');
-        if (!$company_id)
+        if (!$company_id && auth()->user()->role_users_id != 1) {
             $company_id = auth()->user()->company_id;
+        }
 
-        $reimbursement = Reimbursement::with(['employee', 'category', 'approver'])
-            ->where('company_id', $company_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $query = Reimbursement::with(['employee', 'category', 'approver'])->where('id', $id);
+        if ($company_id) {
+            $query->where('company_id', $company_id);
+        }
+        $reimbursement = $query->firstOrFail();
 
         return view('reimbursements.show', compact('reimbursement'));
     }
@@ -114,12 +116,15 @@ class ReimbursementAdminController extends Controller
     public function updateStatus(Request $request, $id)
     {
         $company_id = session('company_id');
-        if (!$company_id)
+        if (!$company_id && auth()->user()->role_users_id != 1) {
             $company_id = auth()->user()->company_id;
+        }
 
-        $reimbursement = Reimbursement::where('company_id', $company_id)
-            ->where('id', $id)
-            ->firstOrFail();
+        $query = Reimbursement::where('id', $id);
+        if ($company_id) {
+            $query->where('company_id', $company_id);
+        }
+        $reimbursement = $query->firstOrFail();
 
         $request->validate([
             'status' => 'required|in:Approved,Rejected',

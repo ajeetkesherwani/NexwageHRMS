@@ -96,6 +96,7 @@ class TaxService
     protected function calculateSlabTax($taxableIncome, $regime, $companyId, $financialYear)
     {
         $slabs = $this->taxConfig->getSlabs($companyId, $regime, $financialYear);
+        dd($slabs);
         $tax = 0;
 
         foreach ($slabs as $slab) {

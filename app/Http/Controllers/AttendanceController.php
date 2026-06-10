@@ -19,6 +19,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
 
 use App\Http\traits\MonthlyWorkedHours;
+use App\Services\AttendanceDayStatusService;
 use App\Services\AttendancePolicyService;
 use Illuminate\Support\Facades\DB;
 
@@ -27,8 +28,10 @@ class AttendanceController extends Controller {
 	use MonthlyWorkedHours;
 
 	public $date_attendance = [];
+	public $date_attendance_ymd = [];
 	public $date_range = [];
 	public $work_days = 0;
+	public $absent_days = 0;
 
 	public function index(Request $request)
 	{
@@ -121,38 +124,15 @@ class AttendanceController extends Controller {
 							return $attendance_row->attendance_date;
 						}
 					})
-					->addColumn('attendance_status', function ($employee) use ($holidays, $day)
-					{
-						//if there are employee attendance,get the first record
-						if ($employee->employeeAttendance->isEmpty())
-						{
-							if (is_null($employee->officeShift->$day ?? null) || ($employee->officeShift->$day == ''))
-							{
-								return __('Off Day');
-							}
+					->addColumn('attendance_status', function ($employee) use ($selected_date) {
+						$dayStatus = app(AttendanceDayStatusService::class);
+						$records = $employee->employeeAttendance;
 
-							if ($holidays)
-							{
-								if ($employee->company_id == $holidays->company_id)
-								{
-									return trans('file.Holiday');
-								}
-							}
-
-
-							if ($employee->employeeLeave->isEmpty())
-							{
-								return trans('file.Absent');
-							}
-
-							return __('On leave');
-
-						} else
-						{
-							$attendance_row = $employee->employeeAttendance->first();
-
-							return $attendance_row->attendance_status;
-						}
+						return $dayStatus->resolveDay(
+							$employee,
+							$selected_date,
+							$records
+						)['label'];
 					})
 					->addColumn('clock_in', function ($employee)
 					{
@@ -757,56 +737,25 @@ class AttendanceController extends Controller {
                 }
                 $emp_attendance_date_range = [];
 
+                $dayStatusService = app(AttendanceDayStatusService::class);
+
                 foreach ($employee as $key1 => $emp) {
-                    $all_attendances_array = $emp->employeeAttendance->groupBy('attendance_date')->toArray();
-                    $leaves = $emp->employeeLeave;
-                    $shift = $emp->officeShift->toArray();
-                    $holidays = $emp->company->companyHolidays;
-                    $joining_date = Carbon::parse($emp->joining_date)->format(env('Date_Format'));
+                    $all_attendances_array = $dayStatusService->groupAttendancesByDate($emp->employeeAttendance);
                     foreach ($date_range as $key2 => $dt_r) {
+                        $dtYmd = $dayStatusService->toStorageDate($dt_r);
+                        $dayRecords = isset($all_attendances_array[$dtYmd]) ? collect($all_attendances_array[$dtYmd]) : collect();
+                        $resolved = $dayStatusService->resolveDay($emp, $dtYmd, $dayRecords);
+
                         $emp_attendance_date_range[$key1*count($date_range)+$key2]['id'] = $emp->id;
                         $emp_attendance_date_range[$key1*count($date_range)+$key2]['employee_name'] = ($key2==0) ? '<strong>'.$emp->full_name.'</strong>' : $emp->full_name;
                         $emp_attendance_date_range[$key1*count($date_range)+$key2]['company'] = $emp->company->company_name;
-                        $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_date'] = Carbon::parse($dt_r)->format(env('Date_Format'));
-
-                        //attendance status
-                        $day = strtolower(Carbon::parse($dt_r)->format('l')) . '_in';
-                        if (strtotime($dt_r) < strtotime($joining_date))
-                        {
-                            $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = __('Not Join');
-                        }
-                        elseif (empty($shift[$day]))
-                        {
-                            $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = __('Off Day');
-                        }
-                        elseif (array_key_exists($dt_r, $all_attendances_array))
-                        {
-                            $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = trans('file.present');
-                        }
-                        else
-                        {
-                            foreach ($leaves as $leave)
-                            {
-                                if ($leave->start_date <= $dt_r && $leave->end_date >= $dt_r)
-                                {
-                                    $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = __('On Leave');
-                                }
-                            }
-                            foreach ($holidays as $holiday)
-                            {
-                                if ($holiday->start_date <= $dt_r && $holiday->end_date >= $dt_r)
-                                {
-                                    $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = __('On Holiday');
-                                }
-                            }
-                            $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = trans('Absent');
-                        }
-                        //attendance status
+                        $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_date'] = Carbon::parse($dtYmd)->format(env('Date_Format'));
+                        $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = $resolved['label'];
 
                         //clock in
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
-                            $first = current($all_attendances_array[$dt_r])['clock_in'];
+                            $first = current($all_attendances_array[$dtYmd])['clock_in'];
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['clock_in'] = $first;
                         }
                         else
@@ -816,9 +765,9 @@ class AttendanceController extends Controller {
                         //clock in
 
                         //clock out
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
-                            $last = end($all_attendances_array[$dt_r])['clock_out'];
+                            $last = end($all_attendances_array[$dtYmd])['clock_out'];
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['clock_out'] = $last;
                         }
                         else
@@ -828,9 +777,9 @@ class AttendanceController extends Controller {
                         //clock out
 
                         //time late
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
-                            $first = current($all_attendances_array[$dt_r])['time_late'];
+                            $first = current($all_attendances_array[$dtYmd])['time_late'];
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['time_late'] = $first;
                         } else
                         {
@@ -839,9 +788,9 @@ class AttendanceController extends Controller {
                         //time late
 
                         //early_leaving
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
-                            $last = end($all_attendances_array[$dt_r])['early_leaving'];
+                            $last = end($all_attendances_array[$dtYmd])['early_leaving'];
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['early_leaving'] = $last;
                         } else
                         {
@@ -850,10 +799,10 @@ class AttendanceController extends Controller {
                         //early_leaving
 
                         //overtime
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
                             $total = 0;
-                            foreach ($all_attendances_array[$dt_r] as $all_attendance_item)
+                            foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
                                 sscanf($all_attendance_item['overtime'], '%d:%d', $hour, $min);
                                 $total += $hour * 60 + $min;
@@ -870,10 +819,10 @@ class AttendanceController extends Controller {
                         //overtime
 
                         //total_work
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
                             $total = 0;
-                            foreach ($all_attendances_array[$dt_r] as $all_attendance_item)
+                            foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
                                 sscanf($all_attendance_item['total_work'], '%d:%d', $hour, $min);
                                 $total += $hour * 60 + $min;
@@ -892,10 +841,10 @@ class AttendanceController extends Controller {
                         //total_work
 
                         //total_rest
-                        if (array_key_exists($dt_r, $all_attendances_array))
+                        if (isset($all_attendances_array[$dtYmd]))
                         {
                             $total = 0;
-                            foreach ($all_attendances_array[$dt_r] as $all_attendance_item)
+                            foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
                                 //formatting in hour:min and separating them
                                 sscanf($all_attendance_item['total_rest'], '%d:%d', $hour, $min);
@@ -1009,6 +958,7 @@ class AttendanceController extends Controller {
 		{
 			$this->date_range[] = $dt->format("d D");
 			$this->date_attendance[] = $dt->format(env('Date_Format'));
+			$this->date_attendance_ymd[] = $dt->format('Y-m-d');
 		}
 
 
@@ -1084,6 +1034,7 @@ class AttendanceController extends Controller {
 					->setRowId(function ($row)
 					{
 						$this->work_days = 0;
+						$this->absent_days = 0;
 
 						return $row->id;
 					})
@@ -1223,6 +1174,10 @@ class AttendanceController extends Controller {
 					{
 						return $this->work_days;
 					})
+					->addColumn('absent_days', function ($row)
+					{
+						return $this->absent_days;
+					})
 					->addColumn('total_worked_hours', function ($row)
 					{
 						return $this->totalWorkedHours($row);
@@ -1250,41 +1205,25 @@ class AttendanceController extends Controller {
 
 	public function checkAttendanceStatus($emp, $index)
 	{
-
-		if (count($this->date_attendance) <= $index)
-		{
+		if (count($this->date_attendance_ymd) <= $index) {
 			return '';
-		} else
-		{
-			$present = $emp->employeeAttendance->where('attendance_date', $this->date_attendance[$index]);
-
-			$leave = $emp->employeeLeave->where('start_date', '<=', $this->date_attendance[$index])
-				->where('end_date', '>=', $this->date_attendance[$index]);
-
-			$holiday = $emp->company->companyHolidays->where('start_date', '<=', $this->date_attendance[$index])
-				->where('end_date', '>=', $this->date_attendance[$index]);
-
-			$day = strtolower(Carbon::parse($this->date_attendance[$index])->format('l')) . '_in';
-
-			if ($present->isNotEmpty())
-			{
-				$this->work_days++;
-
-				return 'P';
-			} elseif (!$emp->officeShift->$day)
-			{
-				return 'O';
-			} elseif ($leave->isNotEmpty())
-			{
-				return 'L';
-			} elseif ($holiday->isNotEmpty())
-			{
-				return 'H';
-			} else
-			{
-				return 'A';
-			}
 		}
+
+		$dateYmd = $this->date_attendance_ymd[$index];
+		$dayStatus = app(AttendanceDayStatusService::class);
+		$byDate = $dayStatus->groupAttendancesByDate($emp->employeeAttendance);
+		$dayRecords = isset($byDate[$dateYmd]) ? collect($byDate[$dateYmd]) : collect();
+
+		$resolved = $dayStatus->resolveDay($emp, $dateYmd, $dayRecords);
+
+		if ($resolved['counts_as_present']) {
+			$this->work_days++;
+		}
+		if ($resolved['counts_as_absent']) {
+			$this->absent_days++;
+		}
+
+		return $resolved['code'] !== '' ? $resolved['code'] : '—';
 	}
 
 	public function updateAttendance(Request $request)
