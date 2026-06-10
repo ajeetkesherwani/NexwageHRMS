@@ -286,7 +286,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('contacts/{id}/delete', [EmployeeContactController::class, 'destroy'])->name('contacts.destroy');
 
         // check - EmployeeSocialProfileController
-        // Route::get('social_profile/{employee}', [EmployeeSocialProfileController::class, 'show'])->name('social_profile.show');
+        Route::get('social_profile/{employee}', [EmployeeSocialProfileController::class, 'show'])->name('social_profile.show');
         Route::post('social_profile/{employee}/store', [EmployeeController::class, 'storeSocialInfo'])->name('social_profile.store');
 
         Route::post('profile_picture/{employee}/store', [EmployeeController::class, 'storeProfilePicture'])->name('profile_picture.store');
@@ -758,19 +758,19 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::resource('pt-slabs', \App\Http\Controllers\PTSlabController::class);
             Route::post('employee/salary-structure', [\App\Http\Controllers\PayrollAdminController::class, 'updateSalaryStructure'])->name('payroll.admin.update_structure');
             Route::post('calculate-employee', [\App\Http\Controllers\PayrollAdminController::class, 'calculateEmployee'])->name('payroll.admin.calculate_employee');
-            
+
             // Tax Configurations
             Route::prefix('tax-configurations')->name('payroll.admin.tax-configurations.')->group(function () {
                 Route::get('/', [\App\Http\Controllers\TaxConfigurationController::class, 'index'])->name('index');
                 Route::post('slabs', [\App\Http\Controllers\TaxConfigurationController::class, 'storeSlab'])->name('slabs.store');
                 Route::delete('slabs/{id}', [\App\Http\Controllers\TaxConfigurationController::class, 'destroySlab'])->name('slabs.destroy');
-                
+
                 Route::post('special', [\App\Http\Controllers\TaxConfigurationController::class, 'storeSpecialRate'])->name('special.store');
                 Route::delete('special/{id}', [\App\Http\Controllers\TaxConfigurationController::class, 'destroySpecialRate'])->name('special.destroy');
-                
+
                 Route::post('surcharges', [\App\Http\Controllers\TaxConfigurationController::class, 'storeSurcharge'])->name('surcharges.store');
                 Route::delete('surcharges/{id}', [\App\Http\Controllers\TaxConfigurationController::class, 'destroySurcharge'])->name('surcharges.destroy');
-                
+
                 Route::post('cess', [\App\Http\Controllers\TaxConfigurationController::class, 'storeCess'])->name('cess.store');
             });
         });
