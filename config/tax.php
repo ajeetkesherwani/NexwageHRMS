@@ -3,6 +3,30 @@
 return [
     'cess_rate' => 0.04,
 
+    'special_rates' => [
+        'stcg_equity' => 20.0,
+        'stcg_other' => 0.0,
+        'ltcg_equity' => 12.5,
+        'ltcg_debt' => 12.5,
+        'stcg_111a' => 15.0,
+        'ltcg_112a' => 10.0,
+        'ltcg' => 20.0,
+        'crypto' => 30.0,
+        'lottery' => 30.0,
+    ],
+
+    'special_rate_exemptions' => [
+        'stcg_equity' => 0.0,
+        'stcg_other' => 0.0,
+        'ltcg_equity' => 125000.0,
+        'ltcg_debt' => 0.0,
+        'stcg_111a' => 0.0,
+        'ltcg_112a' => 0.0,
+        'ltcg' => 0.0,
+        'crypto' => 0.0,
+        'lottery' => 0.0,
+    ],
+
     'new_regime' => [
         'standard_deduction' => 75000,
         'rebate_87a_limit' => 700000,

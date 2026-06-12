@@ -453,7 +453,6 @@ class EmployeeController extends Controller
 
     public function show(Employee $employee)
     {
-
         $logged_user = auth()->user();
         if ($logged_user->company_id) {
             $companyIds = Company::where('id', $logged_user->company_id)
@@ -491,7 +490,6 @@ class EmployeeController extends Controller
             $roles = $this->getAssignableRoles($employee->company_id); //--new--
 
             $indianStates = $this->indianStates();
-
             return view('employee.dashboard', compact(
                 'employee',
                 'countries',

@@ -154,20 +154,70 @@ class ComprehensiveTaxCalculationService
         }
 
         // Deductions (80C, etc. from legacy table for now, or repurposed)
+        // Also include PGBP / other_income declarations as additional taxable income
         $declarations = EmployeeTaxDeclaration::where('employee_id', $employee->id)
             ->where('status', 'approved')
             ->get();
 
         $deductions80C = 0;
         $otherDeductions = 0;
+        $declaredIncomeAmount = 0;
+        $declaredIncomeDetails = [];
+        $specialIncomesFromDeclarations = [];
 
         foreach ($declarations as $dec) {
-            $amount = (float) $dec->declared_amount;
+            $amount = (float) ($dec->approved_amount > 0 ? $dec->approved_amount : $dec->declared_amount);
             if (in_array($dec->income_type, ['80c', '80ccc', '80ccd1'])) {
                 $deductions80C += $amount;
-            } else {
-                $otherDeductions += $amount;
+                continue;
             }
+
+            if ($dec->income_type === 'house_property') {
+                $housePropertyIncome += $amount;
+                $declaredIncomeDetails[] = [
+                    'income_type' => $dec->income_type,
+                    'amount' => $amount,
+                    'description' => $dec->description,
+                ];
+                continue;
+            }
+
+            if (in_array($dec->income_type, ['pgbp', 'other_income'])) {
+                $declaredIncomeAmount += $amount;
+                $declaredIncomeDetails[] = [
+                    'income_type' => $dec->income_type,
+                    'amount' => $amount,
+                    'description' => $dec->description,
+                ];
+                continue;
+            }
+            
+            if ($dec->income_type === 'capital_gains') {
+                if ($dec->details) {
+                    $details = json_decode($dec->details, true);
+                    if (is_array($details)) {
+                        foreach ($details as $key => $val) {
+                            if ($key === 'stcg_other') {
+                                $declaredIncomeAmount += (float)$val;
+                                $declaredIncomeDetails[] = [
+                                    'income_type' => 'stcg_other',
+                                    'amount' => (float)$val,
+                                    'description' => 'STCG Other (Normal Slab)',
+                                ];
+                            } else {
+                                if (!isset($specialIncomesFromDeclarations[$key])) {
+                                    $specialIncomesFromDeclarations[$key] = 0;
+                                }
+                                $specialIncomesFromDeclarations[$key] += (float)$val;
+                            }
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Keep other declaration types for manual handling if needed
+            $otherDeductions += $amount;
         }
 
         // 4. Capital Gains / Special Rates
@@ -176,7 +226,7 @@ class ComprehensiveTaxCalculationService
             ->where('status', 'approved')
             ->get();
 
-        $specialIncomes = [];
+        $specialIncomes = $specialIncomesFromDeclarations;
         foreach ($capitalGains as $cg) {
             if (!isset($specialIncomes[$cg->type])) {
                 $specialIncomes[$cg->type] = 0;
@@ -186,7 +236,41 @@ class ComprehensiveTaxCalculationService
 
         // dump($projectedAnnualSalary, $previousEmployerTaxable, $housePropertyIncome, $additionalSlabIncome, "Total Annual Slab Gross", );
         // 5. Aggregate Gross Slab Income
-        $totalAnnualSlabGross = $projectedAnnualSalary + $previousEmployerTaxable + $housePropertyIncome + $additionalSlabIncome;
+        $totalAnnualSlabGross = $projectedAnnualSalary + $previousEmployerTaxable + $housePropertyIncome + $additionalSlabIncome + $declaredIncomeAmount;
+
+        // 🔍 DEBUG: Log comprehensive aggregation
+        \Log::debug('📊 COMPREHENSIVE TAX CALCULATION - ANNUAL SALARY AGGREGATION', [
+            'employee_id' => $employee->id,
+            'month_year' => $monthYear,
+            '---STEP_1_CURRENT_EMPLOYER---' => [
+                'parameter_name' => 'projectedAnnualSalary',
+                'description' => 'Calculated in DeductionCalculationService (includes PT adjustment)',
+                'amount' => $projectedAnnualSalary,
+            ],
+            '---STEP_2_PREVIOUS_EMPLOYER---' => [
+                'gross_salary' => $previousEmployerGross,
+                'exemptions' => $previousEmployerExemptions,
+                'pt_deducted' => $previousEmployerProfessionalTax,
+                'net_taxable' => $previousEmployerTaxable,
+                'count' => count($previousIncomes),
+            ],
+            '---STEP_3_HOUSE_PROPERTY---' => [
+                'property_count' => count($houseProperties),
+                'net_income' => $housePropertyIncome,
+            ],
+            '---STEP_4_OTHER_INCOME---' => [
+                'other_income_count' => count($otherIncomes),
+                'amount' => $additionalSlabIncome,
+            ],
+            '---STEP_5_DECLARED_INCOME---' => [
+                'declared_income_count' => count($declaredIncomeDetails),
+                'amount' => $declaredIncomeAmount,
+                'details' => $declaredIncomeDetails,
+            ],
+            '---FORMULA---' => 'Current_Employer + Previous_Employer_Taxable + House_Property_Income + Other_Income + Declared_Income',
+            '---CALCULATION---' => "{$projectedAnnualSalary} + {$previousEmployerTaxable} + {$housePropertyIncome} + {$additionalSlabIncome} + {$declaredIncomeAmount} = {$totalAnnualSlabGross}",
+            'TOTAL_ANNUAL_SLAB_GROSS_BEFORE_LOSS' => $totalAnnualSlabGross,
+        ]);
 
         // Apply House Property Loss setoff (max 2L in Old Regime)
         if ($regime === 'old' && $housePropertyLoss > 0) {
@@ -194,9 +278,48 @@ class ComprehensiveTaxCalculationService
             $totalAnnualSlabGross = max(0, $totalAnnualSlabGross - $allowableLoss);
         }
 
+        // 🔍 DEBUG: After loss setoff
+        \Log::debug('📊 COMPREHENSIVE TAX CALCULATION - AFTER HOUSE PROPERTY LOSS SETOFF', [
+            'employee_id' => $employee->id,
+            'tax_regime' => $regime,
+            'house_property_loss' => $housePropertyLoss,
+            'is_loss_applicable' => $regime === 'old' && $housePropertyLoss > 0,
+            'allowable_loss_applied' => ($regime === 'old') ? min($housePropertyLoss, 200000) : 0,
+            'total_annual_slab_gross_before_loss' => $totalAnnualSlabGross + (($regime === 'old') ? min($housePropertyLoss, 200000) : 0),
+            'total_annual_slab_gross_after_loss' => $totalAnnualSlabGross,
+        ]);
+
         // 6. Total YTD TDS
         $totalYtdTds = $ytdTaxDeducted + $previousEmployerTds;
 
+        // 🔍 DEBUG: Final aggregation before tax service
+        \Log::debug('📊 COMPREHENSIVE TAX CALCULATION - FINAL AGGREGATION BEFORE TAX CALCULATION', [
+            'employee_id' => $employee->id,
+            'financial_year' => $financialYear,
+            '---TAXABLE_INCOME_COMPONENTS---' => [
+                'current_employer' => $projectedAnnualSalary,
+                'previous_employer_net' => $previousEmployerTaxable,
+                'house_property_net' => $housePropertyIncome,
+                'other_income' => $additionalSlabIncome,
+                'declared_income' => $declaredIncomeAmount,
+                'declared_income_details' => $declaredIncomeDetails,
+                'house_property_loss_applied' => ($regime === 'old') ? min($housePropertyLoss, 200000) : 0,
+            ],
+            'TOTAL_ANNUAL_SLAB_GROSS' => $totalAnnualSlabGross,
+            '---DEDUCTIONS---' => [
+                'deductions_80c' => $deductions80C,
+                'other_deductions' => $otherDeductions,
+            ],
+            '---TAX_DEDUCTED_SUMMARY---' => [
+                'ytd_tax_deducted_current_employer' => $ytdTaxDeducted,
+                'ytd_tax_deducted_previous_employer' => $previousEmployerTds,
+                'total_ytd_tds' => $totalYtdTds,
+            ],
+            '---PROJECTION_INFO---' => [
+                'remaining_months' => $remainingMonths,
+            ],
+        ]);
+        
         // 7. Calculate via Tax Service
         $taxBreakdown = $this->taxService->calculateTDS(
             $totalAnnualSlabGross,
@@ -221,6 +344,8 @@ class ComprehensiveTaxCalculationService
             'house_property_details' => $houseProperties,
             'additional_slab_income' => $additionalSlabIncome,
             'additional_slab_income_details' => $otherIncomes,
+            'declared_income_amount' => $declaredIncomeAmount,
+            'declared_income_details' => $declaredIncomeDetails,
             'previous_employer_tds' => $previousEmployerTds,
             'deductions_80c' => $deductions80C,
             'other_deductions' => $otherDeductions,

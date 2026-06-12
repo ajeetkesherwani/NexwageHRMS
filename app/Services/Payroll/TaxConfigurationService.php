@@ -32,6 +32,10 @@ class TaxConfigurationService
     public function getSpecialRate($companyId, $financialYear, $incomeType)
     {
         $specialRates = config('tax.special_rates', [
+            'stcg_equity' => 20.0,
+            'stcg_other' => 0.0,
+            'ltcg_equity' => 12.5,
+            'ltcg_debt' => 12.5,
             'stcg_111a' => 15.0,
             'ltcg_112a' => 10.0,
             'ltcg' => 20.0,
@@ -40,6 +44,23 @@ class TaxConfigurationService
         ]);
 
         return $specialRates[$incomeType] ?? 0.0;
+    }
+
+    public function getSpecialRateExemption($companyId, $financialYear, $incomeType)
+    {
+        $exemptions = config('tax.special_rate_exemptions', [
+            'stcg_equity' => 0.0,
+            'stcg_other' => 0.0,
+            'ltcg_equity' => 125000.0,
+            'ltcg_debt' => 0.0,
+            'stcg_111a' => 0.0,
+            'ltcg_112a' => 0.0,
+            'ltcg' => 0.0,
+            'crypto' => 0.0,
+            'lottery' => 0.0,
+        ]);
+
+        return $exemptions[$incomeType] ?? 0.0;
     }
 
     public function getSurcharges($companyId, $regime, $financialYear)

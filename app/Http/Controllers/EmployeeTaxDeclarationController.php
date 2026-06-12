@@ -60,7 +60,7 @@ class EmployeeTaxDeclarationController extends Controller
                     $taxDeclaration->income_subtype = $request->income_subtype;
                     $taxDeclaration->description = $request->description;
                     if ($request->has('details')) {
-                        $taxDeclaration->details = $request->details;
+                        $taxDeclaration->details = $this->normalizeJsonDetails($request->details);
                     }
                     $taxDeclaration->declared_amount = $request->declared_amount;
                     $taxDeclaration->status = 'pending';
@@ -112,7 +112,7 @@ class EmployeeTaxDeclarationController extends Controller
                     $taxDeclaration->income_subtype = $request->income_subtype;
                     $taxDeclaration->description = $request->description;
                     if ($request->has('details')) {
-                        $taxDeclaration->details = $request->details;
+                        $taxDeclaration->details = $this->normalizeJsonDetails($request->details);
                     }
                     $taxDeclaration->declared_amount = $request->declared_amount;
 
@@ -144,6 +144,22 @@ class EmployeeTaxDeclarationController extends Controller
         } catch (Exception $e) {
             return response()->json(['error' => $e->getMessage()]);
         }
+    }
+
+    protected function normalizeJsonDetails($details): ?string
+    {
+        if (is_array($details)) {
+            return json_encode($details);
+        }
+
+        if (!is_string($details)) {
+            return null;
+        }
+
+        $decoded = html_entity_decode($details, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $json = json_decode($decoded, true);
+
+        return json_last_error() === JSON_ERROR_NONE ? $decoded : null;
     }
 
     public function destroy($id)
