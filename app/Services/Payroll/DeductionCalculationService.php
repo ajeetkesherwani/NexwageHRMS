@@ -101,8 +101,13 @@ class DeductionCalculationService
             $regime
         );
 
-        // Deduct PT from taxable salary (Section 16(iii))
-        $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+        // DEBUG: Log taxable salary before PT deduction
+        $taxableBeforePT = $monthlyTaxable;
+
+        // Deduct PT from taxable salary only for old regime (Section 16(iii))
+        if ($regime === 'old') {
+            $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+        }
 
         // Fetch branch financial year
         $fyRecord = \App\Models\FinancialYear::where('company_id', $employee->company_id)
@@ -156,12 +161,47 @@ class DeductionCalculationService
             $projectedCurrentEmployerSalary = round($monthlyTaxable * $fallbackTotalActiveMonths, 2);
         }
 
+        // 🔍 DEBUG: Log projected annual salary calculation
+        \Log::debug('📊 PROJECTED ANNUAL SALARY CALCULATION - STEP 1', [
+            'employee_id' => $employee->id,
+            'month_year' => $monthYear,
+            '---TAXABLE_SALARY_COMPONENTS---' => [
+                'taxable_salary_before_pt' => $taxableBeforePT,
+                'pt_deduction' => $pt,
+                'monthly_taxable_after_pt' => $monthlyTaxable,
+            ],
+            '---PROJECTION_CALCULATION---' => [
+                'has_ytd_history' => $pastPayrollItems->count() > 0,
+                'ytd_locked_payroll_items' => $pastPayrollItems->count(),
+                'ytd_actual_earnings' => $ytdActualEarnings,
+                'remaining_months_to_project' => $months,
+                'monthly_taxable_after_pt' => $monthlyTaxable,
+            ],
+            '---FORMULA---' => $pastPayrollItems->count() > 0 
+                ? "YTD_Actual_Earnings + (Monthly_Taxable * Remaining_Months)"
+                : "Monthly_Taxable * Fallback_Total_Active_Months",
+            '---CALCULATION---' => $pastPayrollItems->count() > 0
+                ? "{$ytdActualEarnings} + ({$monthlyTaxable} × {$months}) = " . ($ytdActualEarnings + ($monthlyTaxable * $months))
+                : "{$monthlyTaxable} × {$fallbackTotalActiveMonths} = {$projectedCurrentEmployerSalary}",
+            'PROJECTED_CURRENT_EMPLOYER_SALARY' => $projectedCurrentEmployerSalary,
+        ]);
+
         $previousVariableIncome = \App\Models\EmployeeVariableTaxAudit::where('employee_id', $employee->id)
             ->where('financial_year_id', $batch->financial_year_id)
             ->sum('variable_taxable_total');
 
         $totalVariableIncomeForFY = $previousVariableIncome + $variableTaxableTotal;
         $projectedCurrentEmployerSalary += $totalVariableIncomeForFY;
+
+        // 🔍 DEBUG: After adding variable income
+        \Log::debug('📊 PROJECTED ANNUAL SALARY CALCULATION - STEP 2 (After Variable Income)', [
+            'employee_id' => $employee->id,
+            'previous_variable_income_fy' => $previousVariableIncome,
+            'current_variable_taxable' => $variableTaxableTotal,
+            'total_variable_income_fy' => $totalVariableIncomeForFY,
+            'projected_salary_before_variable' => $projectedCurrentEmployerSalary - $totalVariableIncomeForFY,
+            'projected_salary_after_variable' => $projectedCurrentEmployerSalary,
+        ]);
 
         $advanceTaxOnVariable = 0.0;
         if ($variableTaxableTotal > 0) {

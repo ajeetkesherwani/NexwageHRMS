@@ -62,6 +62,24 @@ class GrossEarningService
 
         $total = $basicSalary + $hra + $nonTaxableAllowances + $nonTaxablePerquisites + $otherPayments - $lop;
 
+        // Debug logging for gross earnings calculation
+        \Log::debug('💰 GROSS EARNINGS CALCULATION DEBUG', [
+            'employee_id' => $employeeId,
+            'month_year' => $monthYear,
+            '---COMPONENT_BREAKDOWN---' => [
+                'basic_salary' => $basicSalary,
+                'hra' => $hra,
+                'hra_notes' => $hra > 0 ? 'Auto-calculated based on city type' : 'From salary_basic record',
+                'non_taxable_allowances' => $nonTaxableAllowances,
+                'non_taxable_perquisites' => $nonTaxablePerquisites,
+                'other_payments' => $otherPayments,
+                'lop_deduction' => $lop,
+            ],
+            '---CALCULATION_FORMULA---' => 'Basic + HRA + Non-Taxable_Allowances + Non-Taxable_Perquisites + Other_Payments - LOP',
+            '---DETAILED_CALCULATION---' => "{$basicSalary} + {$hra} + {$nonTaxableAllowances} + {$nonTaxablePerquisites} + {$otherPayments} - {$lop} = {$total}",
+            'FINAL_GROSS_EARNINGS' => round($total, 2),
+        ]);
+
         return [
             'month_year' => $monthYear,
             'basic' => round($basicSalary, 2),
