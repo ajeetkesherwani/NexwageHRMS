@@ -232,6 +232,17 @@ class PayrollAdminController extends Controller
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
             
+            $taxBreakdownJson = $preview['deduction_result']['tax_breakdown_json'] ?? null;
+            if ($taxBreakdownJson) {
+                $taxBreakdownArray = json_decode($taxBreakdownJson, true);
+                \Log::debug('🔍 Surcharge Separation Debug', [
+                    'employee_id' => $employeeId,
+                    'surcharge_normal' => $taxBreakdownArray['surcharge_normal'] ?? 0,
+                    'surcharge_special' => $taxBreakdownArray['surcharge_special'] ?? 0,
+                    'total_surcharge' => $taxBreakdownArray['surcharge'] ?? 0,
+                ]);
+            }
+
             // DEBUG: Log final calculation
             \Log::info('✅ PAYROLL CALCULATION COMPLETED', [
                 'gross_earning' => $preview['gross_earning'],
