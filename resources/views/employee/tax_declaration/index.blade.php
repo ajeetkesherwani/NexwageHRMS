@@ -220,7 +220,7 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 form-group">
-                                <label>{{__('LTCG (Equity) - 12.5%')}}</label>
+                                <label>{{__('LTCG (Equity) - 12.5% above ₹1,25,000')}}</label>
                                 <input type="number" step="0.01" id="cg_ltcg_equity" class="form-control" value="0">
                             </div>
                             <div class="col-md-6 form-group">
@@ -512,7 +512,10 @@
 
             let tax_stcg_equity = stcg_equity * 0.20;
             let tax_stcg_other = 0; // Taxed at slab rate, so 0 is added to this specific direct tax calculation
-            let tax_ltcg_equity = ltcg_equity * 0.125;
+
+            const LTCG_EQUITY_EXEMPTION = 125000;
+            let taxable_ltcg_equity = Math.max(0, ltcg_equity - LTCG_EQUITY_EXEMPTION);
+            let tax_ltcg_equity = taxable_ltcg_equity * 0.125;
             let tax_ltcg_debt = ltcg_debt * 0.125;
 
             let totalTax = tax_stcg_equity + tax_stcg_other + tax_ltcg_equity + tax_ltcg_debt;

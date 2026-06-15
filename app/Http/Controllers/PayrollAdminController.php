@@ -179,13 +179,39 @@ class PayrollAdminController extends Controller
 
         try {
             $employeeId = (int) $request->employee_id;
+            
+            // DEBUG: Log the start of calculation
+            \Log::info('📊 PAYROLL CALCULATION STARTED', [
+                'employee_id' => $employeeId,
+                'month_year' => $monthYear,
+                'company_id' => $companyId,
+                'user_id' => $logged_user->id,
+            ]);
+            
             $preview = $this->payrollService->previewByEmployeeId(
                 $employeeId,
                 $monthYear,
                 $companyId
             );
 
+            \Log::debug('📋 Payroll Preview Result', [
+                'total_deductions' => $preview['total_deductions'] ?? null,
+                'net_salary' => $preview['net_salary'] ?? null,
+                'context_tax_regime' => $preview['context']['tax_regime'] ?? null,
+            ]);
+
             $grossBreakdown = $this->grossEarningService->resolve($employeeId, $monthYear);
+            
+            \Log::debug('💰 Gross Earnings Breakdown', [
+                'total' => $grossBreakdown['total'],
+                'basic' => $grossBreakdown['basic'],
+                'hra' => $grossBreakdown['hra'],
+                'non_taxable_allowances' => $grossBreakdown['non_taxable_allowances'],
+                'non_taxable_perquisites' => $grossBreakdown['non_taxable_perquisites'],
+                'other_payments' => $grossBreakdown['other_payments'],
+                'lop' => $grossBreakdown['lop'],
+            ]);
+            
             $taxableBreakdown = $this->taxableSalaryService->resolve(
                 $employeeId,
                 $monthYear,
@@ -205,6 +231,14 @@ class PayrollAdminController extends Controller
             $preview['taxable_salary'] = $taxableSalary;
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
+            
+            // DEBUG: Log final calculation
+            \Log::info('✅ PAYROLL CALCULATION COMPLETED', [
+                'gross_earning' => $preview['gross_earning'],
+                'total_deductions' => $preview['total_deductions'],
+                'taxable_salary' => $preview['taxable_salary'],
+                'net_pay' => $preview['net_pay'],
+            ]);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
             return response()->json(['errors' => [$e->getMessage()]], $e->getStatusCode());
         }

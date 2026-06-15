@@ -44,6 +44,35 @@ class TaxableSalaryService
 
         $total = $gross['total'] + $taxableAllowances + $taxablePerquisites;
 
+        // Debug logging for taxable income calculation
+        \Log::debug('🔍 TAXABLE SALARY CALCULATION DEBUG', [
+            'employee_id' => $employeeId,
+            'month_year' => $monthYear,
+            'tax_regime' => $taxRegime,
+            '---STEP_1_GROSS_EARNINGS---' => $gross['total'],
+            'gross_breakdown' => $gross,
+            '---STEP_2_TAXABLE_ALLOWANCES---' => $taxableAllowances,
+            'taxable_allowances_details' => [
+                'query_explanation' => 'Sum of salary_component amounts where is_taxable=true AND category=allowance',
+                'employee_id_filter' => $employeeId,
+                'is_active_filter' => true,
+                'amount' => $taxableAllowances,
+            ],
+            '---STEP_3_TAXABLE_PERQUISITES---' => $taxablePerquisites,
+            'taxable_perquisites_details' => [
+                'query_explanation' => "Sum of assigned_amount where {$perquisiteTaxColumn}=true",
+                'employee_id_filter' => $employeeId,
+                'is_active_filter' => true,
+                'tax_column_used' => $perquisiteTaxColumn,
+                'amount' => $taxablePerquisites,
+            ],
+            '---STEP_4_CALCULATION---' => [
+                'formula' => 'Gross + Taxable_Allowances + Taxable_Perquisites',
+                'calculation' => "{$gross['total']} + {$taxableAllowances} + {$taxablePerquisites} = {$total}",
+            ],
+            'FINAL_TAXABLE_SALARY' => round($total, 2),
+        ]);
+
         return [
             'month_year' => $monthYear,
             'tax_regime' => $taxRegime,

@@ -47,9 +47,9 @@ class EmployeePreviousEmployerIncomeController extends Controller
                 }
                 $fyEnd = $fyStart->copy()->addYear()->subDay();
 
-                if ($end->greaterThan($fyEnd)) {
-                    return response()->json(['errors' => ['Previous employment spans multiple FYs. Please enter only the current FY income and TDS.']]);
-                }
+                // if ($end->greaterThan($fyEnd)) {
+                //     return response()->json(['errors' => ['Previous employment spans multiple FYs. Please enter only the current FY income and TDS.']]);
+                // }
 
                 try {
                     $income = new EmployeePreviousEmployerIncome();
