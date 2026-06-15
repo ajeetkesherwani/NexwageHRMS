@@ -192,9 +192,17 @@ class PayrollAdminController extends Controller
                 $preview['context']['tax_regime'] ?? null
             );
 
+            $taxRegime = $preview['context']['tax_regime'] ?? 'old';
+            $ptAmount = $preview['deduction_result']['pt'] ?? 0;
+            $taxableSalary = $taxableBreakdown['total'];
+            
+            if ($taxRegime === 'old') {
+                $taxableSalary = round(max(0, $taxableSalary - $ptAmount), 2);
+            }
+
             $preview['gross_earning'] = $grossBreakdown['total'];
             $preview['gross_earning_breakdown'] = $grossBreakdown;
-            $preview['taxable_salary'] = $taxableBreakdown['total'];
+            $preview['taxable_salary'] = $taxableSalary;
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {

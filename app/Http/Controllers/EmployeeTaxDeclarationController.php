@@ -16,13 +16,13 @@ class EmployeeTaxDeclarationController extends Controller
         $taxService = new \App\Services\TaxCalculationService();
         $taxes = [];
         $totalTax = 0;
-        
+
         foreach ($incomes as $key => $income) {
-            $tax = $taxService->calculateTax((float)$income);
+            $tax = $taxService->calculateTax((float) $income);
             $taxes[$key] = $tax;
             $totalTax += $tax;
         }
-        
+
         return response()->json([
             'taxes' => $taxes,
             'total_tax' => $totalTax

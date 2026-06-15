@@ -101,8 +101,10 @@ class DeductionCalculationService
             $regime
         );
 
-        // Deduct PT from taxable salary (Section 16(iii))
-        $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+        // Deduct PT from taxable salary (Section 16(iii)) only for old regime
+        if ($regime === 'old') {
+            $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+        }
 
         // Fetch branch financial year
         $fyRecord = \App\Models\FinancialYear::where('company_id', $employee->company_id)

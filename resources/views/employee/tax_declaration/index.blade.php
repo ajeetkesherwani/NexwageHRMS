@@ -346,7 +346,7 @@
                         </div>
                         <div class="col-md-6 form-group">
                             <label>{{__('Start Date')}}</label>
-                            <input type="date" name="start_date" id="pe_start_date" class="form-control" required>
+                            <input type="date" name="start_date" id="pe_start_date" class="form-control" min="{{ date('Y') }}-04-01" required>
                         </div>
                         <div class="col-md-6 form-group">
                             <label>{{__('End Date')}}</label>
@@ -938,7 +938,15 @@
             $('#prevEmployerForm')[0].reset();
             $('#pe_id').val('');
             $('.pe-hr-only').hide();
+            $('#pe_end_date').removeAttr('min');
             $('#prevEmployerModal').modal('show');
+        });
+
+        $('#pe_start_date').on('change', function() {
+            $('#pe_end_date').attr('min', $(this).val());
+            if ($('#pe_end_date').val() && $('#pe_end_date').val() < $(this).val()) {
+                $('#pe_end_date').val($(this).val());
+            }
         });
 
         $('#prevEmployerForm').on('submit', function (e) {
