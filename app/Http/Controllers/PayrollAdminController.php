@@ -218,19 +218,17 @@ class PayrollAdminController extends Controller
                 $preview['context']['tax_regime'] ?? null
             );
 
-            \Log::debug('📈 Taxable Salary Breakdown', [
-                'total_taxable_salary' => $taxableBreakdown['total'],
-                'gross_earning' => $taxableBreakdown['gross_earning'],
-                'taxable_allowances' => $taxableBreakdown['taxable_allowances'],
-                'taxable_perquisites' => $taxableBreakdown['taxable_perquisites'],
-                'tax_regime' => $taxableBreakdown['tax_regime'],
-                'breakdown_formula' => 'Gross + Taxable_Allowances + Taxable_Perquisites',
-                'calculation' => "{$taxableBreakdown['gross_earning']} + {$taxableBreakdown['taxable_allowances']} + {$taxableBreakdown['taxable_perquisites']} = {$taxableBreakdown['total']}",
-            ]);
+            $taxRegime = $preview['context']['tax_regime'] ?? 'old';
+            $ptAmount = $preview['deduction_result']['pt'] ?? 0;
+            $taxableSalary = $taxableBreakdown['total'];
+            
+            if ($taxRegime === 'old') {
+                $taxableSalary = round(max(0, $taxableSalary - $ptAmount), 2);
+            }
 
             $preview['gross_earning'] = $grossBreakdown['total'];
             $preview['gross_earning_breakdown'] = $grossBreakdown;
-            $preview['taxable_salary'] = $taxableBreakdown['total'];
+            $preview['taxable_salary'] = $taxableSalary;
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
             

@@ -101,10 +101,7 @@ class DeductionCalculationService
             $regime
         );
 
-        // DEBUG: Log taxable salary before PT deduction
-        $taxableBeforePT = $monthlyTaxable;
-
-        // Deduct PT from taxable salary only for old regime (Section 16(iii))
+        // Deduct PT from taxable salary (Section 16(iii)) only for old regime
         if ($regime === 'old') {
             $monthlyTaxable = max(0, $monthlyTaxable - $pt);
         }
