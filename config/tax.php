@@ -29,8 +29,8 @@ return [
 
     'new_regime' => [
         'standard_deduction' => 75000,
-        'rebate_87a_limit' => 700000,
-        'rebate_87a_max' => 25000,
+        'rebate_87a_limit' => 1200000,
+        'rebate_87a_max' => 60000,
         
         // Income Tax Slabs
         'slabs' => [

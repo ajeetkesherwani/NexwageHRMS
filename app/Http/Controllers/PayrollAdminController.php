@@ -179,6 +179,7 @@ class PayrollAdminController extends Controller
 
         try {
             $employeeId = (int) $request->employee_id;
+            $employee = Employee::findOrFail($employeeId);
             
             // DEBUG: Log the start of calculation
             \Log::info('📊 PAYROLL CALCULATION STARTED', [
@@ -187,6 +188,48 @@ class PayrollAdminController extends Controller
                 'company_id' => $companyId,
                 'user_id' => $logged_user->id,
             ]);
+            
+            // Log approved income declarations before payroll calculation
+            $approvedDeclarations = \App\Models\EmployeeTaxDeclaration::where('employee_id', $employeeId)
+                ->where('status', 'approved')
+                ->get();
+            
+            $declarationsByType = $approvedDeclarations->groupBy('income_type')->mapWithKeys(function ($group, $type) {
+                return [
+                    $type => [
+                        'count' => $group->count(),
+                        'total_declared' => $group->sum('declared_amount'),
+                        'total_approved' => $group->sum('approved_amount'),
+                    ]
+                ];
+            })->toArray();
+            
+            \Log::info('📋 APPROVED TAX DECLARATIONS SUMMARY', [
+                'employee_id' => $employeeId,
+                'total_declarations' => $approvedDeclarations->count(),
+                'declarations_by_type' => $declarationsByType,
+            ]);
+            
+            // Detailed breakdown of each declaration
+            foreach ($approvedDeclarations as $dec) {
+                $detailsInfo = 'No Details';
+                if ($dec->details) {
+                    $details = json_decode($dec->details, true);
+                    if (is_array($details)) {
+                        $detailsInfo = implode(', ', array_map(fn($k, $v) => "$k: $v", array_keys($details), array_values($details)));
+                    }
+                }
+                
+                \Log::debug('📌 DECLARATION DETAIL', [
+                    'declaration_id' => $dec->id,
+                    'income_type' => $dec->income_type,
+                    'declared_amount' => $dec->declared_amount,
+                    'approved_amount' => $dec->approved_amount,
+                    'status' => $dec->status,
+                    'details_breakdown' => $detailsInfo,
+                    'description_excerpt' => substr($dec->description, 0, 100),
+                ]);
+            }
             
             $preview = $this->payrollService->previewByEmployeeId(
                 $employeeId,
@@ -202,14 +245,17 @@ class PayrollAdminController extends Controller
 
             $grossBreakdown = $this->grossEarningService->resolve($employeeId, $monthYear);
             
-            \Log::debug('💰 Gross Earnings Breakdown', [
-                'total' => $grossBreakdown['total'],
-                'basic' => $grossBreakdown['basic'],
-                'hra' => $grossBreakdown['hra'],
-                'non_taxable_allowances' => $grossBreakdown['non_taxable_allowances'],
-                'non_taxable_perquisites' => $grossBreakdown['non_taxable_perquisites'],
-                'other_payments' => $grossBreakdown['other_payments'],
-                'lop' => $grossBreakdown['lop'],
+            \Log::info('💰 GROSS EARNINGS BREAKDOWN - SALARY COMPONENT ONLY', [
+                'employee_id' => $employeeId,
+                'basic_salary' => $grossBreakdown['basic'] ?? 0,
+                'hra' => $grossBreakdown['hra'] ?? 0,
+                'conveyance_allowance' => $grossBreakdown['conveyance_allowance'] ?? 0,
+                'medical_allowance' => $grossBreakdown['medical_allowance'] ?? 0,
+                'non_taxable_allowances' => $grossBreakdown['non_taxable_allowances'] ?? 0,
+                'non_taxable_perquisites' => $grossBreakdown['non_taxable_perquisites'] ?? 0,
+                'other_payments' => $grossBreakdown['other_payments'] ?? 0,
+                'lop_deduction' => '-' . ($grossBreakdown['lop'] ?? 0),
+                '===TOTAL_GROSS_SALARY===' => $grossBreakdown['total'],
             ]);
             
             $taxableBreakdown = $this->taxableSalaryService->resolve(
@@ -226,17 +272,123 @@ class PayrollAdminController extends Controller
                 $taxableSalary = round(max(0, $taxableSalary - $ptAmount), 2);
             }
 
+            // STEP 1: Log BEFORE Other Income Declarations
+            \Log::info('🔶 STEP 1: TAXABLE INCOME BEFORE OTHER INCOME DECLARATIONS', [
+                'employee_id' => $employeeId,
+                'gross_salary_total' => $grossBreakdown['total'],
+                'taxable_salary_before_pt' => $taxableBreakdown['total'],
+                'professional_tax_deduction' => $ptAmount,
+                'taxable_salary_after_pt' => $taxableSalary,
+                'tax_regime' => $taxRegime,
+                '===INCOME_BEFORE_DECLARATIONS===' => $taxableSalary,
+            ]);
+            
+            // STEP 2: Log Income Declaration Aggregation
+            $otherIncomeTotal = 0;
+            $pgbpTotal = 0;
+            $housePropertyTotal = 0;
+            $capitalGainsTotal = 0;
+            
+            foreach ($approvedDeclarations as $dec) {
+                $amount = (float) ($dec->approved_amount > 0 ? $dec->approved_amount : $dec->declared_amount);
+                
+                if ($dec->income_type === 'other_income') {
+                    if ($dec->details) {
+                        try {
+                            $components = json_decode($dec->details, true);
+                            if (is_array($components)) {
+                                $componentSum = array_sum($components);
+                                $otherIncomeTotal += $componentSum;
+                                \Log::debug('🔹 Other Income Breakdown', [
+                                    'declaration_id' => $dec->id,
+                                    'saving' => $components['saving'] ?? 0,
+                                    'fd' => $components['fd'] ?? 0,
+                                    'rd' => $components['rd'] ?? 0,
+                                    'dividend' => $components['dividend'] ?? 0,
+                                    'gift' => $components['gift'] ?? 0,
+                                    'other' => $components['other'] ?? 0,
+                                    'subtotal' => $componentSum,
+                                ]);
+                            }
+                        } catch (\Exception $e) {
+                            $otherIncomeTotal += $amount;
+                            \Log::warning('Failed to parse other_income details', ['error' => $e->getMessage()]);
+                        }
+                    } else {
+                        $otherIncomeTotal += $amount;
+                    }
+                } elseif ($dec->income_type === 'pgbp') {
+                    $pgbpTotal += $amount;
+                } elseif ($dec->income_type === 'house_property') {
+                    $housePropertyTotal += $amount;
+                } elseif ($dec->income_type === 'capital_gains') {
+                    $capitalGainsTotal += $amount;
+                }
+            }
+            
+            $totalIncomeDeclarations = $otherIncomeTotal + $pgbpTotal + $housePropertyTotal + $capitalGainsTotal;
+            
+            \Log::info('🔷 STEP 2: INCOME DECLARATION BREAKDOWN', [
+                'employee_id' => $employeeId,
+                'pgbp_income' => $pgbpTotal,
+                'house_property_income' => $housePropertyTotal,
+                'capital_gains_income' => $capitalGainsTotal,
+                'other_income_total' => $otherIncomeTotal,
+                '===TOTAL_DECLARATIONS===' => $totalIncomeDeclarations,
+            ]);
+            
+            // STEP 3: Log OVERALL Income After Declarations
+            $overallIncome = $taxableSalary + $totalIncomeDeclarations;
+            
+            \Log::info('🔵 STEP 3: OVERALL TAXABLE INCOME (SALARY + ALL DECLARATIONS)', [
+                'employee_id' => $employeeId,
+                'salary_income' => $taxableSalary,
+                'income_declarations_total' => $totalIncomeDeclarations,
+                '---BREAKDOWN---' => [
+                    'salary' => $taxableSalary,
+                    'pgbp' => $pgbpTotal,
+                    'house_property' => $housePropertyTotal,
+                    'capital_gains' => $capitalGainsTotal,
+                    'other_income' => $otherIncomeTotal,
+                ],
+                '===OVERALL_TAXABLE_INCOME===' => $overallIncome,
+            ]);
+
             $preview['gross_earning'] = $grossBreakdown['total'];
             $preview['gross_earning_breakdown'] = $grossBreakdown;
             $preview['taxable_salary'] = $taxableSalary;
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
             
+            // Log tax breakdown details
+            $taxBreakdownData = isset($preview['deduction_result']['tax_breakdown_json']) 
+                ? json_decode($preview['deduction_result']['tax_breakdown_json'], true)
+                : [];
+            
+            \Log::info('✅ TAX CALCULATION DETAILS WITH DECLARATIONS', [
+                'employee_id' => $employeeId,
+                'monthly_taxable_salary_before_pt' => $taxableBreakdown['total'],
+                'pt_deduction' => $ptAmount,
+                'taxable_salary_after_pt' => $taxableSalary,
+                'income_declarations_aggregated' => $totalIncomeDeclarations,
+                'overall_annual_income' => $overallIncome,
+                'projected_annual_taxable' => $preview['deduction_result']['projected_annual_taxable'] ?? null,
+                'income_declarations_breakdown' => [
+                    'pgbp' => $pgbpTotal,
+                    'house_property' => $housePropertyTotal,
+                    'capital_gains' => $capitalGainsTotal,
+                    'other_income' => $otherIncomeTotal,
+                ],
+                'tax_breakdown_components' => $taxBreakdownData['breakdown'] ?? [],
+            ]);
+            
             // DEBUG: Log final calculation
             \Log::info('✅ PAYROLL CALCULATION COMPLETED', [
+                'employee_id' => $employeeId,
                 'gross_earning' => $preview['gross_earning'],
                 'total_deductions' => $preview['total_deductions'],
-                'taxable_salary' => $preview['taxable_salary'],
+                'taxable_salary_after_pt' => $preview['taxable_salary'],
+                'overall_income_with_declarations' => $overallIncome,
                 'net_pay' => $preview['net_pay'],
             ]);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {

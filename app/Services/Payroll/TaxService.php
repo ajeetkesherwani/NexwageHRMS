@@ -23,7 +23,8 @@ class TaxService
         $otherDeductions = 0,
         $specialIncomes = [], // e.g. ['stcg_111a' => 50000, 'ltcg_112a' => 100000]
         $companyId = null,
-        $financialYear = '2024-2025'
+        $financialYear = '2024-2025',
+        $dividendIncome = 0
     ) {
         if ($remainingMonths <= 0) {
             $remainingMonths = 1; // Prevent division by zero
@@ -31,7 +32,22 @@ class TaxService
 
         // dump($annualGross, $regime, $deductions80C, $otherDeductions);
         $taxableIncome = $this->calculateTaxableIncome($annualGross, $regime, $deductions80C, $otherDeductions);
+        
+        \Log::debug('🎯 TAX CALCULATION STEP 1: TAXABLE INCOME', [
+            'annual_gross' => $annualGross,
+            'regime' => $regime,
+            'deductions_80c' => $deductions80C,
+            'other_deductions' => $otherDeductions,
+            'standard_deduction' => ($regime === 'new' ? config('tax.new_regime.standard_deduction') : config('tax.old_regime.standard_deduction')),
+            'taxable_income' => $taxableIncome,
+        ]);
+        
         $baseTax = $this->calculateSlabTax($taxableIncome, $regime, $companyId, $financialYear);
+        
+        \Log::debug('🎯 TAX CALCULATION STEP 2: BASE TAX (on slab income)', [
+            'slab_taxable_income' => $taxableIncome,
+            'base_tax_unrounded' => $baseTax,
+        ]);
 
         \Log::debug('📉 TAX SERVICE DEBUG', [
             'annual_gross' => $annualGross,
@@ -50,29 +66,81 @@ class TaxService
         // dd("Base + special tax", $baseTax, $specialTax);
         $totalBaseTax = $baseTax + $specialTax;
 
-        $rebate = $this->calculate87ARebate($taxableIncome, $baseTax, $regime); // Rebate only on base slab tax usually, but sometimes total depending on laws
+        \Log::debug('🎯 TAX CALCULATION STEP 3: SPECIAL TAX', [
+            'special_incomes' => $specialIncomes,
+            'special_tax_unrounded' => $specialTax,
+            'total_base_plus_special_tax' => $totalBaseTax,
+        ]);
+
+        $totalTaxableIncomeForRebate = $taxableIncome + array_sum($specialIncomes);
+        $rebate = $this->calculate87ARebate($totalTaxableIncomeForRebate, $baseTax, $regime); // Rebate only on base slab tax usually, but sometimes total depending on laws
         $taxAfterRebate = max(0, $totalBaseTax - $rebate);
+        
+        \Log::debug('🎯 TAX CALCULATION STEP 4: REBATE 87A', [
+            'rebate_87a_unrounded' => $rebate,
+            'tax_after_rebate' => $taxAfterRebate,
+        ]);
 
         // Include special incomes in total income for surcharge threshold calculation
         $totalIncomeForSurcharge = $taxableIncome + array_sum($specialIncomes);
         $totalSpecialIncomes = array_sum($specialIncomes);
 
-        $surchargeData = $this->calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $baseTax, $specialTax, $totalSpecialIncomes, $regime, $companyId, $financialYear);
+        $surchargeData = $this->calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $baseTax, $specialTax, $totalSpecialIncomes, $regime, $companyId, $financialYear, $dividendIncome, $taxableIncome);
         $surcharge = $surchargeData['surcharge'];
         $marginalRelief = $surchargeData['marginal_relief'];
 
         $taxAfterSurcharge = max(0, $taxAfterRebate + $surcharge - $marginalRelief);
 
         $cessRate = $this->taxConfig->getCessRate($companyId, $financialYear) / 100;
-        $cess = round($taxAfterSurcharge * $cessRate, 2);
+        $cessBeforeRounding = $taxAfterSurcharge * $cessRate;
+        $cess = round($cessBeforeRounding, 2);
 
-        $totalAnnualTax = round($taxAfterSurcharge + $cess, 2);
+        $totalAnnualTaxBeforeRounding = $taxAfterSurcharge + $cessBeforeRounding;
+        $totalAnnualTax = round($totalAnnualTaxBeforeRounding, 2);
+        
+        \Log::debug('💰 CESS AND FINAL TAX CALCULATION DETAILED', [
+            'tax_after_rebate_unrounded' => $taxAfterRebate,
+            'surcharge_rounded' => $surcharge,
+            'marginal_relief_rounded' => $marginalRelief,
+            'tax_after_surcharge_unrounded' => $taxAfterSurcharge,
+            'cess_rate_pct' => ($cessRate * 100),
+            'cess_rate_decimal' => $cessRate,
+            'cess_before_rounding' => $cessBeforeRounding,
+            'cess_after_rounding' => $cess,
+            'total_annual_tax_before_final_rounding' => $totalAnnualTaxBeforeRounding,
+            'total_annual_tax_after_final_rounding' => $totalAnnualTax,
+        ]);
+        
         $remainingTax = max(0, $totalAnnualTax - $ytdTaxDeducted);
         $monthlyTds = round($remainingTax / $remainingMonths, 2);
 
         $totalSpecialIncomes = array_sum($specialIncomes);
         $totalGrossIncome = $annualGross + $totalSpecialIncomes;
         $totalTaxableIncome = $taxableIncome + $totalSpecialIncomes;
+
+        \Log::debug('✅ TAX CALCULATION COMPLETE SUMMARY', [
+            'gross_income' => $totalGrossIncome,
+            'total_deductions' => ($regime === 'old') ? ($annualGross - $taxableIncome) : 0,
+            'taxable_income' => $totalTaxableIncome,
+            'slab_gross_income' => $annualGross,
+            'slab_taxable_income' => $taxableIncome,
+            '---COMPONENTS---' => [
+                'base_tax_unrounded' => $baseTax,
+                'special_tax_unrounded' => $specialTax,
+                'total_base_special' => $baseTax + $specialTax,
+                'rebate_87a' => $rebate,
+                'tax_after_rebate' => $taxAfterRebate,
+                'surcharge_rounded' => $surcharge,
+                'marginal_relief_rounded' => $marginalRelief,
+                'tax_after_surcharge' => $taxAfterSurcharge,
+                'cess_unrounded' => $cessBeforeRounding,
+                'cess_rounded' => $cess,
+            ],
+            'total_annual_tax_final_rounded' => $totalAnnualTax,
+            'ytd_tax_deducted' => $ytdTaxDeducted,
+            'remaining_months' => $remainingMonths,
+            'monthly_tds' => $monthlyTds,
+        ]);
 
         $breakdown = [
             'gross_income' => $totalGrossIncome,
@@ -161,7 +229,7 @@ class TaxService
         return 0;
     }
 
-    protected function calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $baseTax, $specialTax, $totalSpecialIncomes, $regime, $companyId, $financialYear)
+    protected function calculateSurchargeAndMarginalRelief($totalIncomeForSurcharge, $baseTax, $specialTax, $totalSpecialIncomes, $regime, $companyId, $financialYear, $dividendIncome = 0, $taxableIncome = 0)
     {
         $surchargeSlabs = $this->taxConfig->getSurcharges($companyId, $regime, $financialYear);
 
@@ -185,8 +253,36 @@ class TaxService
         $marginalRelief = 0;
 
         if ($rate > 0) {
-            $specialRate = min(0.15, $rate); // Surcharge on Special Incomes is capped at 15%
-            $surcharge = ($baseTax * $rate) + ($specialTax * $specialRate);
+            $specialRate = min(0.15, $rate); // Surcharge on Special Incomes and Dividend is capped at 15%
+            
+            // DETAILED SURCHARGE CALCULATION (non-rounded)
+            $dividendTax = 0;
+            if ($dividendIncome > 0 && $taxableIncome > 0) {
+                // Calculate proportional tax for dividend income
+                $dividendTax = ($baseTax / $taxableIncome) * $dividendIncome;
+            }
+            
+            $baseTaxExcludingDividend = max(0, $baseTax - $dividendTax);
+            
+            $baseTaxSurcharge = $baseTaxExcludingDividend * $rate; // Surcharge on base tax (excluding dividend)
+            $dividendTaxSurcharge = $dividendTax * $specialRate; // Surcharge on dividend tax (capped at 15%)
+            $specialTaxSurcharge = $specialTax * $specialRate; // Surcharge on special tax (capped at 15%)
+            
+            $surchargeBeforeRounding = $baseTaxSurcharge + $dividendTaxSurcharge + $specialTaxSurcharge;
+            $surcharge = $surchargeBeforeRounding; // Will be rounded later
+            
+            \Log::debug('🧾 SURCHARGE CALCULATION DETAILED', [
+                'total_income_for_surcharge' => $totalIncomeForSurcharge,
+                'applicable_slab_min' => $applicableSlab->min_amount ?? null,
+                'applicable_slab_rate_pct' => ($applicableSlab->surcharge_rate ?? 0),
+                'surcharge_rate_decimal' => $rate,
+                'base_tax_unrounded' => $baseTax,
+                'base_tax_surcharge_unrounded' => $baseTaxSurcharge,
+                'special_tax_unrounded' => $specialTax,
+                'special_rate_decimal' => $specialRate,
+                'special_tax_surcharge_unrounded' => $specialTaxSurcharge,
+                'surcharge_before_rounding' => $surchargeBeforeRounding,
+            ]);
 
             // Calculate Marginal Relief
             // Determine the composition of income at the threshold
@@ -202,34 +298,32 @@ class TaxService
                 }
             }
             $specialThresholdRate = min(0.15, $thresholdRate);
-            $surchargeOnThreshold = ($baseTaxOnThreshold * $thresholdRate) + ($specialTaxOnThreshold * $specialThresholdRate);
+            
+            $dividendTaxAtThreshold = 0;
+            if ($dividendIncome > 0 && $normalIncomeAtThreshold > 0) {
+                $dividendTaxAtThreshold = ($baseTaxOnThreshold / $normalIncomeAtThreshold) * $dividendIncome;
+            }
+            $baseTaxExcludingDividendAtThreshold = max(0, $baseTaxOnThreshold - $dividendTaxAtThreshold);
+            
+            $surchargeOnThreshold = ($baseTaxExcludingDividendAtThreshold * $thresholdRate) + ($dividendTaxAtThreshold * $specialThresholdRate) + ($specialTaxOnThreshold * $specialThresholdRate);
 
             $totalTaxOnThreshold = $baseTaxOnThreshold + $specialTaxOnThreshold + $surchargeOnThreshold;
-            $totalTaxCalculated = $baseTax + $specialTax + $surcharge;
+            $totalTaxCalculated = $baseTax + $specialTax + $surchargeBeforeRounding;
             $extraIncome = $totalIncomeForSurcharge - $threshold;
 
             if ($totalTaxCalculated > ($totalTaxOnThreshold + $extraIncome)) {
                 $marginalRelief = $totalTaxCalculated - ($totalTaxOnThreshold + $extraIncome);
             }
 
-            \Log::debug('🧾 SURCHARGE DEBUG', [
-                'total_income_for_surcharge' => $totalIncomeForSurcharge,
-                'applicable_surcharge_slab' => $applicableSlab ? [
-                    'min' => $applicableSlab->min_amount,
-                    'max' => $applicableSlab->max_amount,
-                    'rate' => $applicableSlab->surcharge_rate,
-                ] : null,
-                'threshold' => $threshold,
-                'base_tax' => $baseTax,
-                'surcharge_rate' => $rate,
-                'surcharge' => $surcharge,
+            \Log::debug('🧾 SURCHARGE & MARGINAL RELIEF DEBUG', [
                 'base_tax_on_threshold' => $baseTaxOnThreshold,
-                'threshold_rate' => $thresholdRate,
-                'surcharge_on_threshold' => $surchargeOnThreshold,
-                'total_tax_on_threshold' => $totalTaxOnThreshold,
-                'total_tax_calculated' => $totalTaxCalculated,
+                'special_tax_on_threshold' => $specialTaxOnThreshold,
+                'threshold_surcharge_rate' => $thresholdRate,
+                'surcharge_on_threshold_unrounded' => $surchargeOnThreshold,
+                'total_tax_on_threshold_unrounded' => $totalTaxOnThreshold,
+                'total_tax_calculated_unrounded' => $totalTaxCalculated,
                 'extra_income' => $extraIncome,
-                'marginal_relief' => $marginalRelief,
+                'marginal_relief_before_rounding' => $marginalRelief,
             ]);
         }
 
