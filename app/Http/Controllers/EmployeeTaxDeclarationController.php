@@ -15,17 +15,31 @@ class EmployeeTaxDeclarationController extends Controller
         $incomes = $request->input('incomes', []);
         $taxService = new \App\Services\TaxCalculationService();
         $taxes = [];
-        $totalTax = 0;
-
+        
+        // Sum all income components first
+        $totalIncome = 0;
+        foreach ($incomes as $income) {
+            $totalIncome += (float) $income;
+        }
+        
+        // Apply tax slab to the total income
+        $totalTax = $taxService->calculateTax($totalIncome);
+        
+        // Calculate individual tax percentages for breakdown (optional)
         foreach ($incomes as $key => $income) {
-            $tax = $taxService->calculateTax((float) $income);
-            $taxes[$key] = $tax;
-            $totalTax += $tax;
+            $incomeValue = (float) $income;
+            if ($totalIncome > 0) {
+                // Distribute the total tax proportionally
+                $taxes[$key] = ($incomeValue / $totalIncome) * $totalTax;
+            } else {
+                $taxes[$key] = 0;
+            }
         }
 
         return response()->json([
             'taxes' => $taxes,
-            'total_tax' => $totalTax
+            'total_tax' => $totalTax,
+            'total_income' => $totalIncome
         ]);
     }
 

@@ -660,13 +660,17 @@
                     incomes: incomesData
                 },
                 success: function (response) {
-                    let taxes = response.taxes;
-                    let totalTax = response.total_tax;
-                    $('#oi_calculated_tax').val(totalTax.toFixed(2));
-                    $('#declared_amount').val(totalTax.toFixed(2));
+                    let taxes = response.taxes || {};
+                    let totalTax = parseFloat(response.total_tax) || 0;
+                    // prefer server-calculated total_income, fallback to client-side totalTaxable
+                    let totalIncome = (typeof response.total_income !== 'undefined') ? parseFloat(response.total_income) : totalTaxable;
 
-                    let breakdown = `Tax: Saving=${taxes.saving.toFixed(2)}, FD=${taxes.fd.toFixed(2)}, RD=${taxes.rd.toFixed(2)}, Div=${taxes.dividend.toFixed(2)}, Gift=${taxes.gift.toFixed(2)}, Other=${taxes.other.toFixed(2)} | Total Tax=${totalTax.toFixed(2)}`;
-                    let rawData = JSON.stringify({ saving, fd, rd, dividend, gift, other });
+                    $('#oi_calculated_tax').val(totalTax.toFixed(2));
+                    // Store the taxable OTHER INCOME amount (sum of components) as declared_amount
+                    $('#declared_amount').val(totalIncome.toFixed(2));
+
+                    let breakdown = `Total Taxable Income: ${totalIncome.toFixed(2)} | Tax Breakdown: Saving=${(taxes.saving||0).toFixed(2)}, FD=${(taxes.fd||0).toFixed(2)}, RD=${(taxes.rd||0).toFixed(2)}, Div=${(taxes.dividend||0).toFixed(2)}, Gift=${(taxes.gift||0).toFixed(2)}, Other=${(taxes.other||0).toFixed(2)} | Total Tax=${totalTax.toFixed(2)}`;
+                    let rawData = JSON.stringify({ saving: taxableSaving, fd: taxableFD, rd: taxableRD, dividend: taxableDividend, gift: taxableGift, other: taxableOther });
                     $('#description').val(breakdown);
                     $('#details').val(rawData);
                 }

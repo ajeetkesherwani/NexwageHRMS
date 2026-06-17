@@ -44,8 +44,8 @@ class TdsRulesConfigSeeder extends Seeder
             ['rule_group' => 'cess',               'rule_key' => 'health_education_pct','value' => '4.0000',    'unit' => 'PCT', 'description' => 'Health & Education Cess 4%',                 'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
 
             // ── 87A Rebate ────────────────────────────────────────────────────
-            ['rule_group' => 'rebate_87a',         'rule_key' => 'new_income_limit',   'value' => '700000.0000','unit' => 'INR', 'description' => '87A rebate income limit new regime',         'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
-            ['rule_group' => 'rebate_87a',         'rule_key' => 'new_rebate_amount',  'value' => '25000.0000', 'unit' => 'INR', 'description' => '87A rebate amount new regime',               'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
+            ['rule_group' => 'rebate_87a',         'rule_key' => 'new_income_limit',   'value' => '1200000.0000','unit' => 'INR', 'description' => '87A rebate income limit new regime',         'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
+            ['rule_group' => 'rebate_87a',         'rule_key' => 'new_rebate_amount',  'value' => '60000.0000', 'unit' => 'INR', 'description' => '87A rebate amount new regime',               'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
             ['rule_group' => 'rebate_87a',         'rule_key' => 'old_income_limit',   'value' => '500000.0000','unit' => 'INR', 'description' => '87A rebate income limit old regime',         'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
             ['rule_group' => 'rebate_87a',         'rule_key' => 'old_rebate_amount',  'value' => '12500.0000', 'unit' => 'INR', 'description' => '87A rebate amount old regime',               'effective_from' => $from, 'effective_to' => $to, 'is_active' => true],
 
