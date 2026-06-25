@@ -145,6 +145,7 @@ class ComprehensiveTaxCalculationService
         $declaredIncomeAmount = 0;
         $declaredIncomeDetails = [];
         $specialIncomesFromDeclarations = [];
+        $dividendIncome = 0;
 
         foreach ($declarations as $dec) {
             $amount = (float) ($dec->approved_amount > 0 ? $dec->approved_amount : $dec->declared_amount);
@@ -163,7 +164,46 @@ class ComprehensiveTaxCalculationService
                 continue;
             }
 
-            if (in_array($dec->income_type, ['pgbp', 'other_income'])) {
+            if ($dec->income_type === 'other_income') {
+                // For other_income, extract actual income components from details JSON
+                if ($dec->details) {
+                    try {
+                        $otherIncomeComponents = json_decode($dec->details, true);
+                        if (is_array($otherIncomeComponents)) {
+                            $otherIncomeTotal = 0;
+                            foreach ($otherIncomeComponents as $key => $val) {
+                                $otherIncomeTotal += (float) $val;
+                                if (strtolower($key) === 'dividend') {
+                                    $dividendIncome += (float) $val;
+                                }
+                            }
+                            $declaredIncomeAmount += $otherIncomeTotal;
+                            $declaredIncomeDetails[] = [
+                                'income_type' => 'other_income',
+                                'amount' => $otherIncomeTotal,
+                                'components' => $otherIncomeComponents,
+                                'description' => $dec->description,
+                            ];
+                            continue;
+                        }
+                    } catch (\Exception $e) {
+                        \Log::warning('Failed to parse other_income details', [
+                            'declaration_id' => $dec->id,
+                            'error' => $e->getMessage(),
+                        ]);
+                    }
+                }
+                // Fallback if details are not available
+                $declaredIncomeAmount += $amount;
+                $declaredIncomeDetails[] = [
+                    'income_type' => 'other_income',
+                    'amount' => $amount,
+                    'description' => $dec->description,
+                ];
+                continue;
+            }
+            
+            if ($dec->income_type === 'pgbp') {
                 $declaredIncomeAmount += $amount;
                 $declaredIncomeDetails[] = [
                     'income_type' => $dec->income_type,
@@ -311,7 +351,8 @@ class ComprehensiveTaxCalculationService
             $otherDeductions,
             $specialIncomes,
             $companyId,
-            $financialYear
+            $financialYear,
+            $dividendIncome
         );
 
         // 8. Attach detailed debug info
