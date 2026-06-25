@@ -101,7 +101,6 @@ class DeductionCalculationService
             $regime
         );
 
-        // Capture taxable before PT deduction for logging
         $taxableBeforePT = $monthlyTaxable;
 
         // Deduct PT from taxable salary (Section 16(iii)) only for old regime

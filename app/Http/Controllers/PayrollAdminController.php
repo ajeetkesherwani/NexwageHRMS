@@ -360,28 +360,17 @@ class PayrollAdminController extends Controller
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
             $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
             
-            // Log tax breakdown details
-            $taxBreakdownData = isset($preview['deduction_result']['tax_breakdown_json']) 
-                ? json_decode($preview['deduction_result']['tax_breakdown_json'], true)
-                : [];
-            
-            \Log::info('✅ TAX CALCULATION DETAILS WITH DECLARATIONS', [
-                'employee_id' => $employeeId,
-                'monthly_taxable_salary_before_pt' => $taxableBreakdown['total'],
-                'pt_deduction' => $ptAmount,
-                'taxable_salary_after_pt' => $taxableSalary,
-                'income_declarations_aggregated' => $totalIncomeDeclarations,
-                'overall_annual_income' => $overallIncome,
-                'projected_annual_taxable' => $preview['deduction_result']['projected_annual_taxable'] ?? null,
-                'income_declarations_breakdown' => [
-                    'pgbp' => $pgbpTotal,
-                    'house_property' => $housePropertyTotal,
-                    'capital_gains' => $capitalGainsTotal,
-                    'other_income' => $otherIncomeTotal,
-                ],
-                'tax_breakdown_components' => $taxBreakdownData['breakdown'] ?? [],
-            ]);
-            
+            $taxBreakdownJson = $preview['deduction_result']['tax_breakdown_json'] ?? null;
+            if ($taxBreakdownJson) {
+                $taxBreakdownArray = json_decode($taxBreakdownJson, true);
+                \Log::debug('🔍 Surcharge Separation Debug', [
+                    'employee_id' => $employeeId,
+                    'surcharge_normal' => $taxBreakdownArray['surcharge_normal'] ?? 0,
+                    'surcharge_special' => $taxBreakdownArray['surcharge_special'] ?? 0,
+                    'total_surcharge' => $taxBreakdownArray['surcharge'] ?? 0,
+                ]);
+            }
+
             // DEBUG: Log final calculation
             \Log::info('✅ PAYROLL CALCULATION COMPLETED', [
                 'employee_id' => $employeeId,

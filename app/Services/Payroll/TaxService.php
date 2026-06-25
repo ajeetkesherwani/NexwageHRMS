@@ -153,6 +153,8 @@ class TaxService
             'base_tax' => $baseTax,
             'rebate_87a' => $rebate,
             'surcharge' => $surcharge,
+            'surcharge_normal' => $surchargeData['surcharge_normal'] ?? 0,
+            'surcharge_special' => $surchargeData['surcharge_special'] ?? 0,
             'marginal_relief' => $marginalRelief,
             'cess' => $cess,
             'total_annual_tax' => $totalAnnualTax,
@@ -329,6 +331,8 @@ class TaxService
 
         return [
             'surcharge' => round($surcharge, 2),
+            'surcharge_normal' => isset($specialRate) ? round($baseTax * $rate, 2) : 0,
+            'surcharge_special' => isset($specialRate) ? round($specialTax * $specialRate, 2) : 0,
             'marginal_relief' => round($marginalRelief, 2)
         ];
     }
