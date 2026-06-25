@@ -247,7 +247,6 @@ Route::group(['middleware' => ['XSS']], function () {
     Route::post('/mass_assign', [AssignRoleController::class, 'mass_update'])->name('mass_assign_role');
 
     Route::prefix('staff')->group(function () {
-
         Route::prefix('employees')->group(function () {
             Route::resource('/', EmployeeController::class)->names([
                 'index' => 'employees.index',

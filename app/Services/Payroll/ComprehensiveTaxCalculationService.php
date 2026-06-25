@@ -69,33 +69,19 @@ class ComprehensiveTaxCalculationService
             $overlapEnd = $peEnd->min($fyEnd);
 
             if ($overlapStart->lessThanOrEqualTo($overlapEnd)) {
-                $totalDays = $peStart->diffInDays($peEnd) + 1;
-                $overlapDays = $overlapStart->diffInDays($overlapEnd) + 1;
+                $proratedGross = round($pe->gross_salary, 2);
+                $proratedTds = round($pe->tds_deducted, 2);
+                $proratedExemptions = round($pe->exemptions, 2);
+                $proratedPT = round($pe->professional_tax, 2);
 
-                if ($totalDays <= 0) {
-                    $totalDays = 1;
-                }
-
-                $ratio = min(1, $overlapDays / $totalDays);
-
-                $proratedGross = round($pe->gross_salary * $ratio, 2);
-                $proratedTds = round($pe->tds_deducted * $ratio, 2);
-                $proratedExemptions = round($pe->exemptions * $ratio, 2);
-                $proratedPT = round($pe->professional_tax * $ratio, 2);
-
-                \Log::info('--- Previous Employer Proration Debug ---', [
+                \Log::info('--- Previous Employer Calculation Debug ---', [
                     'employee_id' => $employee->id,
                     'pe_start' => $pe->start_date,
                     'pe_end' => $pe->end_date,
                     'fy_start' => $fyStart->toDateString(),
                     'fy_end' => $fyEnd->toDateString(),
-                    'total_days' => $totalDays,
-                    'overlap_days' => $overlapDays,
-                    'ratio' => $ratio,
-                    'original_gross' => $pe->gross_salary,
-                    'prorated_gross' => $proratedGross,
-                    'original_tds' => $pe->tds_deducted,
-                    'prorated_tds' => $proratedTds,
+                    'gross' => $proratedGross,
+                    'tds' => $proratedTds,
                 ]);
 
                 $previousEmployerGross += $proratedGross;
@@ -108,13 +94,8 @@ class ComprehensiveTaxCalculationService
                     'end_date' => $pe->end_date,
                     'overlap_start' => $overlapStart->toDateString(),
                     'overlap_end' => $overlapEnd->toDateString(),
-                    'total_days' => $totalDays,
-                    'overlap_days' => $overlapDays,
-                    'ratio' => $ratio,
-                    'original_gross' => $pe->gross_salary,
-                    'prorated_gross' => $proratedGross,
-                    'original_tds' => $pe->tds_deducted,
-                    'prorated_tds' => $proratedTds,
+                    'gross' => $proratedGross,
+                    'tds' => $proratedTds,
                 ];
             }
         }

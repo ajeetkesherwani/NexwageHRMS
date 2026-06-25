@@ -72,6 +72,14 @@
                                aria-selected="false">{{__('Income Declaration')}}
                             </a>
                         </li>
+                        @if(strtolower($employee->tax_regime) === 'old')
+                        <li class="nav-item">
+                            <a class="nav-link" id="oldRegimeDeclaration-tab" data-toggle="tab" href="#OldRegimeDeclaration"
+                               role="tab" aria-controls="OldRegimeDeclaration"
+                               aria-selected="false">{{__('Old Regime Declaration')}}
+                            </a>
+                        </li>
+                        @endif
                     </ul>
                     <div class="tab-content" id="myTabContent">
                         <div class="tab-pane fade show active" id="General" role="tabpanel"
@@ -634,6 +642,15 @@
                             <hr>
                             @include('employee.tax_declaration.index')
                         </div>
+
+                        @if(strtolower($employee->tax_regime) === 'old')
+                        <div class="tab-pane fade" id="OldRegimeDeclaration" role="tabpanel"
+                             aria-labelledby="oldRegimeDeclaration-tab">
+                            {{__('Old Regime Declaration')}}
+                            <hr>
+                            @include('employee.old_regime_declaration.index')
+                        </div>
+                        @endif
 
                     </div>
                 </div>
