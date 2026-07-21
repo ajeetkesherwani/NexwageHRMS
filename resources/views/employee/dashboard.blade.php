@@ -66,12 +66,15 @@
                                aria-selected="false">{{trans('file.Remaining Leave')}}
                             </a>
                         </li>
+                        @if(strtolower($employee->tax_regime) === 'new')
                         <li class="nav-item">
                             <a class="nav-link" id="taxDeclaration-tab" data-toggle="tab" href="#TaxDeclaration"
                                role="tab" aria-controls="TaxDeclaration"
                                aria-selected="false">{{__('Income Declaration')}}
                             </a>
                         </li>
+                        @endif
+                        
                         @if(strtolower($employee->tax_regime) === 'old')
                         <li class="nav-item">
                             <a class="nav-link" id="oldRegimeDeclaration-tab" data-toggle="tab" href="#OldRegimeDeclaration"

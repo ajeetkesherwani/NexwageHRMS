@@ -115,6 +115,7 @@ use App\Http\Controllers\TrainingListController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\TravelController;
 use App\Http\Controllers\EmployeeTaxDeclarationController;
+use App\Http\Controllers\EmployeeOldRegimeDeclarationController;
 use App\Http\Controllers\Variables\AssetCategoryController;
 use App\Http\Controllers\Variables\AwardTypeController;
 use App\Http\Controllers\Variables\DocumentTypeController;
@@ -437,6 +438,12 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('tax_declaration/{employee}/store', [EmployeeTaxDeclarationController::class, 'store'])->name('tax_declaration.store');
         Route::post('tax_declaration/update/{id}', [EmployeeTaxDeclarationController::class, 'update'])->name('tax_declaration.update');
         Route::delete('tax_declaration/delete/{id}', [EmployeeTaxDeclarationController::class, 'destroy'])->name('tax_declaration.destroy');
+
+        Route::get('old_regime_declaration/{employee}', [EmployeeOldRegimeDeclarationController::class, 'index'])->name('old_regime_declaration.index');
+        Route::post('old_regime_declaration/{employee}/store', [EmployeeOldRegimeDeclarationController::class, 'store'])->name('old_regime_declaration.store');
+        Route::post('old_regime_declaration/update/{id}', [EmployeeOldRegimeDeclarationController::class, 'update'])->name('old_regime_declaration.update');
+        Route::delete('old_regime_declaration/delete/{id}', [EmployeeOldRegimeDeclarationController::class, 'destroy'])->name('old_regime_declaration.destroy');
+        Route::get('old_regime_declaration/download/{id}', [EmployeeOldRegimeDeclarationController::class, 'download'])->name('old_regime_declaration.download');
 
         Route::get('previous_employer_income/{employee}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'index'])->name('previous_employer_income.index');
         Route::post('previous_employer_income/{employee}/store', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'store'])->name('previous_employer_income.store');
