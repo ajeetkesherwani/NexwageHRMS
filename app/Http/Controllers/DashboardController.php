@@ -7,7 +7,7 @@ use App\Models\Attendance;
 use App\Models\Award;
 use App\Models\GeneralSetting;
 use App\Models\Client;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\DocumentType;
 use App\Models\Employee;
 use App\Models\EmployeeProject;
@@ -173,7 +173,7 @@ class DashboardController extends Controller {
 		$last_six_month_payment = $payslips->whereIn('month_year', $months)->sum('net_salary');
 
 
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		$leave_types = LeaveType::select('id', 'leave_type', 'allocated_day')->get();
 		$travel_types = TravelType::select('id', 'arrangement_type')->get();
 		$training_types = TrainingType::select('id', 'type')->get();
@@ -345,7 +345,7 @@ class DashboardController extends Controller {
 		$last_six_month_payment = $payslips->whereIn('month_year', $months)->sum('net_salary');
 
 
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		$leave_types = LeaveType::select('id', 'leave_type', 'allocated_day')->get();
 		$travel_types = TravelType::select('id', 'arrangement_type')->get();
 		$training_types = TrainingType::select('id', 'type')->get();

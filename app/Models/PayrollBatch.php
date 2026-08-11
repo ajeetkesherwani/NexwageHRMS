@@ -31,6 +31,6 @@ class PayrollBatch extends Model
 
     public function company()
     {
-        return $this->belongsTo(company::class);
+        return $this->belongsTo(Company::class);
     }
 }

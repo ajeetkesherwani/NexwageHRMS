@@ -245,7 +245,7 @@ class AttendanceController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = $request->user();
-        $employee = Employee::with(['officeShift', 'company.companyHolidays'])->find($user->id);
+        $employee = Employee::with(['officeShift', 'company.companyHolidays', 'company.Location'])->find($user->id);
 
         if (!$employee) {
             return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
@@ -332,6 +332,19 @@ class AttendanceController extends Controller
                 'is_office_off' => $isOfficeOff,
             ];
         }
+        $officeAddress = "";
+        if ($employee->company && $employee->company->Location) {
+            $location = $employee->company->Location;
+            $parts = array_filter([
+                $location->location_name,
+                $location->address1,
+                $location->address2,
+                $location->city,
+                $location->state,
+                $location->zip
+            ]);
+            $officeAddress = implode(', ', $parts);
+        }
 
         return response()->json([
             'status' => true,
@@ -342,6 +355,7 @@ class AttendanceController extends Controller
                 'sessions' => $records,
                 'latest' => $lastRecord,
                 'weekly_summary' => $weeklySummary,
+                'office_address' => $officeAddress,
             ],
         ]);
     }

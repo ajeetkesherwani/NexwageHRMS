@@ -65,7 +65,12 @@ class User extends Authenticatable
 
     public function company()
     {
-        return $this->hasone('App\Models\company', 'id', "company_id");
+        return $this->hasone('App\Models\Company', 'id', "company_id");
+    }
+
+    public function guardName()
+    {
+        return $this->company_id ? ['web_' . $this->company_id, 'web'] : 'web';
     }
 
     //	public function scopeActive($query)

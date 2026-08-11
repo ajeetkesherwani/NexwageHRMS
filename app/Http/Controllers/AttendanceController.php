@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Attendance;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\Holiday;
 use App\Imports\AttendancesImport;
@@ -1229,7 +1229,7 @@ class AttendanceController extends Controller {
 	public function updateAttendance(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		if ($logged_user->can('edit-attendance'))
 		{
 			if (request()->ajax())

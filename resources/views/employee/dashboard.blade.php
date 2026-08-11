@@ -66,7 +66,7 @@
                                aria-selected="false">{{trans('file.Remaining Leave')}}
                             </a>
                         </li>
-                        @if(strtolower($employee->tax_regime) === 'new')
+                        @if(strtolower($employee->tax_regime) === 'old')
                         <li class="nav-item">
                             <a class="nav-link" id="taxDeclaration-tab" data-toggle="tab" href="#TaxDeclaration"
                                role="tab" aria-controls="TaxDeclaration"
@@ -730,7 +730,7 @@
         });
     }
 
-    $('select[name="gender"]').val($('input[name="gender_hidden"]').val());
+    $('#gender').selectpicker('val', $('input[name="gender_hidden"]').val());
     $('#role_users_id').selectpicker('val', $('input[name="role_user_hidden"]').val());
     $('#marital_status').selectpicker('val', $('input[name="marital_status_hidden"]').val());
 
@@ -931,9 +931,11 @@
                     }
                     html += '</div>';
                 }
+                if (data.error) {
+                    html = '<div class="alert alert-danger"><p>' + data.error + '</p></div>';
+                }
                 if (data.success) {
                     $('#remaining_leave').val(data.remaining_leave)
-                    html = '<div class="alert alert-success">' + data.success + '</div>';
                     html = '<div class="alert alert-success">' + data.success + '</div>';
                 }
                 $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);

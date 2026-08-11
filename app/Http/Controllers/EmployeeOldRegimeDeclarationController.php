@@ -10,9 +10,9 @@ use Exception;
 
 class EmployeeOldRegimeDeclarationController extends Controller
 {
-    const SECTIONS = ['80C', '80CCD1', '80CCD1B', '80D', '80DD', '80DDB', '80E', '80G100', '80G50', '80G50OTHER'];
+    const SECTIONS = ['80C', '80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', '80G100', '80G50', '80G50OTHER', 'LTA', '24B'];
 
-    const SINGLE_RECORD_SECTIONS = ['80CCD1', '80CCD1B', '80D', '80DD', '80DDB', '80E'];
+    const SINGLE_RECORD_SECTIONS = ['80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', 'LTA', '24B'];
 
     const DONEE_NAMES = ['family_planning', 'sports_infra'];
 
@@ -31,6 +31,7 @@ class EmployeeOldRegimeDeclarationController extends Controller
         'loan_from', 'loan_account_no', 'loan_date', 'total_loan_amount', 'loan_outstanding_amount',
         'donee_name', 'donee_address', 'donee_city', 'donee_pin', 'donee_state',
         'donation_other_mode', 'donation_cash', 'pan_of_donee', 'transaction_reference_number', 'ifsc_code',
+        'lta_excess_fair_amount', 'lta_excess_frequency_amount', 'lta_recovered_amount', 'lta_exempt_amount',
     ];
 
     public function index(Employee $employee)
@@ -225,11 +226,16 @@ class EmployeeOldRegimeDeclarationController extends Controller
                 $rules['amount'] = 'required|numeric|min:0';
                 break;
             case '80CCD1':
+                $rules['pran_number'] = 'required|string|max:50';
                 $rules['amount'] = 'required|numeric|min:0';
                 break;
             case '80CCD1B':
                 $rules['pran_number'] = 'required|string|max:50';
                 $rules['amount'] = 'required|numeric|min:0|max:50000';
+                break;
+            case '80CCD2':
+                $rules['pran_number'] = 'required|string|max:50';
+                $rules['amount'] = 'required|numeric|min:0';
                 break;
             case '80D':
                 $rules['premium_self_amount'] = 'nullable|numeric|min:0';
@@ -264,6 +270,20 @@ class EmployeeOldRegimeDeclarationController extends Controller
                 $rules['loan_date'] = 'required|date';
                 $rules['total_loan_amount'] = 'required|numeric|min:0';
                 $rules['loan_outstanding_amount'] = 'nullable|numeric|min:0';
+                $rules['amount'] = 'required|numeric|min:0';
+                break;
+            case 'LTA':
+                $rules['lta_excess_fair_amount'] = 'nullable|numeric|min:0';
+                $rules['lta_excess_frequency_amount'] = 'nullable|numeric|min:0';
+                $rules['lta_recovered_amount'] = 'nullable|numeric|min:0';
+                $rules['lta_exempt_amount'] = 'nullable|numeric|min:0';
+                break;
+            case '24B':
+                $rules['loan_from'] = 'required|string|max:255';
+                $rules['loan_account_no'] = 'required|string|max:100';
+                $rules['loan_date'] = 'required|date';
+                $rules['loan_outstanding_amount'] = 'nullable|numeric|min:0';
+                $rules['amount'] = 'required|numeric|min:0';
                 break;
             case '80G100':
             case '80G50':

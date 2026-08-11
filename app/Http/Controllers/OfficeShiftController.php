@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\OfficeShift;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -304,14 +304,14 @@ class OfficeShiftController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            return company::query()
+            return Company::query()
                 ->where('id', $user->company_id)
                 ->orderBy('company_name')
                 ->get(['id', 'company_name']);
         }
 
         if ($user->id) {
-            $companies = company::query()
+            $companies = Company::query()
                 ->where('user_id', $user->id)
                 ->orderBy('company_name')
                 ->get(['id', 'company_name']);
@@ -321,7 +321,7 @@ class OfficeShiftController extends Controller
             }
         }
 
-        return company::query()->orderBy('company_name')->get(['id', 'company_name']);
+        return Company::query()->orderBy('company_name')->get(['id', 'company_name']);
     }
 
     private function findOfficeShift($id): OfficeShift

@@ -1,5 +1,5 @@
 @php
-    use App\Models\company;
+    use App\Models\Company;
     // use App\Services\Payroll\PayrollOrganizationScope;
     // $payrollMasterCompanyId = PayrollOrganizationScope::masterCompanyId();
     // dd($payrollMasterCompanyId);
@@ -7,9 +7,9 @@
     // $fieldName = $fieldName ?? 'company_id';
     $logged_user = auth()->user();
     if ($logged_user->company_id) {
-        $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+        $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
     } else {
-        $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+        $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
     }
 @endphp

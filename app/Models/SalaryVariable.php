@@ -18,6 +18,6 @@ class SalaryVariable extends Model
 
     public function company()
     {
-        return $this->belongsTo(\App\Models\company::class);
+        return $this->belongsTo(\App\Models\Company::class);
     }
 }

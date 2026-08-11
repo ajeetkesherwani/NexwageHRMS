@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class company extends Model
+{
+	protected $fillable = [
+		'user_id',
+		'username',
+		'password',
+		'company_name',
+		'company_type',
+		'trading_name',
+		'registration_no',	
+		'contact_no',
+		'pan_number', // ✅ fixed (was pan_number)
+		'email',
+		'website',
+		'location_id',
+		'company_logo',
+
+		// ✅ NEW Compliance Fields
+		'gstin',
+		'pf_code',
+		'esi_code',
+		'pf_registration',
+		'tan_number',
+
+		// ✅ NEW Operational Fields
+		'attendance_radius',
+		'office_latitude',
+		'office_longitude',
+		'allow_outside_location',
+		'allow_work_on_leave',
+		'auto_cancel_leave_if_worked',
+		'overtime_min_minutes',
+		'lop_days_basis',
+		'is_active',
+		'payroll_run_date',
+		'financial_year_id',
+	];
+
+	public function companyHolidays()
+	{
+		return $this->hasMany(Holiday::class)
+			->select('id','start_date','end_date','is_publish','company_id')
+			->where('is_publish','=',1);
+	}
+
+	public function Location()
+	{
+		return $this->hasOne('App\Models\location','id','location_id');
+	}
+
+    public function branchJoiningLeaveRules()
+    {
+        return $this->hasMany(BranchJoiningLeaveRule::class, 'company_id');
+    }
+}

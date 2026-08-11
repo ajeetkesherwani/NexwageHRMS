@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\department;
 use App\Models\designation;
 use App\Models\DocumentType;
@@ -154,13 +154,13 @@ class EmployeeController extends Controller
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
-                $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+                $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
-                $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+                $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
             }
 
-            // $companies = company::where('is_active', 1)->select('id', 'company_name')->get();
+            // $companies = Company::where('is_active', 1)->select('id', 'company_name')->get();
             $roles = $this->getAssignableRoles($logged_user->company_id ?: null);
             $currentDate = date('Y-m-d');
 
@@ -398,6 +398,7 @@ class EmployeeController extends Controller
                 $user['email'] = strtolower(trim($request->email));
                 $user['password'] = bcrypt($request->password);
                 $user['role_users_id'] = $request->role_users_id;
+                $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['old_emp_id'] = $request->old_emp_id ?? ''; //new
                 $user['on_site_attendance'] = $request->on_site_attendance; //new
@@ -418,7 +419,10 @@ class EmployeeController extends Controller
                 DB::beginTransaction();
                 try {
                     $created_user = User::create($user);
-                    $created_user->syncRoles($request->role_users_id); //new
+                    $role = \App\Models\Role::find($request->role_users_id);
+                    if ($role) {
+                        $created_user->syncRoles($role);
+                    }
 
                     $data['id'] = $created_user->id;
 
@@ -578,7 +582,7 @@ class EmployeeController extends Controller
     public function infoUpdate(Request $request, $employee)
     {
         $logged_user = auth()->user();
-
+        // dd($request->all());
         if ($logged_user->can('modify-details-employee')) {
             if (request()->ajax()) {
                 $validator = Validator::make(
@@ -748,6 +752,7 @@ class EmployeeController extends Controller
                 $user['username'] = strtolower(trim($request->username));
                 $user['email'] = strtolower(trim($request->email));
                 $user['role_users_id'] = $request->role_users_id;
+                $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['is_active'] = 1;
 
@@ -768,7 +773,10 @@ class EmployeeController extends Controller
                     }
 
                     $usertest = User::find($employee); //--new--
-                    $usertest->syncRoles($data['role_users_id']); //--new--
+                    $role = \App\Models\Role::find($data['role_users_id']);
+                    if ($role) {
+                        $usertest->syncRoles($role);
+                    } //--new--
 
                     if ($previousCompanyId != $data['company_id']) {
                         $this->initializeLeaveBalancesForEmployee($updatedEmployee->fresh());

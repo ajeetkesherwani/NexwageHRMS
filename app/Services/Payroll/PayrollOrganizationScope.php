@@ -2,7 +2,7 @@
 
 namespace App\Services\Payroll;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\User;
 
 /**
@@ -16,7 +16,7 @@ class PayrollOrganizationScope
         $user = $user ?? auth()->user();
 
         if ($user->company_id) {
-            $branch = company::find($user->company_id);
+            $branch = Company::find($user->company_id);
             if ($branch?->user_id) {
                 return (int) $branch->user_id;
             }
@@ -28,7 +28,7 @@ class PayrollOrganizationScope
     public static function masterCompanyIds(?User $user = null): array
     {
         $ownerId = self::tenantOwnerUserId($user);
-        return company::where('user_id', $ownerId)
+        return Company::where('user_id', $ownerId)
             ->where('is_active', 1)
             ->orderBy('id')
             ->pluck('id') // <-- This gets only the ids
@@ -38,7 +38,7 @@ class PayrollOrganizationScope
     public static function masterCompanyId(?User $user = null): ?int
     {
         $ownerId = self::tenantOwnerUserId($user);
-        return company::where('user_id', $ownerId)
+        return Company::where('user_id', $ownerId)
             ->where('is_active', 1)
             ->orderBy('id')
             ->value('id');
@@ -46,12 +46,12 @@ class PayrollOrganizationScope
 
     public static function masterCompanyIdForBranch(int $branchCompanyId): ?int
     {
-        $branch = company::find($branchCompanyId);
+        $branch = Company::find($branchCompanyId);
         if (!$branch?->user_id) {
             return null;
         }
 
-        return company::where('user_id', $branch->user_id)
+        return Company::where('user_id', $branch->user_id)
             ->where('is_active', 1)
             ->orderBy('id')
             ->value('id');
@@ -61,7 +61,7 @@ class PayrollOrganizationScope
     {
         $id = self::masterCompanyId($user);
 
-        return $id ? company::find($id) : null;
+        return $id ? Company::find($id) : null;
     }
 
     public static function masterCompanyLabel(?User $user = null): string
@@ -78,7 +78,7 @@ class PayrollOrganizationScope
     public static function tenantBranchNames(?User $user = null): string
     {
         $ownerId = self::tenantOwnerUserId($user);
-        $companies = company::where('user_id', $ownerId)->where('is_active', 1)->get();
+        $companies = Company::where('user_id', $ownerId)->where('is_active', 1)->get();
         
         if ($companies->isEmpty()) {
             return '—';
@@ -94,6 +94,6 @@ class PayrollOrganizationScope
     {
         $ownerId = self::tenantOwnerUserId($user);
 
-        return company::where('user_id', $ownerId)->pluck('id')->all();
+        return Company::where('user_id', $ownerId)->pluck('id')->all();
     }
 }

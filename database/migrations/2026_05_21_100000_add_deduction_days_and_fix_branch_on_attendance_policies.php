@@ -1,7 +1,7 @@
 <?php
 
 use App\Models\AttendancePolicy;
-use App\Models\company;
+use App\Models\Company;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -29,8 +29,8 @@ return new class extends Migration
         });
 
         AttendancePolicy::whereNotNull('branch_id')->each(function (AttendancePolicy $policy) {
-            $company = company::where('user_id', $policy->branch_id)->first()
-                ?? company::find($policy->branch_id);
+            $company = Company::where('user_id', $policy->branch_id)->first()
+                ?? Company::find($policy->branch_id);
             if ($company) {
                 $policy->branch_id = $company->id;
                 $policy->saveQuietly();

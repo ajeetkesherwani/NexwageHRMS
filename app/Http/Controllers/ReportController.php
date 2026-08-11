@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\ExpenseType;
 use App\Models\FinanceBankCash;
@@ -451,7 +451,7 @@ class ReportController extends Controller
 	{
 
 		$logged_user = auth()->user();
-		$companies = company::all('id', 'company_name');
+		$companies = Company::all('id', 'company_name');
 
 
 		if ($logged_user->can('report-employee')) {
@@ -716,7 +716,7 @@ class ReportController extends Controller
 	public function pension(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = company::all();
+		$companies = Company::all();
 		$selected_date = empty($request->filter_month_year) ? now()->format('F-Y') : $request->filter_month_year;
 
 

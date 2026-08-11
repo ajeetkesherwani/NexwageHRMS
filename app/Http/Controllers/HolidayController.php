@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Holiday;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -23,13 +23,13 @@ class HolidayController extends Controller
 		$logged_user = auth()->user();
 
 		if ($logged_user->company_id) {
-			$companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+			$companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
 		} else {
-			$companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+			$companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
 		}
 
-		// $companies = company::select('id', 'company_name')->get();
+		// $companies = Company::select('id', 'company_name')->get();
 
 		if ($logged_user->can('view-holiday')) {
 			if (request()->ajax()) {

@@ -14,7 +14,7 @@
                                         data-live-search="true" onchange="this.form.submit()">
                                         <option value="">{{ __('All Companies') }}</option>
                                         <!-- @php
-                                                                                            $companies = \App\Models\company::select('id', 'company_name')->get();
+                                                                                            $companies = \App\Models\Company::select('id', 'company_name')->get();
                                                                                         @endphp -->
                                         @foreach($companyData as $company)
                                             <option value="{{ $company->id }}" {{ request('company_id') == $company->id ? 'selected' : '' }}>{{ $company->company_name }}</option>

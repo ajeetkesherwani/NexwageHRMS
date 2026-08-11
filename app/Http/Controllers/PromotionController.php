@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Notifications\EmployeePromotion;
 use App\Models\Promotion;
@@ -21,7 +21,7 @@ class PromotionController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		if ($logged_user->can('view-promotion'))
 		{
 			if (request()->ajax())

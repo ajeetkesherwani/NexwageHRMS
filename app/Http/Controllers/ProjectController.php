@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Client;
-use App\Models\company;
+use App\Models\Company;
 use App\Notifications\ProjectCreatedNotifiaction;
 use App\Notifications\ProjectUpdatedNotification;
 use App\Models\Project;
@@ -25,7 +25,7 @@ class ProjectController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		$clients = Client::select('id', 'first_name', 'last_name')->get(); //Correction
 		if ($logged_user->can('view-project'))
 		{

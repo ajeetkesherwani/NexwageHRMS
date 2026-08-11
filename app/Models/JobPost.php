@@ -10,7 +10,7 @@ class JobPost extends Model
 	protected $guarded=[];
 
 	public function Company(){
-		return $this->hasOne('App\Models\company','id','company_id');
+		return $this->hasOne('App\Models\Company','id','company_id');
 	}
 
 	public function PostJobCategory(){

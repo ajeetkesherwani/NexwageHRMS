@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Variables;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\SalaryVariable;
-use App\Models\company;
+use App\Models\Company;
 
 class SalaryVariableController extends Controller
 {

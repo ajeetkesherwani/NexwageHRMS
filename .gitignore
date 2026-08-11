@@ -24,7 +24,7 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
-
+*.zip
 peoplepro.zip
 vendorSAAS.zip
 # git rm -r --cached database/migrations

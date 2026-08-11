@@ -34,10 +34,6 @@
                     aria-controls="Old_80E" aria-selected="false">Section 129 (was 80E)</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" id="old-80g-tab" data-toggle="tab" href="#Old_80G" role="tab"
-                    aria-controls="Old_80G" aria-selected="false">Section 133 (was 80G)</a>
-            </li>
-            <li class="nav-item">
                 <a class="nav-link" id="old-80tta-tab" data-toggle="tab" href="#Old_80TTA" role="tab"
                     aria-controls="Old_80TTA" aria-selected="false">Section 80TTA (Savings Interest)</a>
             </li>
@@ -58,6 +54,10 @@
                 <a class="nav-link" id="old-standard-deduction-tab" data-toggle="tab" href="#Old_StandardDeduction"
                     role="tab" aria-controls="Old_StandardDeduction" aria-selected="false">Standard Deduction</a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link" id="old-80g-tab" data-toggle="tab" href="#Old_80G" role="tab"
+                    aria-controls="Old_80G" aria-selected="false">Section 133 (was 80G)</a>
+            </li>
         </ul>
     </div>
     <div class="col-md-9">
@@ -73,7 +73,29 @@
                     Ahmedabad now qualify for <strong>50% HRA</strong> (was 40%), matching Delhi, Mumbai, Kolkata &
                     Chennai.
                 </div>
-                <div class="alert alert-info">Rent allowance exemption for salaried individuals. Coming soon!</div>
+
+                <div class="card card-body bg-light border-0 shadow-sm rounded mb-4">
+                    <h5 class="text-primary"><i class="fa fa-info-circle"></i> {{__('HRA Exemption Rules (Section 10(13A))')}}</h5>
+                    <p class="mb-2">
+                        {{__('Salaried individuals living in rented accommodations can claim HRA exemption under the Old Tax Regime. The exempted amount is calculated automatically as the minimum of the following three rules:')}}
+                    </p>
+                    
+                    <ul class="list-group list-group-flush bg-transparent">
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-chevron-right text-info small mr-2"></i> <strong>{{__('Rule 1:')}}</strong> {{__('Actual House Rent Allowance (HRA) received from the employer.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-chevron-right text-info small mr-2"></i> <strong>{{__('Rule 2:')}}</strong> {{__('Rent paid in excess of 10% of your Basic Salary (+ Dearness Allowance).')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-chevron-right text-info small mr-2"></i> <strong>{{__('Rule 3:')}}</strong> {{__('50% of Basic Salary (+ DA) for metro cities, or 40% for non-metro cities.')}}
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="alert alert-info">
+                    <i class="fa fa-cogs"></i> <strong>{{__('Automatic Payroll Integration:')}}</strong> {{__('Your rent declarations and HRA exemptions are calculated dynamically in your monthly payslips. Ensure that rent receipts and PAN details of the landlord (if rent exceeds ₹1,00,000 annually) are submitted.')}}
+                </div>
             </div>
 
             <!-- 80C & 80CCD(1) → Section 123 & 124(1) -->
@@ -125,11 +147,15 @@
                     <input type="hidden" name="id" id="ccd1_id">
                     <input type="hidden" name="section" value="80CCD1">
                     <div class="row">
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
+                            <label>{{__('PRAN Number')}}</label>
+                            <input type="text" name="pran_number" id="ccd1_pran_number" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
                             <label>{{__('Amount')}}</label>
                             <input type="number" step="0.01" name="amount" id="ccd1_amount" class="form-control" required>
                         </div>
-                        <div class="col-md-6 form-group">
+                        <div class="col-md-4 form-group">
                             <label>{{__('Attachment')}}</label>
                             <input type="file" name="attachment" id="ccd1_attachment" class="form-control">
                             <div id="ccd1_attachment_link" class="mt-1 small"></div>
@@ -161,6 +187,21 @@
 
                     <button type="submit" class="btn btn-primary btn-sm" id="ccd1SubmitBtn">{{__('Save')}}</button>
                 </form>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-striped" id="ccd1-table" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>{{__('PRAN Number')}}</th>
+                                <th>{{__('Amount')}}</th>
+                                <th>{{__('Approved Amount')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- 80CCD(1B) → Section 124(1B) -->
@@ -216,6 +257,21 @@
 
                     <button type="submit" class="btn btn-primary btn-sm" id="ccd1bSubmitBtn">{{__('Save')}}</button>
                 </form>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-striped" id="ccd1b-table" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>{{__('PRAN Number')}}</th>
+                                <th>{{__('Amount')}}</th>
+                                <th>{{__('Approved Amount')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- 80CCD(2) → Section 124(2) -->
@@ -223,8 +279,69 @@
                 <h4>Section 124(2) – Income Tax Act 2025 <small class="text-muted">(was Section 80CCD(2) – 1961
                         Act)</small></h4>
                 <hr>
-                <div class="alert alert-info">Employer contribution to NPS. Available in <strong>both regimes</strong>.
-                    Limit: 10% of basic salary under old regime. No fixed ₹ cap. Coming soon!</div>
+                <div class="alert alert-info mb-2">Employer contribution to NPS. Available in <strong>both regimes</strong>.
+                    Limit: 10% of basic salary under old regime. No fixed ₹ cap.</div>
+
+                <form id="ccd2Form" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" id="ccd2_id">
+                    <input type="hidden" name="section" value="80CCD2">
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>{{__('PRAN Number')}}</label>
+                            <input type="text" name="pran_number" id="ccd2_pran_number" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Amount')}}</label>
+                            <input type="number" step="0.01" name="amount" id="ccd2_amount" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Attachment')}}</label>
+                            <input type="file" name="attachment" id="ccd2_attachment" class="form-control">
+                            <div id="ccd2_attachment_link" class="mt-1 small"></div>
+                        </div>
+                    </div>
+                    <div id="ccd2_status_badge" class="mb-2"></div>
+
+                    @can('modify-details-employee')
+                        <div class="row ccd2-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="ccd2_approved_amount" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="ccd2_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="ccd2_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
+                    <button type="submit" class="btn btn-primary btn-sm" id="ccd2SubmitBtn">{{__('Save')}}</button>
+                </form>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-striped" id="ccd2-table" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>{{__('PRAN Number')}}</th>
+                                <th>{{__('Amount')}}</th>
+                                <th>{{__('Approved Amount')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- 80D → Section 126 -->
@@ -342,7 +459,18 @@
                         </div>
                         <div class="col-md-6 form-group">
                             <label>{{__('Type of Disability')}}</label>
-                            <input type="text" name="type_of_disability" id="dd_type_of_disability" class="form-control" required>
+                            <select name="type_of_disability" id="dd_type_of_disability" class="form-control" required>
+                                <option value="">{{__('Select Type of Disability')}}</option>
+                                <option value="low_vision">{{__('Low vision')}}</option>
+                                <option value="leprosy_cured">{{__('Leprosy cured')}}</option>
+                                <option value="hearing_impairment">{{__('Hearing impairment')}}</option>
+                                <option value="locomotor_disability">{{__('Locomotor disability')}}</option>
+                                <option value="mental_retardation">{{__('Mental retardation')}}</option>
+                                <option value="mental_illness">{{__('Mental illness')}}</option>
+                                <option value="autism">{{__('Autism')}}</option>
+                                <option value="cerebral_palsy">{{__('Cerebral palsy')}}</option>
+                                <option value="multiple_disability">{{__('Multiple disability')}}</option>
+                            </select>
                         </div>
                     </div>
 
@@ -519,17 +647,28 @@
                         </div>
                     </div>
                     <div class="row">
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Date of Loan')}}</label>
                             <input type="date" name="loan_date" id="e_loan_date" class="form-control" required>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Total Loan Amount')}}</label>
                             <input type="number" step="0.01" name="total_loan_amount" id="e_total_loan_amount" class="form-control" required>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Loan Outstanding Amount')}}</label>
                             <input type="number" step="0.01" name="loan_outstanding_amount" id="e_loan_outstanding_amount" class="form-control">
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Interest Amount')}}</label>
+                            <input type="number" step="0.01" name="amount" id="e_amount" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Attachment')}}</label>
+                            <input type="file" name="attachment" id="e_attachment" class="form-control">
+                            <div id="e_attachment_link" class="mt-1 small"></div>
                         </div>
                     </div>
                     <div id="e_status_badge" class="mb-2"></div>
@@ -605,43 +744,252 @@
                 @endforeach
             </div>
 
-            <!-- 80TTA (section number not yet mapped; retaining old reference) -->
+            <!-- 80TTA -->
             <div class="tab-pane fade" id="Old_80TTA" role="tabpanel" aria-labelledby="old-80tta-tab">
                 <h4>Section 80TTA – Savings Account Interest <small class="text-muted">(1961 Act reference retained for
                         FY 2025-26 filing)</small></h4>
                 <hr>
-                <div class="alert alert-info">Savings bank account interest deduction. Limit: <strong>₹10,000</strong>.
-                    For individuals below 60 years. Senior citizens should use Section 80TTB instead. Coming soon!</div>
+                <div class="card card-body bg-light border-0 shadow-sm rounded mb-3">
+                    <h5 class="text-primary font-weight-bold"><i class="fa fa-info-circle"></i> {{__('Section 80TTA Rules & Eligibility')}}</h5>
+                    <ul class="list-group list-group-flush bg-transparent">
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Regime Exclusivity:')}}</strong> {{__('Deduction is available only under the Old Tax Regime. It cannot be claimed in the New Tax Regime.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Max Limit:')}}</strong> {{__('Deduction limit is capped at ₹10,000 per financial year.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Eligible Income:')}}</strong> {{__('Applies to interest earned on savings bank accounts only (with commercial banks, co-operative banks, or post office).')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-times text-danger mr-2"></i> <strong>{{__('Non-Eligible Income:')}}</strong> {{__('Interest earned on Fixed Deposits (FDs), Recurring Deposits (RDs), or corporate bonds is not eligible.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-user text-info mr-2"></i> <strong>{{__('Age Limit:')}}</strong> {{__('Applicable for individuals below 60 years of age. Senior citizens are eligible for the higher benefits of Section 80TTB.')}}
+                        </li>
+                    </ul>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fa fa-cogs"></i> <strong>{{__('Note:')}}</strong> {{__('This deduction is automatically calculated based on the savings bank interest declarations added in your tax computation.')}}
+                </div>
             </div>
 
-            <!-- 80TTB — UPDATED limit ₹1L -->
+            <!-- 80TTB — Senior Citizens' Interest -->
             <div class="tab-pane fade" id="Old_80TTB" role="tabpanel" aria-labelledby="old-80ttb-tab">
                 <h4>Section 80TTB – Senior Citizens' Interest Income</h4>
                 <hr>
-                <div class="alert alert-warning">
-                    <strong>⚡ Budget 2026 Update:</strong> Limit raised from <strong>₹50,000 → ₹1,00,000</strong> per
-                    year. Covers savings accounts, FDs, RDs, and post office deposits. Old regime only.
+                <div class="alert alert-warning mb-3">
+                    <strong>⚡ Budget Update:</strong> The deduction limit is raised to <strong>₹1,00,000</strong> per year (effective from FY 2026-27).
                 </div>
-                <div class="alert alert-info">Interest income deduction for senior citizens (60+). Limit:
-                    <strong>₹1,00,000</strong> (effective FY 2026-27). Coming soon!</div>
+                <div class="card card-body bg-light border-0 shadow-sm rounded mb-3">
+                    <h5 class="text-primary font-weight-bold"><i class="fa fa-info-circle"></i> {{__('Section 80TTB Rules & Eligibility')}}</h5>
+                    <ul class="list-group list-group-flush bg-transparent">
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Regime Exclusivity:')}}</strong> {{__('Deduction is available only under the Old Tax Regime.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Max Limit:')}}</strong> {{__('Deduction limit is capped at ₹1,00,000 per financial year.')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Eligible Income:')}}</strong> {{__('Applies to interest earned on all kinds of deposits including Savings Accounts, Fixed Deposits (FDs), and Recurring Deposits (RDs).')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-user text-info mr-2"></i> <strong>{{__('Age Limit:')}}</strong> {{__('Applicable for resident senior citizens (aged 60 years or older at any time during the financial year).')}}
+                        </li>
+                        <li class="list-group-item bg-transparent pl-0 py-2">
+                            <i class="fa fa-info-circle text-warning mr-2"></i> <strong>{{__('Note:')}}</strong> {{__('Senior citizens claiming deduction under Section 80TTB cannot claim deduction under Section 80TTA.')}}
+                        </li>
+                    </ul>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fa fa-cogs"></i> <strong>{{__('Note:')}}</strong> {{__('This deduction is automatically calculated based on your declared interest incomes.')}}
+                </div>
             </div>
 
             <!-- 24(b) -->
             <div class="tab-pane fade" id="Old_24B" role="tabpanel" aria-labelledby="old-24b-tab">
-                <h4>Section 24(b) – Home Loan Interest <small class="text-muted">(1961 Act / equivalent in IT Act
-                        2025)</small></h4>
+                <h4>Section 24(b) – Home Loan Interest <small class="text-muted">(1961 Act / equivalent in IT Act 2025)</small></h4>
                 <hr>
-                <div class="alert alert-info">Home loan interest deduction. Up to <strong>₹2 lakh</strong> per year for
-                    self-occupied property. Unchanged. Let-out property: actual interest (no cap). Coming soon!</div>
+                <div class="alert alert-info">Home loan interest deduction. Up to <strong>₹2 lakh</strong> per year for self-occupied property. Unchanged. Let-out property: actual interest (no cap).</div>
+
+                <form id="hlForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" id="hl_id">
+                    <input type="hidden" name="section" value="24B">
+                    
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Loan Taken From')}}</label>
+                            <select name="user_type" id="hl_user_type" class="form-control" required>
+                                <option value="">{{__('Select Loan Provider Type')}}</option>
+                                <option value="bank">{{__('Bank')}}</option>
+                                <option value="institution">{{__('Institution')}}</option>
+                                <option value="person">{{__('Person')}}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Name of Bank/Institution/Person')}}</label>
+                            <input type="text" name="loan_from" id="hl_loan_from" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Loan Account Number')}}</label>
+                            <input type="text" name="loan_account_no" id="hl_loan_account_no" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Date of Sanction of Loan')}}</label>
+                            <input type="date" name="loan_date" id="hl_loan_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Loan Outstanding (As on last date of FY)')}}</label>
+                            <input type="number" step="0.01" name="loan_outstanding_amount" id="hl_loan_outstanding_amount" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Interest on Borrowed Capital u/s 24(b)')}}</label>
+                            <input type="number" step="0.01" name="amount" id="hl_amount" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Attachment')}}</label>
+                            <input type="file" name="attachment" id="hl_attachment" class="form-control">
+                            <div id="hl_attachment_link" class="mt-1 small"></div>
+                        </div>
+                    </div>
+
+                    <div id="hl_status_badge" class="mb-2"></div>
+
+                    @can('modify-details-employee')
+                        <div class="row hl-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="hl_approved_amount" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="hl_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="hl_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
+                    <button type="submit" class="btn btn-primary btn-sm" id="hlSubmitBtn">{{__('Save')}}</button>
+                </form>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-striped" id="hl-table" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>{{__('Sr. No.')}}</th>
+                                <th>{{__('Loan Provider')}}</th>
+                                <th>{{__('Account No.')}}</th>
+                                <th>{{__('Sanction Date')}}</th>
+                                <th>{{__('Outstanding')}}</th>
+                                <th>{{__('Interest')}}</th>
+                                <th>{{__('Approved')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- LTA -->
             <div class="tab-pane fade" id="Old_LTA" role="tabpanel" aria-labelledby="old-lta-tab">
-                <h4>LTA – Leave Travel Allowance <small class="text-muted">(Schedule II, Income Tax Act 2025)</small>
-                </h4>
+                <h4>LTA – Leave Travel Allowance <small class="text-muted">(Schedule II, Income Tax Act 2025)</small></h4>
                 <hr>
-                <div class="alert alert-info">Travel exemption for domestic trips within salary structure. Claimable
-                    twice in a block of 4 years. Old regime only. Coming soon!</div>
+                <div class="alert alert-info">Travel exemption for domestic trips within salary structure. Claimable twice in a block of 4 years. Old regime only.</div>
+
+                <form id="ltaForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" id="lta_id">
+                    <input type="hidden" name="section" value="LTA">
+                    
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Amount received in excess to list class A.C fair by the shortest route is taxable perquisities. Amount received in excess of the limit.')}}</label>
+                            <input type="number" step="0.01" name="lta_excess_fair_amount" id="lta_lta_excess_fair_amount" class="form-control" value="0.00">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>{{__('If LTC has been availlied more than twice in a block of four calander year, the excuss travel assistance is taxable as a perquisities. Amount in excess of the limit.')}}</label>
+                            <input type="number" step="0.01" name="lta_excess_frequency_amount" id="lta_lta_excess_frequency_amount" class="form-control" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Expences recovered from employee')}}</label>
+                            <input type="number" step="0.01" name="lta_recovered_amount" id="lta_lta_recovered_amount" class="form-control" value="0.00">
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Travel concession/assistance received. Exempt Amount(Return purpose) Feed only if 115BAC(New provision) not applicable')}}</label>
+                            <input type="number" step="0.01" name="lta_exempt_amount" id="lta_lta_exempt_amount" class="form-control" value="0.00">
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 form-group">
+                            <label>{{__('Attachment')}}</label>
+                            <input type="file" name="attachment" id="lta_attachment" class="form-control">
+                            <div id="lta_attachment_link" class="mt-1 small"></div>
+                        </div>
+                    </div>
+
+                    <div id="lta_status_badge" class="mb-2"></div>
+
+                    @can('modify-details-employee')
+                        <div class="row lta-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="lta_approved_amount" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="lta_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="lta_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
+                    <button type="submit" class="btn btn-primary btn-sm" id="ltaSubmitBtn">{{__('Save')}}</button>
+                </form>
+
+                <div class="table-responsive mt-3">
+                    <table class="table table-bordered table-striped" id="lta-table" style="display:none;">
+                        <thead>
+                            <tr>
+                                <th>{{__('Excess AC Fare')}}</th>
+                                <th>{{__('Excess Freq. Amount')}}</th>
+                                <th>{{__('Recovered')}}</th>
+                                <th>{{__('Exempt')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- Standard Deduction -->
@@ -649,12 +997,37 @@
                 aria-labelledby="old-standard-deduction-tab">
                 <h4>Standard Deduction – Salaried &amp; Pensioners</h4>
                 <hr>
-                <div class="alert alert-warning">
-                    <strong>Note:</strong> Standard deduction is <strong>₹50,000</strong> under the Old Regime and
-                    <strong>₹75,000</strong> under the New Regime (FY 2025-26 onwards).
+                <div class="card card-body bg-light border-0 shadow-sm rounded mb-4">
+                    <h5 class="text-primary"><i class="fa fa-info-circle"></i> {{__('Standard Deduction Details')}}</h5>
+                    <p class="mb-0">
+                        {{__('Standard Deduction is a flat deduction allowed from the gross salary income of an employee without requiring any proof of investment or expense.')}}
+                    </p>
                 </div>
-                <div class="alert alert-info">Flat deduction on salary/pension income. No bills or proofs required.
-                    Coming soon!</div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card border-info mb-3">
+                            <div class="card-header bg-info text-white font-weight-bold">{{__('Old Tax Regime')}}</div>
+                            <div class="card-body">
+                                <h4 class="card-title text-info font-weight-bold">₹50,000</h4>
+                                <p class="card-text text-muted">{{__('Standard deduction is fully applicable and automatically deducted under the Old Regime for all salaried employees and pensioners.')}}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-secondary mb-3">
+                            <div class="card-header bg-secondary text-white font-weight-bold">{{__('New Tax Regime')}}</div>
+                            <div class="card-body">
+                                <h4 class="card-title text-secondary font-weight-bold">₹75,000</h4>
+                                <p class="card-text text-muted">{{__('Standard deduction of ₹75,000 is allowed under the New Tax Regime (applicable from FY 2025-26 / AY 2026-27 onwards).')}}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-success mt-2">
+                    <i class="fa fa-check-circle"></i> <strong>{{__('Auto-Applied:')}}</strong> {{__('This deduction of ₹50,000 is automatically applied to your taxable income calculation during payroll processing. You do not need to submit any bills, declarations, or documents for it.')}}
+                </div>
             </div>
 
         </div>
@@ -859,10 +1232,13 @@
                     renderSection80G('80G50OTHER', 'section80g50other-table');
                     renderSingle('80CCD1', 'ccd1');
                     renderSingle('80CCD1B', 'ccd1b');
+                    renderSingle('80CCD2', 'ccd2');
                     renderSingle('80D', 'd');
                     renderSingle('80DD', 'dd');
                     renderSingle('80DDB', 'ddb');
                     renderSingle('80E', 'e');
+                    renderSingle('LTA', 'lta');
+                    renderSingle('24B', 'hl');
                     renderCombinedTotal();
                     calculateSection80D();
                     calculateSection80DD();
@@ -1104,16 +1480,19 @@
             });
         });
 
-        // ---- Single-record sections: 80CCD1 / 80CCD1B / 80D / 80DD / 80DDB / 80E ----
+        // ---- Single-record sections: 80CCD1 / 80CCD1B / 80D / 80DD / 80DDB / 80E / LTA ----
         var singleFieldMap = {
-            ccd1: ['amount'],
+            ccd1: ['pran_number', 'amount'],
             ccd1b: ['pran_number', 'amount'],
+            ccd2: ['pran_number', 'amount'],
             d: ['premium_self_amount', 'premium_parent_amount', 'checkup_self_amount', 'checkup_parent_amount',
                 'medical_exp_self_amount', 'medical_exp_parent_amount'],
             dd: ['nature_of_disability', 'type_of_disability', 'dependent_type', 'dependent_pan', 'dependent_aadhar',
                 'form_10ia_date', 'form_10ia_ack_no', 'udid_number'],
             ddb: ['user_type', 'disease_name', 'amount'],
-            e: ['loan_from', 'loan_account_no', 'loan_date', 'total_loan_amount', 'loan_outstanding_amount']
+            e: ['loan_from', 'loan_account_no', 'loan_date', 'total_loan_amount', 'loan_outstanding_amount', 'amount'],
+            lta: ['lta_excess_fair_amount', 'lta_excess_frequency_amount', 'lta_recovered_amount', 'lta_exempt_amount'],
+            hl: ['user_type', 'loan_from', 'loan_account_no', 'loan_date', 'loan_outstanding_amount', 'amount']
         };
 
         function renderSingle(section, prefix) {
@@ -1147,6 +1526,49 @@
                     $('#' + prefix + '_hr_remark').val(item.hr_remark);
                 }
             }
+
+            // Render table for the single record
+            var $tbody = $('#' + prefix + '-table tbody');
+            if ($tbody.length) {
+                $tbody.empty();
+                if (item) {
+                    var row = '';
+                    if (prefix === 'lta') {
+                        row = '<tr>' +
+                            '<td>' + (item.lta_excess_fair_amount || '0.00') + '</td>' +
+                            '<td>' + (item.lta_excess_frequency_amount || '0.00') + '</td>' +
+                            '<td>' + (item.lta_recovered_amount || '0.00') + '</td>' +
+                            '<td>' + (item.lta_exempt_amount || '0.00') + '</td>' +
+                            '<td>' + attachmentLink(item) + '</td>' +
+                            '<td>' + statusBadge(item.status) + (item.hr_remark ? '<br><small>' + item.hr_remark + '</small>' : '') + '</td>' +
+                            '</tr>';
+                    } else if (prefix === 'hl') {
+                        row = '<tr>' +
+                            '<td>1</td>' +
+                            '<td class="text-capitalize">' + (item.user_type || 'N/A') + ' - ' + (item.loan_from || 'N/A') + '</td>' +
+                            '<td>' + (item.loan_account_no || 'N/A') + '</td>' +
+                            '<td>' + (item.loan_date || 'N/A') + '</td>' +
+                            '<td>' + (item.loan_outstanding_amount || '0.00') + '</td>' +
+                            '<td>' + item.amount + '</td>' +
+                            '<td>' + (item.approved_amount !== null && item.approved_amount !== undefined ? item.approved_amount : 'N/A') + '</td>' +
+                            '<td>' + attachmentLink(item) + '</td>' +
+                            '<td>' + statusBadge(item.status) + (item.hr_remark ? '<br><small>' + item.hr_remark + '</small>' : '') + '</td>' +
+                            '</tr>';
+                    } else {
+                        row = '<tr>' +
+                            '<td>' + (item.pran_number || 'N/A') + '</td>' +
+                            '<td>' + item.amount + '</td>' +
+                            '<td>' + (item.approved_amount !== null && item.approved_amount !== undefined ? item.approved_amount : 'N/A') + '</td>' +
+                            '<td>' + attachmentLink(item) + '</td>' +
+                            '<td>' + statusBadge(item.status) + (item.hr_remark ? '<br><small>' + item.hr_remark + '</small>' : '') + '</td>' +
+                            '</tr>';
+                    }
+                    $tbody.append(row);
+                    $('#' + prefix + '-table').show();
+                } else {
+                    $('#' + prefix + '-table').hide();
+                }
+            }
         }
 
         function bindSingleFormSubmit(prefix) {
@@ -1178,10 +1600,13 @@
 
         bindSingleFormSubmit('ccd1');
         bindSingleFormSubmit('ccd1b');
+        bindSingleFormSubmit('ccd2');
         bindSingleFormSubmit('d');
         bindSingleFormSubmit('dd');
         bindSingleFormSubmit('ddb');
         bindSingleFormSubmit('e');
+        bindSingleFormSubmit('lta');
+        bindSingleFormSubmit('hl');
 
         // ---- Section 80D: auto-total the declared amount ----
         function calculateSection80D() {

@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\BranchJoiningLeaveRule;
 use App\Models\SubBranch;
-use App\Models\company;
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -14,8 +14,8 @@ class BranchJoiningLeaveRuleController extends Controller
     {
         abort_unless(auth()->user()->can('update-branch-leave-rules'), 403);
 
-        $company = company::findOrFail($companyId);
-        $branches = company::where('id', $companyId)->where('is_active', 1)->select('id', 'company_name')->get();
+        $company = Company::findOrFail($companyId);
+        $branches = Company::where('id', $companyId)->where('is_active', 1)->select('id', 'company_name')->get();
 
         // dd($branches);
         // $branches = Company::query()
@@ -39,7 +39,7 @@ class BranchJoiningLeaveRuleController extends Controller
     {
         abort_unless(auth()->user()->can('update-branch-leave-rules'), 403);
 
-        $company = company::findOrFail($companyId);
+        $company = Company::findOrFail($companyId);
 
         $validator = Validator::make(
             $request->only('branch_id', 'joining_day_from', 'joining_day_to', 'allowed_leaves'),
@@ -91,7 +91,7 @@ class BranchJoiningLeaveRuleController extends Controller
     {
         abort_unless(auth()->user()->can('update-branch-leave-rules'), 403);
 
-        $company = company::findOrFail($companyId);
+        $company = Company::findOrFail($companyId);
         $rule = BranchJoiningLeaveRule::with('company')
             ->where('company_id', $companyId)
             ->findOrFail($id);
@@ -103,7 +103,7 @@ class BranchJoiningLeaveRuleController extends Controller
     {
         abort_unless(auth()->user()->can('update-branch-leave-rules'), 403);
 
-        $company = company::findOrFail($companyId);
+        $company = Company::findOrFail($companyId);
         $rule = BranchJoiningLeaveRule::where('company_id', $companyId)->findOrFail($id);
 
         $validator = Validator::make(

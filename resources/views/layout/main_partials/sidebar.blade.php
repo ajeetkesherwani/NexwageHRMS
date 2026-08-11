@@ -520,42 +520,42 @@
                         @endcan
                     </li> -->
 
-            <!-- @can('project-management')
-                        <li class="has-dropdown {{ (request()->is('project-management*')) ? 'active' : '' }}">
-                            @if(auth()->user()->can('view-project') || auth()->user()->can('view-task') || auth()->user()->can('client') || auth()->user()->can('view-invoice'))
-                                <a href="#Project_Management" aria-expanded="false" data-toggle="collapse">
-                                    <i class="dripicons-checklist"></i><span>{{__('Project Management')}}</span>
-                                </a>
-                            @endcan
-                            <ul id="Project_Management" class="collapse list-unstyled ">
-                                @can('view-project')
-                                    <li id="projects"><a
-                                                href="{{route('projects.index')}}">{{trans(('file.Projects'))}}</a>
-                                    </li>
-                                @endcan
-                                @can('view-task')
-                                    <li id="tasks"><a
-                                                href="{{route('tasks.index')}}">{{trans(('file.Tasks'))}}</a>
-                                    </li>
-                                @endcan
-                                @can('client')
-                                    <li id="clients"><a
-                                                href="{{route('clients.index')}}">{{trans(('file.Client'))}}</a>
-                                    </li>
-                                @endcan
-                                @can('view-invoice')
-                                    <li id="invoices"><a
-                                                href="{{route('invoices.index')}}">{{trans(('file.Invoice'))}}</a>
-                                    </li>
-                                @endcan
-                                @can('access-variable_type')
-                                    <li id="tax_type"><a
-                                                href="{{route('tax_type.index')}}">{{__('Tax Type')}}</a>
-                                    </li>
-                                @endcan
-                            </ul>
-                        </li>
-                    @endcan -->
+            @can('project-management')
+                <li class="has-dropdown {{ (request()->is('project-management*')) ? 'active' : '' }}">
+                    @if(auth()->user()->can('view-project') || auth()->user()->can('view-task') || auth()->user()->can('client') || auth()->user()->can('view-invoice'))
+                        <a href="#Project_Management" aria-expanded="false" data-toggle="collapse">
+                            <i class="dripicons-checklist"></i><span>{{__('Project Management')}}</span>
+                        </a>
+                    @endcan
+                    <ul id="Project_Management" class="collapse list-unstyled ">
+                        @can('view-project')
+                            <li id="projects"><a
+                                        href="{{route('projects.index')}}">{{trans(('file.Projects'))}}</a>
+                            </li>
+                        @endcan
+                        @can('view-task')
+                            <li id="tasks"><a
+                                        href="{{route('tasks.index')}}">{{trans(('file.Tasks'))}}</a>
+                            </li>
+                        @endcan
+                        <!-- @can('client')
+                            <li id="clients"><a
+                                        href="{{route('clients.index')}}">{{trans(('file.Client'))}}</a>
+                            </li>
+                        @endcan -->
+                        <!-- @can('view-invoice')
+                            <li id="invoices"><a
+                                        href="{{route('invoices.index')}}">{{trans(('file.Invoice'))}}</a>
+                            </li>
+                        @endcan -->
+                        <!-- @can('access-variable_type')
+                            <li id="tax_type"><a
+                                        href="{{route('tax_type.index')}}">{{__('Tax Type')}}</a>
+                            </li>
+                        @endcan -->
+                    </ul>
+                </li>
+            @endcan
 
             @can('view-ticket')
                 <li class="{{ (request()->is('tickets*')) ? 'active' : '' }}">

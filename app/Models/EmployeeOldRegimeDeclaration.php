@@ -53,6 +53,10 @@ class EmployeeOldRegimeDeclaration extends Model
         'pan_of_donee',
         'transaction_reference_number',
         'ifsc_code',
+        'lta_excess_fair_amount',
+        'lta_excess_frequency_amount',
+        'lta_recovered_amount',
+        'lta_exempt_amount',
     ];
 
     protected $casts = [

@@ -57,7 +57,7 @@
                             <td>{{$reimbursement->start_date}}</td>
                             <td>{{$reimbursement->end_date}}</td>
                             <td>{{$reimbursement->amount}}</td>
-﻿                            <td>
+                            <td>
                                 @if($reimbursement->receipt_file)
                                     <a href="{{asset('uploads/reimbursements/' . $reimbursement->receipt_file)}}" target="_blank"
                                         class="btn btn-sm btn-info"><i class="fa fa-file"></i> View</a>
@@ -179,7 +179,7 @@
                                 <option value="">{{__('Select Category')}}</option>
                                 @foreach($categories as $category)
                                     <option value="{{$category->id}}">{{$category->name}}
-                                        {{$category->expense_limit ? '(Max: $' . $category->expense_limit . ')' : ''}}</option>
+                                        {{$category->expense_limit ? '(Max: ₹' . $category->expense_limit . ')' : ''}}</option>
                                 @endforeach
                             </select>
                         </div>

@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\AttendancePenaltyRuleRequest;
 use App\Models\AttendancePenaltyRule;
 use App\Models\AttendancePolicy;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\LeaveType;
 use Illuminate\Http\Request;
 
@@ -93,7 +93,7 @@ class AttendancePenaltyRuleController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            $branch = company::find($user->company_id);
+            $branch = Company::find($user->company_id);
             if ($branch?->user_id) {
                 return (int) $branch->user_id;
             }
@@ -104,7 +104,7 @@ class AttendancePenaltyRuleController extends Controller
 
     protected function branchCompanyIds(): array
     {
-        return company::where('user_id', $this->ownerUserId())->pluck('id')->all();
+        return Company::where('user_id', $this->ownerUserId())->pluck('id')->all();
     }
 
     protected function leaveTypes()
