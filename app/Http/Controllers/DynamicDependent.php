@@ -47,8 +47,8 @@ class DynamicDependent extends Controller {
 	public function fetchEmployee(Request $request)
 	{
 		$value = $request->get('value');
-		$first_name = $request->get('first_name');
-		$last_name = $request->get('last_name');
+		$first_name = $request->get('first_name') ?: 'first_name';
+		$last_name = $request->get('last_name') ?: 'last_name';
 		$data = Employee::whereCompany_id($value)
                             ->where('is_active',1)
                             ->where('exit_date',NULL)
@@ -65,8 +65,8 @@ class DynamicDependent extends Controller {
 	public function fetchEmployeeDepartment(Request $request)
 	{
 		$value = $request->get('value');
-		$first_name = $request->get('first_name');
-		$last_name = $request->get('last_name');
+		$first_name = $request->get('first_name') ?: 'first_name';
+		$last_name = $request->get('last_name') ?: 'last_name';
 		$data = Employee::wheredepartment_id($value)
                     ->where('is_active',1)
                     ->where('exit_date',NULL)

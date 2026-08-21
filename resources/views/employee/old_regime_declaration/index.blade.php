@@ -39,8 +39,7 @@
             </li>
             <li class="nav-item">
                 <a class="nav-link" id="old-80ttb-tab" data-toggle="tab" href="#Old_80TTB" role="tab"
-                    aria-controls="Old_80TTB" aria-selected="false">Section 80TTB – Senior Citizens (was 80TTB) ✦
-                    Updated</a>
+                    aria-controls="Old_80TTB" aria-selected="false">Section 80TTB – Senior Citizens (was 80TTB)</a>
             </li>
             <li class="nav-item">
                 <a class="nav-link" id="old-24b-tab" data-toggle="tab" href="#Old_24B" role="tab"
@@ -280,7 +279,7 @@
                         Act)</small></h4>
                 <hr>
                 <div class="alert alert-info mb-2">Employer contribution to NPS. Available in <strong>both regimes</strong>.
-                    Limit: 10% of basic salary under old regime. No fixed ₹ cap.</div>
+                    Limit: 14% of salary under old regime. No fixed ₹ cap.</div>
 
                 <form id="ccd2Form" enctype="multipart/form-data">
                     @csrf
@@ -352,87 +351,28 @@
                 <div class="alert alert-info">Health insurance premiums. Limit: <strong>₹25,000</strong> (self/family) +
                     up to <strong>₹50,000</strong> for senior citizen parents. Unchanged.</div>
 
-                <form id="dForm" enctype="multipart/form-data">
-                    @csrf
-                    <input type="hidden" name="id" id="d_id">
-                    <input type="hidden" name="section" value="80D">
-                    <input type="hidden" name="amount" id="d_amount">
-
-                    <h6>{{__('Premium Amount')}}</h6>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Self / Spouse / Child')}}</label>
-                            <input type="number" step="0.01" name="premium_self_amount" id="d_premium_self_amount" class="form-control d-calc" value="0">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Parents')}}</label>
-                            <input type="number" step="0.01" name="premium_parent_amount" id="d_premium_parent_amount" class="form-control d-calc" value="0">
-                        </div>
-                    </div>
-
-                    <h6>{{__('Health Checkup Amount')}}</h6>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Self / Spouse / Child')}}</label>
-                            <input type="number" step="0.01" name="checkup_self_amount" id="d_checkup_self_amount" class="form-control d-calc" value="0">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Parents')}}</label>
-                            <input type="number" step="0.01" name="checkup_parent_amount" id="d_checkup_parent_amount" class="form-control d-calc" value="0">
-                        </div>
-                    </div>
-
-                    <h6>{{__('Medical Expenditure')}} <small class="text-muted">({{__('Super Senior Citizen, where no mediclaim policy taken')}})</small></h6>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Self (Super Senior Citizen)')}}</label>
-                            <input type="number" step="0.01" name="medical_exp_self_amount" id="d_medical_exp_self_amount" class="form-control d-calc" value="0">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Parent (Super Senior Citizen)')}}</label>
-                            <input type="number" step="0.01" name="medical_exp_parent_amount" id="d_medical_exp_parent_amount" class="form-control d-calc" value="0">
-                        </div>
-                    </div>
-
-                    <div class="form-group form-check">
-                        <input type="checkbox" class="form-check-input" name="is_senior_citizen" id="d_is_senior_citizen" value="1">
-                        <label class="form-check-label" for="d_is_senior_citizen">{{__('Self / Spouse / Child is a Senior / Super Senior Citizen')}}</label>
-                    </div>
-                    <div class="form-group form-check">
-                        <input type="checkbox" class="form-check-input" name="is_family_senior_citizen" id="d_is_family_senior_citizen" value="1">
-                        <label class="form-check-label" for="d_is_family_senior_citizen">{{__('I confirm that I or any of my family member (excluding parents) is a Senior Citizen')}}</label>
-                    </div>
-
-                    <div class="form-group">
-                        <label>{{__('Total Declared Amount')}}</label>
-                        <input type="text" id="d_amount_display" class="form-control" value="0" readonly tabindex="-1">
-                    </div>
-                    <div id="d_status_badge" class="mb-2"></div>
-
-                    @can('modify-details-employee')
-                        <div class="row d-hr-only mt-2" style="display:none;">
-                            <div class="col-md-4 form-group">
-                                <label>{{__('Approved Amount')}}</label>
-                                <input type="number" step="0.01" name="approved_amount" id="d_approved_amount" class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>{{__('Status')}}</label>
-                                <select name="status" id="d_status" class="form-control">
-                                    <option value="draft">Draft</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="approved">Approved</option>
-                                    <option value="rejected">Rejected</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>{{__('HR Remark')}}</label>
-                                <input type="text" name="hr_remark" id="d_hr_remark" class="form-control">
-                            </div>
-                        </div>
-                    @endcan
-
-                    <button type="submit" class="btn btn-primary btn-sm" id="dSubmitBtn">{{__('Save')}}</button>
-                </form>
+                <div class="mb-2">
+                    @if(auth()->user()->can('store-details-employee') || auth()->user()->id == $employee->id)
+                        <button class="btn btn-primary btn-sm" id="add80dBtn">
+                            <i class="fa fa-plus"></i> {{__('Add Health Insurance Policy')}}
+                        </button>
+                    @endif
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="section80d-table">
+                        <thead>
+                            <tr>
+                                <th>{{__('Name of the Insurer')}}</th>
+                                <th>{{__('Policy Number')}}</th>
+                                <th>{{__('Health Insurance Amount')}}</th>
+                                <th>{{__('Attachment')}}</th>
+                                <th>{{__('Status')}}</th>
+                                <th>{{__('Action')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
 
             <!-- 80DD → Section 127 -->
@@ -582,6 +522,7 @@
                                 <option value="chronic_renal_failure">{{__('Chronic Renal Failure')}}</option>
                                 <option value="hematological_disorders">{{__('Hematological Disorders')}}</option>
                                 <option value="hemophilia">{{__('Hemophilia')}}</option>
+                                <option value="thalassaemia">{{__('Thalassaemia')}}</option>
                             </select>
                         </div>
                         <div class="col-md-4 form-group">
@@ -631,73 +572,34 @@
                 <hr>
                 <div class="alert alert-info">Education loan interest. <strong>No upper limit</strong>. Available for 8
                     years or until interest is fully repaid.</div>
-
-                <form id="eForm" enctype="multipart/form-data">
-                    @csrf
-                    <input type="hidden" name="id" id="e_id">
-                    <input type="hidden" name="section" value="80E">
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Loan Taken From (Bank / Institution Name)')}}</label>
-                            <input type="text" name="loan_from" id="e_loan_from" class="form-control" required>
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Loan Account No. / Institution Reference No.')}}</label>
-                            <input type="text" name="loan_account_no" id="e_loan_account_no" class="form-control" required>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-3 form-group">
-                            <label>{{__('Date of Loan')}}</label>
-                            <input type="date" name="loan_date" id="e_loan_date" class="form-control" required>
-                        </div>
-                        <div class="col-md-3 form-group">
-                            <label>{{__('Total Loan Amount')}}</label>
-                            <input type="number" step="0.01" name="total_loan_amount" id="e_total_loan_amount" class="form-control" required>
-                        </div>
-                        <div class="col-md-3 form-group">
-                            <label>{{__('Loan Outstanding Amount')}}</label>
-                            <input type="number" step="0.01" name="loan_outstanding_amount" id="e_loan_outstanding_amount" class="form-control">
-                        </div>
-                        <div class="col-md-3 form-group">
-                            <label>{{__('Interest Amount')}}</label>
-                            <input type="number" step="0.01" name="amount" id="e_amount" class="form-control" required>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>{{__('Attachment')}}</label>
-                            <input type="file" name="attachment" id="e_attachment" class="form-control">
-                            <div id="e_attachment_link" class="mt-1 small"></div>
-                        </div>
-                    </div>
-                    <div id="e_status_badge" class="mb-2"></div>
-
-                    @can('modify-details-employee')
-                        <div class="row e-hr-only mt-2" style="display:none;">
-                            <div class="col-md-4 form-group">
-                                <label>{{__('Approved Amount')}}</label>
-                                <input type="number" step="0.01" name="approved_amount" id="e_approved_amount" class="form-control">
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>{{__('Status')}}</label>
-                                <select name="status" id="e_status" class="form-control">
-                                    <option value="draft">Draft</option>
-                                    <option value="pending">Pending</option>
-                                    <option value="approved">Approved</option>
-                                    <option value="rejected">Rejected</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 form-group">
-                                <label>{{__('HR Remark')}}</label>
-                                <input type="text" name="hr_remark" id="e_hr_remark" class="form-control">
-                            </div>
-                        </div>
-                    @endcan
-
-                    <button type="submit" class="btn btn-primary btn-sm" id="eSubmitBtn">{{__('Save')}}</button>
-                </form>
+                
+                <div class="mb-2">
+                    @if(auth()->user()->can('store-details-employee') || auth()->user()->id == $employee->id)
+                        <button class="btn btn-primary btn-sm" id="add80eBtn">
+                            <i class="fa fa-plus"></i> {{__('Add Education Loan')}}
+                        </button>
+                    @endif
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped" id="section80e-table">
+                        <thead>
+                            <tr>
+                                <th>{{__('Loan Taken From')}}</th>
+                                <th>{{__('Name of the bank / Institution / Person')}}</th>
+                                <th>{{__('Loan Account Number')}}</th>
+                                <th>{{__('Date of sanction of loan')}}</th>
+                                <th>{{__('Total amount of loan')}}</th>
+                                <th>{{__('Loan outstanding as on last date of FY')}}</th>
+                                <th>{{__('Interest')}}</th>
+                                <th>{{__('Status')}}</th>
+                                <th>{{__('Action')}}</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
             </div>
+
 
             <!-- 80G → Section 133 -->
             <div class="tab-pane fade" id="Old_80G" role="tabpanel" aria-labelledby="old-80g-tab">
@@ -729,11 +631,12 @@
                             <thead>
                                 <tr>
                                     <th>{{__('Name of Donee')}}</th>
-                                    <th>{{__('City')}}</th>
+                                    <th>{{__('Address Detail')}}</th>
+                                    <th>{{__('City/Town/District')}}</th>
                                     <th>{{__('State')}}</th>
-                                    <th>{{__('Amount')}}</th>
-                                    <th>{{__('Don. in Cash')}}</th>
-                                    <th>{{__('Don. in Other Mode')}}</th>
+                                    <th>{{__('Pin Code')}}</th>
+                                    <th>{{__('Amount (Cash)')}}</th>
+                                    <th>{{__('Amount (Other Mode)')}}</th>
                                     <th>{{__('Status')}}</th>
                                     <th>{{__('Action')}}</th>
                                 </tr>
@@ -778,9 +681,6 @@
             <div class="tab-pane fade" id="Old_80TTB" role="tabpanel" aria-labelledby="old-80ttb-tab">
                 <h4>Section 80TTB – Senior Citizens' Interest Income</h4>
                 <hr>
-                <div class="alert alert-warning mb-3">
-                    <strong>⚡ Budget Update:</strong> The deduction limit is raised to <strong>₹1,00,000</strong> per year (effective from FY 2026-27).
-                </div>
                 <div class="card card-body bg-light border-0 shadow-sm rounded mb-3">
                     <h5 class="text-primary font-weight-bold"><i class="fa fa-info-circle"></i> {{__('Section 80TTB Rules & Eligibility')}}</h5>
                     <ul class="list-group list-group-flush bg-transparent">
@@ -788,7 +688,7 @@
                             <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Regime Exclusivity:')}}</strong> {{__('Deduction is available only under the Old Tax Regime.')}}
                         </li>
                         <li class="list-group-item bg-transparent pl-0 py-2">
-                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Max Limit:')}}</strong> {{__('Deduction limit is capped at ₹1,00,000 per financial year.')}}
+                            <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Max Limit:')}}</strong> {{__('Deduction limit is capped at ₹50,000 per financial year.')}}
                         </li>
                         <li class="list-group-item bg-transparent pl-0 py-2">
                             <i class="fa fa-check text-success mr-2"></i> <strong>{{__('Eligible Income:')}}</strong> {{__('Applies to interest earned on all kinds of deposits including Savings Accounts, Fixed Deposits (FDs), and Recurring Deposits (RDs).')}}
@@ -818,7 +718,7 @@
                     <input type="hidden" name="section" value="24B">
                     
                     <div class="row">
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Loan Taken From')}}</label>
                             <select name="user_type" id="hl_user_type" class="form-control" required>
                                 <option value="">{{__('Select Loan Provider Type')}}</option>
@@ -827,20 +727,24 @@
                                 <option value="person">{{__('Person')}}</option>
                             </select>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Name of Bank/Institution/Person')}}</label>
                             <input type="text" name="loan_from" id="hl_loan_from" class="form-control" required>
                         </div>
-                        <div class="col-md-4 form-group">
+                        <div class="col-md-3 form-group">
                             <label>{{__('Loan Account Number')}}</label>
                             <input type="text" name="loan_account_no" id="hl_loan_account_no" class="form-control" required>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Date of Sanction of Loan')}}</label>
+                            <input type="date" name="loan_date" id="hl_loan_date" class="form-control" required>
                         </div>
                     </div>
 
                     <div class="row">
                         <div class="col-md-4 form-group">
-                            <label>{{__('Date of Sanction of Loan')}}</label>
-                            <input type="date" name="loan_date" id="hl_loan_date" class="form-control" required>
+                            <label>{{__('Total Sanction of Loan Amount')}}</label>
+                            <input type="number" step="0.01" name="total_loan_amount" id="hl_total_loan_amount" class="form-control" required>
                         </div>
                         <div class="col-md-4 form-group">
                             <label>{{__('Loan Outstanding (As on last date of FY)')}}</label>
@@ -1199,6 +1103,167 @@
     </div>
 </div>
 
+<!-- Section 126 (80D) Add/Edit Modal -->
+<div id="section80dModal" tabindex="-1" role="dialog" aria-hidden="true" class="modal fade text-left">
+    <div role="document" class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{__('80D(Medical Insurance Premium)')}}</h5>
+                <button type="button" data-dismiss="modal" aria-label="Close" class="close"><span
+                        aria-hidden="true">×</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="section80dForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" id="s80d_id">
+                    <input type="hidden" name="section" value="80D">
+                    <div class="form-group">
+                        <label>{{__('Name of the Insurer (Insurance company)')}}</label>
+                        <input type="text" name="description" id="s80d_description" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>{{__('Policy Number')}}</label>
+                        <input type="text" name="document_number" id="s80d_document_number" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label>{{__('Health Insurance Amount')}}</label>
+                        <input type="number" step="0.01" name="amount" id="s80d_amount" class="form-control" required>
+                    </div>
+
+                    <div class="form-group form-check mt-3">
+                        <input type="checkbox" class="form-check-input" name="is_senior_citizen" id="s80d_is_senior_citizen" value="1">
+                        <label class="form-check-label" for="s80d_is_senior_citizen">{{__('Self / Spouse / Child is a Senior Citizen')}}</label>
+                    </div>
+                    <div class="form-group form-check">
+                        <input type="checkbox" class="form-check-input" name="is_family_senior_citizen" id="s80d_is_family_senior_citizen" value="1">
+                        <label class="form-check-label" for="s80d_is_family_senior_citizen">{{__('Parents are Senior Citizen')}}</label>
+                    </div>
+
+                    <div class="form-group">
+                        <label>{{__('Attachment')}}</label>
+                        <input type="file" name="attachment" id="s80d_attachment" class="form-control">
+                    </div>
+
+                    @can('modify-details-employee')
+                        <div class="row s80d-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="s80d_approved_amount"
+                                    class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="s80d_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="s80d_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
+                    <div class="form-group mt-2 text-right">
+                        <button type="submit" class="btn btn-primary" id="section80dSubmitBtn">{{__('Save')}}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Section 129 (80E) Add/Edit Modal -->
+<div id="section80eModal" tabindex="-1" role="dialog" aria-hidden="true" class="modal fade text-left">
+    <div role="document" class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">{{__('80E(Education Loan Interest)')}}</h5>
+                <button type="button" data-dismiss="modal" aria-label="Close" class="close"><span aria-hidden="true">×</span></button>
+            </div>
+            <div class="modal-body">
+                <form id="section80eForm" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="id" id="s80e_id">
+                    <input type="hidden" name="section" value="80E">
+                    <div class="row">
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Loan Taken From')}}</label>
+                            <select name="user_type" id="s80e_user_type" class="form-control" required>
+                                <option value="">{{__('Select')}}</option>
+                                <option value="bank">{{__('Bank')}}</option>
+                                <option value="institution">{{__('Institution')}}</option>
+                                <option value="person">{{__('Person')}}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Name of the bank / Institution / Person')}}</label>
+                            <input type="text" name="loan_from" id="s80e_loan_from" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 form-group">
+                            <label>{{__('Loan Account Number')}}</label>
+                            <input type="text" name="loan_account_no" id="s80e_loan_account_no" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Date of sanction of loan')}}</label>
+                            <input type="date" name="loan_date" id="s80e_loan_date" class="form-control" required>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Total amount of loan')}}</label>
+                            <input type="number" step="0.01" name="total_loan_amount" id="s80e_total_loan_amount" class="form-control" required>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Loan outstanding as on last date of FY')}}</label>
+                            <input type="number" step="0.01" name="loan_outstanding_amount" id="s80e_loan_outstanding_amount" class="form-control" required>
+                        </div>
+                        <div class="col-md-3 form-group">
+                            <label>{{__('Interest Amount')}}</label>
+                            <input type="number" step="0.01" name="amount" id="s80e_amount" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 form-group">
+                            <label>{{__('Attachment')}}</label>
+                            <input type="file" name="attachment" id="s80e_attachment" class="form-control">
+                        </div>
+                    </div>
+
+                    @can('modify-details-employee')
+                        <div class="row s80e-hr-only mt-2" style="display:none;">
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Approved Amount')}}</label>
+                                <input type="number" step="0.01" name="approved_amount" id="s80e_approved_amount" class="form-control">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Status')}}</label>
+                                <select name="status" id="s80e_status" class="form-control">
+                                    <option value="draft">Draft</option>
+                                    <option value="pending">Pending</option>
+                                    <option value="approved">Approved</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>{{__('HR Remark')}}</label>
+                                <input type="text" name="hr_remark" id="s80e_hr_remark" class="form-control">
+                            </div>
+                        </div>
+                    @endcan
+
+                    <div class="form-group mt-2 text-right">
+                        <button type="submit" class="btn btn-primary" id="section80eSubmitBtn">{{__('Save')}}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
     $(document).ready(function () {
         var canModify = @can('modify-details-employee') true @else false @endcan;
@@ -1233,14 +1298,13 @@
                     renderSingle('80CCD1', 'ccd1');
                     renderSingle('80CCD1B', 'ccd1b');
                     renderSingle('80CCD2', 'ccd2');
-                    renderSingle('80D', 'd');
+                    renderSection80D();
+                    renderSection80E();
                     renderSingle('80DD', 'dd');
                     renderSingle('80DDB', 'ddb');
-                    renderSingle('80E', 'e');
                     renderSingle('LTA', 'lta');
                     renderSingle('24B', 'hl');
                     renderCombinedTotal();
-                    calculateSection80D();
                     calculateSection80DD();
                 }
             });
@@ -1485,14 +1549,11 @@
             ccd1: ['pran_number', 'amount'],
             ccd1b: ['pran_number', 'amount'],
             ccd2: ['pran_number', 'amount'],
-            d: ['premium_self_amount', 'premium_parent_amount', 'checkup_self_amount', 'checkup_parent_amount',
-                'medical_exp_self_amount', 'medical_exp_parent_amount'],
             dd: ['nature_of_disability', 'type_of_disability', 'dependent_type', 'dependent_pan', 'dependent_aadhar',
                 'form_10ia_date', 'form_10ia_ack_no', 'udid_number'],
             ddb: ['user_type', 'disease_name', 'amount'],
-            e: ['loan_from', 'loan_account_no', 'loan_date', 'total_loan_amount', 'loan_outstanding_amount', 'amount'],
             lta: ['lta_excess_fair_amount', 'lta_excess_frequency_amount', 'lta_recovered_amount', 'lta_exempt_amount'],
-            hl: ['user_type', 'loan_from', 'loan_account_no', 'loan_date', 'loan_outstanding_amount', 'amount']
+            hl: ['user_type', 'loan_from', 'loan_account_no', 'loan_date', 'total_loan_amount', 'loan_outstanding_amount', 'amount']
         };
 
         function renderSingle(section, prefix) {
@@ -1601,22 +1662,233 @@
         bindSingleFormSubmit('ccd1');
         bindSingleFormSubmit('ccd1b');
         bindSingleFormSubmit('ccd2');
-        bindSingleFormSubmit('d');
         bindSingleFormSubmit('dd');
         bindSingleFormSubmit('ddb');
-        bindSingleFormSubmit('e');
         bindSingleFormSubmit('lta');
         bindSingleFormSubmit('hl');
 
-        // ---- Section 80D: auto-total the declared amount ----
-        function calculateSection80D() {
-            var total = 0;
-            $('.d-calc').each(function () { total += parseFloat($(this).val()) || 0; });
-            $('#d_amount').val(total.toFixed(2));
-            $('#d_amount_display').val(total.toFixed(2));
+        // ---- Section 80D (multiple records) ----
+        function renderSection80D() {
+            var rows = oldRegimeData.filter(function (i) { return i.section === '80D'; });
+            var $tbody = $('#section80d-table tbody');
+            $tbody.empty();
+
+            rows.forEach(function (item) {
+                var actionBtns = '';
+                if (isEditable(item)) {
+                    actionBtns += '<button class="btn btn-sm btn-info edit-80d" data-id="' + item.id + '"><i class="fa fa-edit"></i></button> ';
+                }
+                if (item.status === 'draft' || item.status === 'pending') {
+                    actionBtns += '<button class="btn btn-sm btn-danger delete-80d" data-id="' + item.id + '"><i class="fa fa-trash"></i></button>';
+                }
+
+                var row = '<tr>' +
+                    '<td>' + (item.description || '') + '</td>' +
+                    '<td>' + (item.document_number || '') + '</td>' +
+                    '<td>' + item.amount + '</td>' +
+                    '<td>' + attachmentLink(item) + '</td>' +
+                    '<td>' + statusBadge(item.status) + (item.hr_remark ? '<br><small>' + item.hr_remark + '</small>' : '') + '</td>' +
+                    '<td>' + actionBtns + '</td>' +
+                    '</tr>';
+                $tbody.append(row);
+            });
         }
 
-        $('.d-calc').on('input change', calculateSection80D);
+        $('#add80dBtn').on('click', function () {
+            $('#section80dForm')[0].reset();
+            $('#section80dForm :input').prop('disabled', false);
+            $('#s80d_id').val('');
+            $('.s80d-hr-only').hide();
+            $('#section80dSubmitBtn').show();
+            $('#section80dModal').modal('show');
+        });
+
+        $(document).on('click', '.edit-80d', function () {
+            var id = $(this).data('id');
+            var item = oldRegimeData.find(function (i) { return i.id == id; });
+            if (!item) return;
+
+            $('#section80dForm')[0].reset();
+            $('#section80dForm :input').prop('disabled', false);
+            $('#s80d_id').val(item.id);
+            $('#s80d_description').val(item.description);
+            $('#s80d_amount').val(item.amount);
+            $('#s80d_document_number').val(item.document_number);
+            $('#s80d_is_senior_citizen').prop('checked', !!item.is_senior_citizen);
+            $('#s80d_is_family_senior_citizen').prop('checked', !!item.is_family_senior_citizen);
+
+            if (canModify) {
+                $('.s80d-hr-only').show();
+                $('#s80d_approved_amount').val(item.approved_amount);
+                $('#s80d_status').val(item.status);
+                $('#s80d_hr_remark').val(item.hr_remark);
+            } else {
+                $('.s80d-hr-only').hide();
+            }
+
+            if (!isEditable(item)) {
+                $('#section80dForm :input').prop('disabled', true);
+            }
+            $('#section80dSubmitBtn').toggle(isEditable(item));
+
+            $('#section80dModal').modal('show');
+        });
+
+        $(document).on('click', '.delete-80d', function () {
+            if (!confirm("{{__('Are you sure?')}}")) return;
+            var id = $(this).data('id');
+            $.ajax({
+                url: "{{ url('staff/old_regime_declaration/delete') }}/" + id,
+                type: "DELETE",
+                data: { _token: "{{ csrf_token() }}" },
+                success: function (response) {
+                    if (response.success) {
+                        loadOldRegimeDeclarations();
+                    } else {
+                        alert(response.error);
+                    }
+                }
+            });
+        });
+
+        $('#section80dForm').on('submit', function (e) {
+            e.preventDefault();
+            var id = $('#s80d_id').val();
+            var url = id ? "{{ url('staff/old_regime_declaration/update') }}/" + id : "{{ route('old_regime_declaration.store', $employee->id) }}";
+            var formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (response) {
+                    if (response.success) {
+                        $('#section80dModal').modal('hide');
+                        loadOldRegimeDeclarations();
+                    } else if (response.errors) {
+                        alert(response.errors.join("\n"));
+                    } else {
+                        alert(response.error);
+                    }
+                }
+            });
+        });
+
+        // ---- Section 80E (multiple records) ----
+        function renderSection80E() {
+            var rows = oldRegimeData.filter(function (i) { return i.section === '80E'; });
+            var $tbody = $('#section80e-table tbody');
+            $tbody.empty();
+
+            rows.forEach(function (item) {
+                var actionBtns = '';
+                if (isEditable(item)) {
+                    actionBtns += '<button class="btn btn-sm btn-info edit-80e" data-id="' + item.id + '"><i class="fa fa-edit"></i></button> ';
+                }
+                if (item.status === 'draft' || item.status === 'pending') {
+                    actionBtns += '<button class="btn btn-sm btn-danger delete-80e" data-id="' + item.id + '"><i class="fa fa-trash"></i></button>';
+                }
+
+                var row = '<tr>' +
+                    '<td class="text-capitalize">' + (item.user_type || '') + '</td>' +
+                    '<td>' + (item.loan_from || '') + '</td>' +
+                    '<td>' + (item.loan_account_no || '') + '</td>' +
+                    '<td>' + (item.loan_date || '') + '</td>' +
+                    '<td>' + (item.total_loan_amount || '') + '</td>' +
+                    '<td>' + (item.loan_outstanding_amount || '') + '</td>' +
+                    '<td>' + item.amount + '</td>' +
+                    '<td>' + statusBadge(item.status) + (item.hr_remark ? '<br><small>' + item.hr_remark + '</small>' : '') + '</td>' +
+                    '<td>' + actionBtns + '</td>' +
+                    '</tr>';
+                $tbody.append(row);
+            });
+        }
+
+        $('#add80eBtn').on('click', function () {
+            $('#section80eForm')[0].reset();
+            $('#section80eForm :input').prop('disabled', false);
+            $('#s80e_id').val('');
+            $('.s80e-hr-only').hide();
+            $('#section80eSubmitBtn').show();
+            $('#section80eModal').modal('show');
+        });
+
+        $(document).on('click', '.edit-80e', function () {
+            var id = $(this).data('id');
+            var item = oldRegimeData.find(function (i) { return i.id == id; });
+            if (!item) return;
+
+            $('#section80eForm')[0].reset();
+            $('#section80eForm :input').prop('disabled', false);
+            $('#s80e_id').val(item.id);
+            $('#s80e_user_type').val(item.user_type);
+            $('#s80e_loan_from').val(item.loan_from);
+            $('#s80e_loan_account_no').val(item.loan_account_no);
+            $('#s80e_loan_date').val(item.loan_date);
+            $('#s80e_total_loan_amount').val(item.total_loan_amount);
+            $('#s80e_loan_outstanding_amount').val(item.loan_outstanding_amount);
+            $('#s80e_amount').val(item.amount);
+
+            if (canModify) {
+                $('.s80e-hr-only').show();
+                $('#s80e_approved_amount').val(item.approved_amount);
+                $('#s80e_status').val(item.status);
+                $('#s80e_hr_remark').val(item.hr_remark);
+            } else {
+                $('.s80e-hr-only').hide();
+            }
+
+            if (!isEditable(item)) {
+                $('#section80eForm :input').prop('disabled', true);
+            }
+            $('#section80eSubmitBtn').toggle(isEditable(item));
+
+            $('#section80eModal').modal('show');
+        });
+
+        $(document).on('click', '.delete-80e', function () {
+            if (!confirm("{{__('Are you sure?')}}")) return;
+            var id = $(this).data('id');
+            $.ajax({
+                url: "{{ url('staff/old_regime_declaration/delete') }}/" + id,
+                type: "DELETE",
+                data: { _token: "{{ csrf_token() }}" },
+                success: function (response) {
+                    if (response.success) {
+                        loadOldRegimeDeclarations();
+                    } else {
+                        alert(response.error);
+                    }
+                }
+            });
+        });
+
+        $('#section80eForm').on('submit', function (e) {
+            e.preventDefault();
+            var id = $('#s80e_id').val();
+            var url = id ? "{{ url('staff/old_regime_declaration/update') }}/" + id : "{{ route('old_regime_declaration.store', $employee->id) }}";
+            var formData = new FormData(this);
+
+            $.ajax({
+                url: url,
+                type: "POST",
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function (response) {
+                    if (response.success) {
+                        $('#section80eModal').modal('hide');
+                        loadOldRegimeDeclarations();
+                    } else if (response.errors) {
+                        alert(response.errors.join("\n"));
+                    } else {
+                        alert(response.error);
+                    }
+                }
+            });
+        });
 
         // ---- Section 80DD: flat deduction based on nature of disability ----
         function calculateSection80DD() {
