@@ -940,7 +940,9 @@ class AttendanceController extends Controller {
 
 
 		$month_year = $request->filter_month_year;
-
+		if (empty($month_year)) {
+			$month_year = date('F Y');
+		}
 
 		$first_date = date('Y-m-d', strtotime('first day of ' . $month_year));
 		$last_date = date('Y-m-d', strtotime('last day of ' . $month_year));

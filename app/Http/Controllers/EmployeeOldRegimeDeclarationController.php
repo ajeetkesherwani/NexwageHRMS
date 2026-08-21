@@ -12,14 +12,14 @@ class EmployeeOldRegimeDeclarationController extends Controller
 {
     const SECTIONS = ['80C', '80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', '80G100', '80G50', '80G50OTHER', 'LTA', '24B'];
 
-    const SINGLE_RECORD_SECTIONS = ['80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', 'LTA', '24B'];
+    const SINGLE_RECORD_SECTIONS = ['80CCD1', '80CCD1B', '80CCD2', '80DD', '80DDB', 'LTA', '24B'];
 
     const DONEE_NAMES = ['family_planning', 'sports_infra'];
 
     const DDB_DISEASES = [
         'dementia', 'dystonia_musculorum_deformans', 'motor_neuron_disease', 'ataxia', 'chorea',
         'hemiballismus', 'aphasia', 'parkinsons_disease', 'malignant_cancers', 'aids',
-        'chronic_renal_failure', 'hematological_disorders', 'hemophilia',
+        'chronic_renal_failure', 'hematological_disorders', 'hemophilia', 'thalassaemia'
     ];
 
     // Fields shared by the different sections, assigned unconditionally (nullable columns).
