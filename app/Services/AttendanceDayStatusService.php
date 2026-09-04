@@ -34,7 +34,11 @@ class AttendanceDayStatusService
         try {
             return Carbon::createFromFormat($format, $date)->format('Y-m-d');
         } catch (\Exception $e) {
-            return Carbon::parse($date)->format('Y-m-d');
+            try {
+                return Carbon::parse($date)->format('Y-m-d');
+            } catch (\Exception $e) {
+                return ''; // Fallback for unparseable dates
+            }
         }
     }
 

@@ -19,22 +19,22 @@
 
                                                 <div class="col-md-6">
                                                     <div class="form-group">
-                                                        <label for="start_date">{{__('Start Date')}}</label>
+                                                        <label for="start_date">{{__('Start Date')}} *</label>
                                                         <input class="form-control month_year date"
-                                                               placeholder="{{__('Select Date')}}" readonly=""
+                                                               placeholder="{{__('Select Date')}}" readonly
                                                                id="start_date" name="start_date" type="text" required
-                                                               value="">
+                                                               value="" style="background-color: white; cursor: pointer;">
                                                     </div>
                                                 </div>
 
 
                                                 <div class="col-md-6">
                                                     <div class="form-group">
-                                                        <label for="end_date">{{__('End Date')}}</label>
+                                                        <label for="end_date">{{__('End Date')}} *</label>
                                                         <input class="form-control month_year date"
-                                                               placeholder="{{__('Select Date')}}" readonly=""
+                                                               placeholder="{{__('Select Date')}}" readonly
                                                                id="end_date" name="end_date" type="text" required
-                                                               value="">
+                                                               value="" style="background-color: white; cursor: pointer;">
                                                     </div>
                                             </div>
 
@@ -52,10 +52,11 @@
                                                     </div>
                                                 </div>
                                                 <div class="col-md-6 form-group">
-                                                    <label>{{trans('file.Employee')}} *</label>
-                                                    <select name="employee_id" id="employee_id"  class="selectpicker form-control" required
+                                                    <label>{{trans('file.Employee')}}</label>
+                                                    <select name="employee_id" id="employee_id"  class="selectpicker form-control"
                                                             data-live-search="true" data-live-search-style="contains"
                                                             title='{{__('Selecting',['key'=>trans('file.Employee')])}}...'>
+                                                        <option value="">{{__('All Employees')}}</option>
                                                     </select>
                                                 </div>
 
@@ -274,11 +275,11 @@
                     var filter_end_date = $('#end_date').val();
                     let company_id = $('#company_id').val();
                     let employee_id = $('#employee_id').val();
-                    if (filter_start_date !== '' && filter_end_date !== '' && company_id !== '' && employee_id !== '') {
+                    if (filter_start_date !== '' && filter_end_date !== '' && company_id !== '') {
                         $('#attendance_report-table').DataTable().destroy();
                         fill_datatable(filter_start_date, filter_end_date, company_id, employee_id);
                     } else {
-                        alert('{{__('Select Both filter option')}}');
+                        alert('{{__('Please select start date, end date and company filter options')}}');
                     }
                 });
 
