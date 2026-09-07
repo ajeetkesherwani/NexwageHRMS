@@ -67,7 +67,7 @@ return [
     |
     */
 
-    'timezone' => env('APP_TIMEZONE', 'UTC'),
+    'timezone' => env('APP_TIMEZONE', 'Asia/Kolkata'),
     'date_format_js' => env('Date_Format_JS', 'dd-mm-yyyy'),
     'date_format' => env('DATE_FORMAT', 'd-m-Y'),
     'enable_clockin_clockout' => env('ENABLE_CLOCKIN_CLOCKOUT', false),

@@ -150,7 +150,6 @@ class EmployeeController extends Controller
 
     public function index(Request $request)
     {
-
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
@@ -166,7 +165,6 @@ class EmployeeController extends Controller
 
             if (request()->ajax()) {
                 $employees = $this->getEmployees($request, $currentDate);
-
                 return datatables()->of($employees)
                     ->setRowId(function ($row) {
                         return $row->id;
@@ -219,10 +217,9 @@ class EmployeeController extends Controller
                     ->addColumn('contacts', function ($row) {
                         $email = "<i class='fa fa-envelope text-muted' title='Email'></i> " . $row->email;
                         $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
-                        $skype_id = "<i class='text-muted fa fa-skype' title='Skype'></i> " . $row->skype_id;
-                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->whatsapp_id;
+                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->contact_no;
 
-                        return $email . '<br>' . $contact_no . '<br>' . $skype_id . '<br>' . $whatsapp_id;
+                        return $email . '<br>' . $contact_no .'<br>' . $whatsapp_id;
                     })
 
                     ->addColumn('action', function ($data) {
