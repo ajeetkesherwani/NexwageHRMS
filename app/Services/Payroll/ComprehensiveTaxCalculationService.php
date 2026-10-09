@@ -237,8 +237,104 @@ class ComprehensiveTaxCalculationService
                 continue;
             }
 
-            // Keep other declaration types for manual handling if needed
+        // Keep other declaration types for manual handling if needed
             $otherDeductions += $amount;
+        }
+
+        // --- OLD REGIME DEDUCTIONS (SECTION 80) ---
+        $oldRegimeTotalRelief = 0;
+        $oldRegimeDetails = [];
+        if ($regime === 'old') {
+            $oldDeclarations = \App\Models\EmployeeOldRegimeDeclaration::where('employee_id', $employee->id)
+                ->where('status', 'approved')
+                ->get();
+                
+            $total80c = 0;
+            $total80ccd1 = 0;
+            $total80ccd1b = 0;
+            $total80ccd2 = 0;
+            $total80d = 0;
+            $is80dSenior = false;
+            $total80dd = 0;
+            $total80ddb = 0;
+            $is80ddbSenior = false;
+            $total80e = 0;
+            $total80g = 0;
+            $total24bSelf = 0;
+            $total24bLetOut = 0;
+            
+            // Collect TTA / TTB data
+            $savingInterest = 0;
+            $fdRdInterest = 0;
+            foreach ($declarations as $dec) {
+                if ($dec->income_type === 'other_income' && $dec->details) {
+                    $components = json_decode($dec->details, true);
+                    if (is_array($components)) {
+                        $savingInterest += (float) ($components['saving'] ?? 0);
+                        $fdRdInterest += (float) ($components['fd'] ?? 0) + (float) ($components['rd'] ?? 0);
+                    }
+                }
+            }
+
+            foreach ($oldDeclarations as $dec) {
+                $amt = (float) $dec->approved_amount;
+                if ($amt <= 0) continue;
+                
+                $oldRegimeDetails[] = $dec;
+                
+                if ($dec->section === '80C') $total80c += $amt;
+                elseif ($dec->section === '80CCD1') $total80ccd1 += $amt;
+                elseif ($dec->section === '80CCD1B') $total80ccd1b += $amt;
+                elseif ($dec->section === '80CCD2') $total80ccd2 += $amt;
+                elseif ($dec->section === '80D') {
+                    $total80d += $amt;
+                    if ($dec->is_senior_citizen || $dec->is_family_senior_citizen) $is80dSenior = true;
+                }
+                elseif ($dec->section === '80DD') $total80dd += $amt;
+                elseif ($dec->section === '80DDB') {
+                    $total80ddb += $amt;
+                    if ($dec->is_senior_citizen) $is80ddbSenior = true;
+                }
+                elseif ($dec->section === '80E') $total80e += $amt;
+                elseif (str_starts_with($dec->section, '80G')) {
+                    $pct = ($dec->section === '80G100' || $dec->section === '80G100OTHER') ? 1.0 : 0.5;
+                    $cash = (float) $dec->donation_cash;
+                    $other = (float) $dec->donation_other_mode;
+                    $total80g += ($cash + $other) * $pct;
+                }
+                elseif ($dec->section === '24B') {
+                    if ($dec->description === 'self_occupied') $total24bSelf += $amt;
+                    else $total24bLetOut += $amt;
+                }
+            }
+            
+            $relief80c = min($total80c + $total80ccd1, 150000);
+            $relief80ccd1b = min($total80ccd1b, 50000);
+            $relief80ccd2 = $total80ccd2;
+            $relief80d = min($total80d, $is80dSenior ? 50000 : 25000);
+            $relief80dd = $total80dd;
+            $relief80ddb = min($total80ddb, $is80ddbSenior ? 100000 : 40000);
+            $relief80e = $total80e;
+            $relief80g = $total80g; // assuming HR approves within AGI cap
+            $relief24bSelf = min($total24bSelf, 200000);
+            $relief24bLetOut = $total24bLetOut;
+            
+            $employeeAge = $employee->date_of_birth ? \Carbon\Carbon::parse($employee->date_of_birth)->age : 30;
+            $reliefTta = 0;
+            $reliefTtb = 0;
+            if ($employeeAge < 60 && $savingInterest > 0) {
+                $reliefTta = min($savingInterest, 10000);
+            } elseif ($employeeAge >= 60) {
+                $totalInterest = $savingInterest + $fdRdInterest;
+                if ($totalInterest > 0) {
+                    $reliefTtb = min($totalInterest, 50000);
+                }
+            }
+            
+            // Add home loan relief as house property loss if applicable, but if we do, it affects gross. So we'll subtract it directly as otherDeductions to keep logic simple and match user's request:
+            $oldRegimeTotalRelief = $relief80c + $relief80ccd1b + $relief80ccd2 + $relief80d + $relief80dd + $relief80ddb + $relief80e + $relief80g + $relief24bSelf + $relief24bLetOut + $reliefTta + $reliefTtb;
+            
+            $otherDeductions += $oldRegimeTotalRelief;
         }
 
         // 4. Capital Gains / Special Rates
@@ -371,6 +467,8 @@ class ComprehensiveTaxCalculationService
             'previous_employer_tds' => $previousEmployerTds,
             'deductions_80c' => $deductions80C,
             'other_deductions' => $otherDeductions,
+            'old_regime_total_relief' => $oldRegimeTotalRelief ?? 0,
+            'old_regime_declarations_details' => $oldRegimeDetails ?? [],
             'declarations_details' => $declarations,
             'capital_gains_details' => $capitalGains,
             'total_annual_slab_gross' => $totalAnnualSlabGross,

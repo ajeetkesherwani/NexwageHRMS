@@ -1,20 +1,135 @@
 @extends('layout.main')
 @section('content')
     <style>
+        /* Modernized Dashboard UI Styles */
+        body {
+            background-color: #f4f7f6;
+        }
+        
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            margin-bottom: 24px;
+        }
+        
+        .card-body {
+            /* padding: 2rem; */
+        }
+        
+        h2, h3, h4 {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1.5rem;
+        }
+        
+        /* Form Improvements */
+        label {
+            font-weight: 600;
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .form-control, .bootstrap-select > .dropdown-toggle {
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background-color: #f8fafc;
+            padding: 0.6rem 1rem;
+            transition: all 0.2s ease;
+        }
+        
+        .form-control:focus, .bootstrap-select > .dropdown-toggle:focus {
+            background-color: #ffffff;
+            border-color: #4a90e2;
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.15);
+        }
+        
+        /* Button Improvements */
+        .btn {
+            border-radius: 8px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+            border: none;
+            box-shadow: 0 4px 6px rgba(53, 122, 189, 0.2);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px rgba(53, 122, 189, 0.3);
+        }
+        
+        /* Horizontal Tabs */
+        .nav-tabs {
+            border-bottom: 2px solid #edf2f7;
+            margin-bottom: 1rem;
+        }
+        
         .nav-tabs li a {
             padding: 0.75rem 1.25rem;
+            color: #718096;
+            font-weight: 600;
+            border: none !important;
+            border-bottom: 2px solid transparent !important;
+            border-radius: 0;
+            transition: all 0.2s ease;
         }
-
+        
+        .nav-tabs li a:hover {
+            color: #4a90e2;
+            background-color: transparent;
+        }
+        
+        .nav-tabs li a.active {
+            color: #4a90e2 !important;
+            background-color: transparent !important;
+            border-bottom: 2px solid #4a90e2 !important;
+        }
+        
+        /* Vertical Tabs (Sidebar) */
+        .nav-tabs.vertical {
+            border-bottom: none;
+            border-right: 1px solid #edf2f7;
+            padding-right: 1rem;
+        }
+        
         .nav-tabs.vertical li {
-            border: 1px solid #ddd;
+            border: none;
             display: block;
-            width: 100%
+            width: 100%;
+            margin-bottom: 0.5rem;
         }
-
+        
+        .nav-tabs.vertical li a {
+            border-bottom: none !important;
+            border-radius: 8px;
+            padding: 0.85rem 1.25rem;
+            text-align: left;
+        }
+        
+        .nav-tabs.vertical li a:hover {
+            background-color: #f7fafc;
+        }
+        
+        .nav-tabs.vertical li a.active {
+            background-color: #4a90e2 !important;
+            color: white !important;
+            box-shadow: 0 4px 10px rgba(74, 144, 226, 0.3);
+        }
+        
         .tab-pane {
-            padding: 15px 0
+            padding: 1rem 0;
         }
-
+        
+        hr {
+            border-top: 1px solid #edf2f7;
+            margin-top: 0;
+        }
     </style>
     <section>
         @can('view-details-employee')
@@ -66,15 +181,12 @@
                                aria-selected="false">{{trans('file.Remaining Leave')}}
                             </a>
                         </li>
-                        @if(strtolower($employee->tax_regime) === 'old')
                         <li class="nav-item">
                             <a class="nav-link" id="taxDeclaration-tab" data-toggle="tab" href="#TaxDeclaration"
                                role="tab" aria-controls="TaxDeclaration"
                                aria-selected="false">{{__('Income Declaration')}}
                             </a>
                         </li>
-                        @endif
-                        
                         @if(strtolower($employee->tax_regime) === 'old')
                         <li class="nav-item">
                             <a class="nav-link" id="oldRegimeDeclaration-tab" data-toggle="tab" href="#OldRegimeDeclaration"
@@ -91,7 +203,7 @@
                             {{__('General Info')}}
                             <hr>
                             <div class="row">
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <ul class="nav nav-tabs vertical" id="myTab" role="tablist">
                                         <li class="nav-item">
                                             <a class="nav-link active" id="basic-tab" data-toggle="tab" href="#Basic"
@@ -150,12 +262,14 @@
                                 </div>
                                 @endcan
                                 @can('modify-details-employee')
-                                <div class="col-md-9">
-                                    <div class="tab-content" id="myTabContent">
+                                <div class="col-md-10">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="tab-content" id="myTabContent">
                                         <div class="tab-pane fade show active" id="Basic" role="tabpanel"
                                              aria-labelledby="basic-tab">
                                             <!--Contents for Basic starts here-->
-                                            {{__('Basic Information')}}
+                                            <h3>{{__('Basic Information')}}</h3>
                                             <hr>
                                             <span id="form_result"></span>
                                             <form method="post" id="basic_sample_form" class="form-horizontal"
@@ -450,7 +564,7 @@
                                                     {{-- <div class="col-md-4"></div> --}}
                                                     <div class="col-md-4"></div>
 
-                                                    <div class="col-md-12"><hr><h5>{{__('Bank Account Information')}}</h5></div>
+                                                    <div class="col-md-12"><hr><h3>{{__('Bank Account Information')}}</h3></div>
                                                     <div class="col-md-4 form-group">
                                                         <label class="text-bold">{{__('Bank Name')}}</label>
                                                         <input type="text" name="bank_name" id="bank_name" placeholder="{{__('Bank Name')}}" class="form-control" value="{{$employee->bankAccount->bank_name ?? ''}}">
@@ -564,6 +678,8 @@
                                         </div>
 
 
+                                    </div>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

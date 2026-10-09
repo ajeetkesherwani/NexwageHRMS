@@ -354,11 +354,12 @@ class PayrollAdminController extends Controller
                 '===OVERALL_TAXABLE_INCOME===' => $overallIncome,
             ]);
 
-            $preview['gross_earning'] = $grossBreakdown['total'];
+            $preview['gross_earning'] = $preview['gross_earnings'] ?? $grossBreakdown['total'];
             $preview['gross_earning_breakdown'] = $grossBreakdown;
             $preview['taxable_salary'] = $taxableSalary;
             $preview['taxable_salary_breakdown'] = $taxableBreakdown;
-            $preview['net_pay'] = round(max(0, $grossBreakdown['total'] - $preview['total_deductions']), 2);
+            // net_pay is correctly computed inside PayrollService (gross_earnings - total_deductions), which already includes LOP in total_deductions.
+            $preview['net_pay'] = $preview['net_salary'];
             
             $taxBreakdownJson = $preview['deduction_result']['tax_breakdown_json'] ?? null;
             if ($taxBreakdownJson) {

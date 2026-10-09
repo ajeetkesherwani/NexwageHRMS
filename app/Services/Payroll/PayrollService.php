@@ -178,6 +178,7 @@ class PayrollService
                 'paid_days' => round($paidDays, 2),
                 'working_days' => (float) $daysInMonth,
                 'lop_days' => $lopDays,
+                'lop_amount' => $lopDeductionAmount,
             ],
             'unprorated_pf_base' => $this->deductionCalculationService->resolveEarningBase(
                 $unproratedStructures,
@@ -220,8 +221,8 @@ class PayrollService
             ]);
         }
 
-        $totalDeductions = $deductionResult['total'];
-        $netSalary = round($grossEarnings - $totalDeductions, 2);
+        $totalDeductions = $deductionResult['total'] + $lopDeductionAmount;
+        $netSalary = round($fullMonthGrossWithExtras - $totalDeductions, 2);
 
         $statutoryBreakdown = array_merge(
             $deductionResult['statutory'],
@@ -233,7 +234,7 @@ class PayrollService
             'context' => $context,
             'earnings' => $earnings,
             'deduction_result' => $deductionResult,
-            'gross_earnings' => round($grossEarnings, 2),
+            'gross_earnings' => round($fullMonthGrossWithExtras, 2),
             'full_month_gross_earnings' => $fullMonthGrossWithExtras,
             'basic_salary' => $basicSalary,
             'total_deductions' => $totalDeductions,
@@ -256,15 +257,15 @@ class PayrollService
             ['payroll_batch_id' => $batch->id, 'employee_id' => $employee_id],
             [
                 'basic_salary' => $basicSalary,
-                'gross_earnings' => $grossEarnings,
+                'gross_earnings' => $fullMonthGrossWithExtras,
                 'total_deductions' => $totalDeductions,
                 'net_salary' => $netSalary,
                 'lop_days' => $lopDays,
-                'lop_amount' => round(($grossEarnings / max(1, $daysInMonth)) * $lopDays, 2),
+                'lop_amount' => $lopDeductionAmount,
                 'earnings_breakdown' => $earnings,
                 'deductions_breakdown' => $payload['deductions_breakdown'],
                 'statutory_breakdown' => $statutoryBreakdown,
-                'ytd_earnings' => $grossEarnings,
+                'ytd_earnings' => $fullMonthGrossWithExtras,
                 'ytd_tax_deducted' => $ytdTaxDeducted + $deductionResult['tds'],
                 'taxable_income' => $deductionResult['projected_annual_taxable'],
                 'tax_regime' => $context['tax_regime'],
