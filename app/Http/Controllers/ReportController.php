@@ -110,6 +110,7 @@ class ReportController extends Controller
 
 	public function attendance(Request $request)
 	{
+		
 		$logged_user = auth()->user();
 		if ($logged_user->company_id) {
 			$companies = Company::where('id', $logged_user->company_id)

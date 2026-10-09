@@ -20,6 +20,7 @@ class Kernel extends ConsoleKernel
         Commands\OfficialDocumentExpiryReminder::class,
         Commands\EmployeeImmigrationExpiryReminder::class,
         Commands\AuditAttendanceLeave::class,
+        Commands\AutoPunchOut::class,
 
 	];
 
@@ -34,7 +35,8 @@ class Kernel extends ConsoleKernel
 		$schedule->command('document:expiry')->everyMinute();
         $schedule->command('officialDocument:expiry')->everyMinute();
         $schedule->command('employeeImmigration:expiry')->everyMinute();
-        $schedule->command('hrms:run-automated-payroll')->everyHour();
+        $schedule->command('payroll:process-scheduled')->everyMinute();
+        $schedule->command('hrms:auto-punch-out')->dailyAt('23:30');
         $schedule->command('hrms:audit-attendance-leave --auto-close-missed')->dailyAt('00:05');
 
         // Production Hardening: Daily Backups

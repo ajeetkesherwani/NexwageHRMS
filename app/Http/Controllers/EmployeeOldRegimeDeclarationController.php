@@ -10,7 +10,7 @@ use Exception;
 
 class EmployeeOldRegimeDeclarationController extends Controller
 {
-    const SECTIONS = ['80C', '80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', '80G100', '80G50', '80G50OTHER', 'LTA', '24B'];
+    const SECTIONS = ['80C', '80CCD1', '80CCD1B', '80CCD2', '80D', '80DD', '80DDB', '80E', '80G100', '80G50', '80G50OTHER', '80G100OTHER', 'LTA', '24B'];
 
     const SINGLE_RECORD_SECTIONS = ['80CCD1', '80CCD1B', '80CCD2', '80DD', '80DDB', 'LTA', '24B'];
 
@@ -288,7 +288,8 @@ class EmployeeOldRegimeDeclarationController extends Controller
             case '80G100':
             case '80G50':
             case '80G50OTHER':
-                $rules['donee_name'] = 'required|in:' . implode(',', self::DONEE_NAMES);
+            case '80G100OTHER':
+                $rules['donee_name'] = 'required|string|max:255';
                 $rules['donee_address'] = 'required|string|max:255';
                 $rules['donee_city'] = 'required|string|max:100';
                 $rules['donee_pin'] = 'required|string|max:10';

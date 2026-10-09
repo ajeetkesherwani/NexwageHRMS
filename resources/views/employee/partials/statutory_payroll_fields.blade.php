@@ -10,7 +10,7 @@
 
 <div class="col-md-12">
     <hr>
-    <h5>{{ __('Statutory/Payroll Information') }}</h5>
+    <h3>{{ __('Statutory/Payroll Information') }}</h3>
 </div>
 
 <div class="col-md-4 form-group">

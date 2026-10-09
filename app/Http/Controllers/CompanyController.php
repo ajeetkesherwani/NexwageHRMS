@@ -53,7 +53,7 @@ class CompanyController extends Controller
 				->make(true);
 		}
 
-		$states = \App\Models\state::where('country_id', 99)->orderBy('name')->pluck('name');
+		$states = \App\Models\State::where('country_id', 99)->orderBy('name')->pluck('name');
 		return view('organization.company.index', compact('locations', 'states'));
 	}
 

@@ -95,10 +95,20 @@ class DeductionCalculationService
             $pt = $this->statutoryService->calculatePT($ptBase, $ptState, (int) $employee->company_id);
         }
 
+        $lopAmount = (float) ($context['statutory_attendance']['lop_amount'] ?? 0);
+
         $monthlyTaxable = $this->taxableSalaryService->calculateTaxableSalary(
             $employee->id,
             $monthYear,
-            $regime
+            $regime,
+            $lopAmount
+        );
+
+        $standardMonthlyTaxable = $this->taxableSalaryService->calculateTaxableSalary(
+            $employee->id,
+            $monthYear,
+            $regime,
+            0.0
         );
 
         $taxableBeforePT = $monthlyTaxable;
@@ -106,6 +116,7 @@ class DeductionCalculationService
         // Deduct PT from taxable salary (Section 16(iii)) only for old regime
         if ($regime === 'old') {
             $monthlyTaxable = max(0, $monthlyTaxable - $pt);
+            $standardMonthlyTaxable = max(0, $standardMonthlyTaxable - $pt);
         }
 
         // Fetch branch financial year
@@ -136,9 +147,6 @@ class DeductionCalculationService
         }
         
         $calcStart = $joiningDate->greaterThan($fyStart) ? $joiningDate : $fyStart;
-        $fallbackTotalActiveMonths = $calcStart->diffInMonths($fyEnd) + 1;
-        $fallbackTotalActiveMonths = min(12, $fallbackTotalActiveMonths);
-
         // Fetch YTD actual earnings from locked payroll records for past months in current FY
         $pastPayrollItems = \App\Models\PayrollBatchItem::where('employee_id', $employee->id)
             ->whereHas('batch', function ($q) use ($batch) {
@@ -150,15 +158,15 @@ class DeductionCalculationService
         $ytdActualEarnings = 0.0;
         if ($pastPayrollItems->count() > 0) {
             foreach ($pastPayrollItems as $item) {
-                // Approximate monthly taxable gross from locked payrolls (Gross Earnings - PT if present)
+                // Approximate monthly taxable gross from locked payrolls (Gross Earnings - LOP - PT if present)
                 $ptDeducted = $item->statutory_breakdown['PT']['amount'] ?? 0;
-                $ytdActualEarnings += max(0, $item->gross_earnings - $ptDeducted);
+                $lopDeducted = $item->lop_amount ?? 0;
+                $ytdActualEarnings += max(0, $item->gross_earnings - $lopDeducted - $ptDeducted);
             }
-            $projectedCurrentEmployerSalary = $ytdActualEarnings + ($monthlyTaxable * $months);
-        } else {
-            // Fallback for new employees with zero payroll history in the current FY
-            $projectedCurrentEmployerSalary = round($monthlyTaxable * $fallbackTotalActiveMonths, 2);
         }
+        
+        $futureMonths = max(0, $months - 1);
+        $projectedCurrentEmployerSalary = $ytdActualEarnings + $monthlyTaxable + ($standardMonthlyTaxable * $futureMonths);
 
         // 🔍 DEBUG: Log projected annual salary calculation
         \Log::debug('📊 PROJECTED ANNUAL SALARY CALCULATION - STEP 1', [
@@ -168,20 +176,18 @@ class DeductionCalculationService
                 'taxable_salary_before_pt' => $taxableBeforePT,
                 'pt_deduction' => $pt,
                 'monthly_taxable_after_pt' => $monthlyTaxable,
+                'standard_monthly_taxable' => $standardMonthlyTaxable,
             ],
             '---PROJECTION_CALCULATION---' => [
                 'has_ytd_history' => $pastPayrollItems->count() > 0,
                 'ytd_locked_payroll_items' => $pastPayrollItems->count(),
                 'ytd_actual_earnings' => $ytdActualEarnings,
-                'remaining_months_to_project' => $months,
-                'monthly_taxable_after_pt' => $monthlyTaxable,
+                'current_month_taxable' => $monthlyTaxable,
+                'future_months_to_project' => $futureMonths,
+                'standard_monthly_taxable' => $standardMonthlyTaxable,
             ],
-            '---FORMULA---' => $pastPayrollItems->count() > 0 
-                ? "YTD_Actual_Earnings + (Monthly_Taxable * Remaining_Months)"
-                : "Monthly_Taxable * Fallback_Total_Active_Months",
-            '---CALCULATION---' => $pastPayrollItems->count() > 0
-                ? "{$ytdActualEarnings} + ({$monthlyTaxable} × {$months}) = " . ($ytdActualEarnings + ($monthlyTaxable * $months))
-                : "{$monthlyTaxable} × {$fallbackTotalActiveMonths} = {$projectedCurrentEmployerSalary}",
+            '---FORMULA---' => "YTD_Actual_Earnings + Current_Month_Taxable + (Standard_Monthly_Taxable × Future_Months)",
+            '---CALCULATION---' => "{$ytdActualEarnings} + {$monthlyTaxable} + ({$standardMonthlyTaxable} × {$futureMonths}) = {$projectedCurrentEmployerSalary}",
             'PROJECTED_CURRENT_EMPLOYER_SALARY' => $projectedCurrentEmployerSalary,
         ]);
 
