@@ -753,9 +753,9 @@ class AttendanceController extends Controller {
                         $emp_attendance_date_range[$key1*count($date_range)+$key2]['attendance_status'] = $resolved['label'];
 
                         //clock in
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
-                            $first = current($all_attendances_array[$dtYmd])['clock_in'];
+                            $first = $all_attendances_array[$dtYmd]->first()->clock_in;
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['clock_in'] = $first;
                         }
                         else
@@ -765,9 +765,9 @@ class AttendanceController extends Controller {
                         //clock in
 
                         //clock out
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
-                            $last = end($all_attendances_array[$dtYmd])['clock_out'];
+                            $last = $all_attendances_array[$dtYmd]->last()->clock_out;
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['clock_out'] = $last;
                         }
                         else
@@ -777,9 +777,9 @@ class AttendanceController extends Controller {
                         //clock out
 
                         //time late
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
-                            $first = current($all_attendances_array[$dtYmd])['time_late'];
+                            $first = $all_attendances_array[$dtYmd]->first()->time_late;
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['time_late'] = $first;
                         } else
                         {
@@ -788,9 +788,9 @@ class AttendanceController extends Controller {
                         //time late
 
                         //early_leaving
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
-                            $last = end($all_attendances_array[$dtYmd])['early_leaving'];
+                            $last = $all_attendances_array[$dtYmd]->last()->early_leaving;
                             $emp_attendance_date_range[$key1*count($date_range)+$key2]['early_leaving'] = $last;
                         } else
                         {
@@ -799,13 +799,13 @@ class AttendanceController extends Controller {
                         //early_leaving
 
                         //overtime
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
                             $total = 0;
                             foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
-                                sscanf($all_attendance_item['overtime'], '%d:%d', $hour, $min);
-                                $total += $hour * 60 + $min;
+                                sscanf($all_attendance_item->overtime ?? '00:00', '%d:%d', $hour, $min);
+                                $total += (int)$hour * 60 + (int)$min;
                             }
                             if ($h = floor($total / 60))
                             {
@@ -819,13 +819,13 @@ class AttendanceController extends Controller {
                         //overtime
 
                         //total_work
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
                             $total = 0;
                             foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
-                                sscanf($all_attendance_item['total_work'], '%d:%d', $hour, $min);
-                                $total += $hour * 60 + $min;
+                                sscanf($all_attendance_item->total_work ?? '00:00', '%d:%d', $hour, $min);
+                                $total += (int)$hour * 60 + (int)$min;
                             }
                             if ($h = floor($total / 60))
                             {
@@ -841,15 +841,15 @@ class AttendanceController extends Controller {
                         //total_work
 
                         //total_rest
-                        if (isset($all_attendances_array[$dtYmd]))
+                        if (isset($all_attendances_array[$dtYmd]) && $all_attendances_array[$dtYmd]->isNotEmpty())
                         {
                             $total = 0;
                             foreach ($all_attendances_array[$dtYmd] as $all_attendance_item)
                             {
                                 //formatting in hour:min and separating them
-                                sscanf($all_attendance_item['total_rest'], '%d:%d', $hour, $min);
+                                sscanf($all_attendance_item->total_rest ?? '00:00', '%d:%d', $hour, $min);
                                 //converting in minute
-                                $total += $hour * 60 + $min;
+                                $total += (int)$hour * 60 + (int)$min;
                             }
                             // if minute is greater than hour then $h= hour
                             if ($h = floor($total / 60))
@@ -987,7 +987,7 @@ class AttendanceController extends Controller {
 				else
 				{
 					//Previous
-					if (!empty($request->filter_company && $request->filter_employee))
+					if (!empty($request->filter_company) && !empty($request->filter_employee))
 					{
 
 						$employee = Employee::with(['officeShift', 'employeeAttendance' => function ($query) use ($first_date, $last_date)
@@ -1043,7 +1043,7 @@ class AttendanceController extends Controller {
 					->addColumn('employee_name', function ($row)
 					{
 						$name = $row->full_name;
-						$company_name = $row->company->company_name;
+						$company_name = optional($row->company)->company_name ?? 'N/A';
 
 						return $name . '(' . $company_name . ')';
 

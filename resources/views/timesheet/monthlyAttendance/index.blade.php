@@ -165,6 +165,7 @@
                     serverSide: true,
                     ajax: {
                         url: "{{ route('monthly_attendances.index') }}",
+                        type: "POST",
                         data: {
                             filter_company: filter_company,
                             filter_employee: filter_employee,
