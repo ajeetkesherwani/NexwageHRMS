@@ -57,8 +57,12 @@ use App\Http\Controllers\FinanceTransactionsController;
 use App\Http\Controllers\FinanceTransferController;
 use App\Http\Controllers\FrontEnd\AboutController;
 use App\Http\Controllers\FrontEnd\ContactController;
+use App\Http\Controllers\FrontEnd\DeleteAccountController;
 use App\Http\Controllers\FrontEnd\HomeController;
 use App\Http\Controllers\FrontEnd\JobController;
+use App\Http\Controllers\FrontEnd\PrivacyPolicyController;
+use App\Http\Controllers\FrontEnd\SupportController;
+use App\Http\Controllers\FrontEnd\TermsConditionsController;
 use App\Http\Controllers\GeneralSettingController;
 use App\Http\Controllers\EmployeeLeaveTypeDetailController;
 use App\Http\Controllers\HolidayController;
@@ -172,10 +176,26 @@ Route::prefix('addons')->group(function () {
     });
 });
 
+// =========================================================================
+// Public Frontend Routes (Without Authentication - App Store & Play Store Compliant)
+// =========================================================================
 Route::get('/about', [AboutController::class, 'index'])->name('about.front');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact.front');
-Route::get('/privacy-policy', [\App\Http\Controllers\FrontEnd\PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
-Route::get('/terms-and-conditions', [\App\Http\Controllers\FrontEnd\TermsConditionsController::class, 'index'])->name('terms-conditions.front');
+
+// 1. Support URL & Help Center
+Route::get('/support', [SupportController::class, 'index'])->name('frontend.support');
+Route::get('/support-url', [SupportController::class, 'index'])->name('frontend.support-url');
+Route::post('/support', [SupportController::class, 'submit'])->name('frontend.support.submit');
+
+// 2. Terms and Conditions
+Route::get('/terms-and-conditions', [TermsConditionsController::class, 'index'])->name('terms-conditions.front');
+Route::get('/terms-conditions', [TermsConditionsController::class, 'index'])->name('frontend.terms-conditions');
+Route::get('/term-condition', [TermsConditionsController::class, 'index'])->name('frontend.term-condition');
+Route::get('/terms', [TermsConditionsController::class, 'index'])->name('frontend.terms');
+
+// 3. Privacy Policy
+Route::get('/privacy-policy', [PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
+Route::get('/privacy', [PrivacyPolicyController::class, 'index'])->name('frontend.privacy');
 
 Route::get('/test-service', [\App\Http\Controllers\TestController::class, 'testService']);
 
@@ -190,9 +210,10 @@ Route::group(['middleware' => ['XSS']], function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home.front');
 
-    // FrontEnd Account Deletion Routes
-    Route::get('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'index'])->name('frontend.delete-account');
-    Route::post('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'submit'])->name('frontend.delete-account.submit');
+    // 4. FrontEnd Account & Data Deletion Routes (Public / Unauthenticated)
+    Route::get('/delete-account', [DeleteAccountController::class, 'index'])->name('frontend.delete-account');
+    Route::post('/delete-account', [DeleteAccountController::class, 'submit'])->name('frontend.delete-account.submit');
+    Route::get('/account-deletion', [DeleteAccountController::class, 'index'])->name('frontend.account-deletion');
 
     Route::get('/jobs', [JobController::class, 'index'])->name('jobs');
     Route::get('/jobs/details/{job_post}', [JobController::class, 'details'])->name('jobs.details');

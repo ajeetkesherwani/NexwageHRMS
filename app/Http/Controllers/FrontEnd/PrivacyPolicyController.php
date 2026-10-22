@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\FrontEnd;
 
 use App\Http\Controllers\Controller;
+use App\Models\CMS;
+use App\Models\Company;
+use App\Models\GeneralSetting;
 use Illuminate\Http\Request;
 
 class PrivacyPolicyController extends Controller
@@ -12,6 +15,11 @@ class PrivacyPolicyController extends Controller
      */
     public function index()
     {
-        return view('frontend.privacy_policy');
+        $cms = CMS::first();
+        $privacyPolicy = $cms ? $cms->privacy_policy : null;
+        $general_settings = GeneralSetting::latest()->first();
+        $company = Company::where('is_active', 1)->first() ?? Company::first();
+
+        return view('frontend.privacy_policy', compact('privacyPolicy', 'general_settings', 'company'));
     }
 }

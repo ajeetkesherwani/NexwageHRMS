@@ -12,6 +12,7 @@
                     <a class="p-2 text-dark" href="{{route('jobs')}}">{{trans('file.Jobs')}}</a>
                     <a class="p-2 text-dark" href="{{route('about.front')}}">{{trans('file.About')}}</a>
                     <a class="p-2 text-dark" href="{{route('contact.front')}}">{{trans('file.Contact')}}</a>
+                    <a class="p-2 text-dark" href="{{route('frontend.support')}}">{{ __('Support') }}</a>
                 </nav>
             </div>
         </div>
