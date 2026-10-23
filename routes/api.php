@@ -61,6 +61,20 @@ $essRoutes = function () {
                     ->name('api.attendance.punch-out');
             });
 
+        // GPS points are accepted throughout an active attendance session.
+        Route::post('attendance/location', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'updateLocation'])
+            ->middleware('attendance.ratelimit:60')
+            ->name('api.attendance.location');
+        Route::get('attendance/{attendance}/photo/{type}', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'photo'])
+            ->whereIn('type', ['in', 'out'])
+            ->name('api.attendance.photo');
+
+        // Tasks assigned to the authenticated employee.
+        Route::get('tasks', [\App\Http\Controllers\API\Employee\TaskController::class, 'index'])
+            ->name('api.employee.tasks.index');
+        Route::patch('tasks/{task}/status', [\App\Http\Controllers\API\Employee\TaskController::class, 'updateStatus'])
+            ->name('api.employee.tasks.status');
+
         // Attendance read endpoints (relaxed rate limit)
         Route::prefix('attendance')
             ->middleware('attendance.ratelimit:30')

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Company;
+use App\Models\Attendance;
 use App\Models\department;
 use App\Models\designation;
 use App\Models\DocumentType;
@@ -509,6 +510,87 @@ class EmployeeController extends Controller
         } else {
             return response()->json(['success' => __('You are not authorized')]);
         }
+    }
+
+    /** Return a company-scoped employee's saved GPS route for the selected date. */
+    public function locationHistory(Request $request, Employee $employee)
+    {
+        $loggedUser = $request->user();
+        abort_unless($loggedUser && $loggedUser->can('view-details-employee'), 403);
+
+        $companyIds = $loggedUser->company_id
+            ? Company::where('id', $loggedUser->company_id)->where('is_active', 1)->pluck('id')->all()
+            : Company::where('user_id', $loggedUser->id)->pluck('id')->all();
+
+        $isGlobalAdmin = (int) $loggedUser->role_users_id === 1;
+        abort_unless($isGlobalAdmin || in_array((int) $employee->company_id, array_map('intval', $companyIds), true), 404);
+
+        $validated = Validator::make($request->only('date'), [
+            'date' => 'nullable|date_format:Y-m-d',
+        ])->validate();
+        $date = $validated['date'] ?? Carbon::today()->toDateString();
+
+        $attendances = Attendance::where('employee_id', $employee->id)
+            ->whereDate('attendance_date', $date)
+            ->orderByDesc('id')
+            ->get(['id', 'clock_in', 'clock_out', 'clock_in_out']);
+
+        $attendanceIds = $attendances->pluck('id');
+        $points = $attendanceIds->isEmpty()
+            ? collect()
+            : DB::table('attendance_location_updates')
+                ->where('employee_id', $employee->id)
+                ->whereIn('attendance_id', $attendanceIds)
+                ->orderBy('recorded_at')
+                ->orderBy('id')
+                ->get(['id', 'attendance_id', 'latitude', 'longitude', 'accuracy_meters', 'recorded_at'])
+                ->map(function ($point) {
+                    return [
+                        'id' => (int) $point->id,
+                        'attendance_id' => (int) $point->attendance_id,
+                        'latitude' => (float) $point->latitude,
+                        'longitude' => (float) $point->longitude,
+                        'accuracy_meters' => $point->accuracy_meters !== null ? (float) $point->accuracy_meters : null,
+                        'recorded_at' => Carbon::parse($point->recorded_at)->toIso8601String(),
+                    ];
+                });
+
+        $activeAttendance = $attendances->first(function ($attendance) {
+            return (int) $attendance->clock_in_out === 1 && empty($attendance->clock_out);
+        });
+        $latestPoint = $activeAttendance
+            ? $points->where('attendance_id', (int) $activeAttendance->id)->last()
+            : $points->last();
+        $isToday = $date === Carbon::today()->toDateString();
+        $isLive = $isToday && $activeAttendance && $latestPoint
+            && Carbon::parse($latestPoint['recorded_at'])->gte(Carbon::now()->subMinutes(5));
+
+        $trackingStatus = !$attendances->count()
+            ? 'no_attendance'
+            : ($activeAttendance
+                ? (!$latestPoint ? 'waiting_for_location' : ($isLive ? 'live' : 'location_stale'))
+                : 'attendance_complete');
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'employee' => [
+                    'id' => $employee->id,
+                    'name' => $employee->full_name,
+                    'staff_id' => $employee->staff_id,
+                ],
+                'date' => $date,
+                'tracking_status' => $trackingStatus,
+                'is_punched_in' => (bool) $activeAttendance,
+                'attendance' => $activeAttendance ? [
+                    'id' => $activeAttendance->id,
+                    'punch_in' => $activeAttendance->clock_in,
+                    'punch_out' => $activeAttendance->clock_out,
+                ] : null,
+                'latest_location' => $latestPoint,
+                'points' => $points->values(),
+            ],
+        ]);
     }
 
     public function destroy($id)

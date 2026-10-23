@@ -22,7 +22,7 @@ class Task extends Model
 		return $this->hasOne('App\Models\User','id','added_by');
 	}
 	public function assignedEmployees(){
-		return $this->belongsToMany(Employee::class);
+		return $this->belongsToMany(Employee::class)->withPivot('is_primary');
 	}
 
 	public function setStartDateAttribute($value)
