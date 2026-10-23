@@ -106,6 +106,14 @@
                                 </select>
                             </div>
 
+                            <div class="col-md-8 form-group">
+                                <label>{{__('Primary Employee')}} *</label>
+                                <select name="primary_employee_id" id="primary_employee_id" class="form-control" required>
+                                    <option value="">{{__('Select primary employee')}}</option>
+                                </select>
+                                <small class="form-text text-muted">{{__('Choose one of the assigned employees as the task owner.')}}</small>
+                            </div>
+
                             @can('assign-task')
                                 <div class="col-md-6 form-group">
                                     <input type="submit" name="assigned_submit" id="assigned_submit"
@@ -350,6 +358,7 @@
         let task_status = <?php echo json_encode($task->task_status) ?>;
         let task_progress = <?php echo json_encode($task->task_progress) ?>;
         let assigned = <?php echo json_encode($name) ?>;
+        let primaryEmployeeId = <?php echo json_encode($primaryEmployeeId) ?>;
         let description = <?php echo json_encode($task->description) ?>;
 
         function htmlDecode(input){
@@ -375,8 +384,33 @@
             $('#employee_id').select2({
                 placeholder: '{{__('Assign Employee...')}}',
             });
+
+            function refreshPrimaryEmployeeOptions() {
+                const $primary = $('#primary_employee_id');
+                const currentPrimaryId = $primary.val() || primaryEmployeeId;
+                const selected = $('#employee_id').find(':selected').map(function () {
+                    return {id: String(this.value), name: $(this).text()};
+                }).get();
+
+                $primary.empty().append(new Option('{{__('Select primary employee')}}', ''));
+                selected.forEach(function (employee) {
+                    $primary.append(new Option(employee.name, employee.id));
+                });
+
+                const selectedPrimary = selected.some(employee => employee.id === String(currentPrimaryId))
+                    ? String(currentPrimaryId)
+                    : '';
+                $primary.val(selectedPrimary);
+                primaryEmployeeId = selectedPrimary;
+            }
+
             $('#employee_id').val(assigned);
             $('#employee_id').trigger('change');
+            refreshPrimaryEmployeeOptions();
+            $('#employee_id').on('change', refreshPrimaryEmployeeOptions);
+            $('#primary_employee_id').on('change', function () {
+                primaryEmployeeId = $(this).val();
+            });
 
 
             $('#assigned_form').on('submit', function (event) {
@@ -401,6 +435,7 @@
                         }
                         if (data.success) {
                             html = '<div class="alert alert-success">' + data.success + '</div>';
+                            primaryEmployeeId = $('#primary_employee_id').val();
                         }
                         $('#assigned_result').html(html).slideDown(300).delay(5000).slideUp(300);
                     }

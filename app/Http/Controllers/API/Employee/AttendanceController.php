@@ -9,6 +9,9 @@ use App\Models\leave as Leave;
 use App\Services\AttendanceApiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 
 /**
@@ -43,6 +46,7 @@ class AttendanceController extends Controller
             'longitude' => 'required|numeric|between:-180,180',
             'device_id' => 'nullable|string|max:255',
             'timestamp' => 'nullable|date',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -79,13 +83,21 @@ class AttendanceController extends Controller
 
 
 
+        $imagePath = $request->hasFile('image') ? $this->storePunchImage($request, 'image') : null;
         $result = $this->service->punchIn($employee, [
             'latitude' => $request->latitude,
             'longitude' => $request->longitude,
             'device_id' => $request->device_id,
             'timestamp' => $request->timestamp,
             'ip' => $request->ip(),
+            'image_path' => $imagePath,
         ]);
+
+        if (!$result['status']) {
+            if ($imagePath) {
+                Storage::disk('local')->delete($imagePath);
+            }
+        }
 
         return response()->json([
             'status' => $result['status'],
@@ -109,6 +121,7 @@ class AttendanceController extends Controller
             'latitude' => 'required|numeric|between:-90,90',
             'longitude' => 'required|numeric|between:-180,180',
             'timestamp' => 'nullable|date',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:5120',
         ]);
 
         if ($validator->fails()) {
@@ -126,18 +139,127 @@ class AttendanceController extends Controller
             return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
         }
 
+        $imagePath = $request->hasFile('image') ? $this->storePunchImage($request, 'image') : null;
         $result = $this->service->punchOut($employee, [
             'latitude' => $request->latitude,
             'longitude' => $request->longitude,
             'timestamp' => $request->timestamp,
             'ip' => $request->ip(),
+            'image_path' => $imagePath,
         ]);
+
+        if (!$result['status']) {
+            if ($imagePath) {
+                Storage::disk('local')->delete($imagePath);
+            }
+        }
 
         return response()->json([
             'status' => $result['status'],
             'message' => $result['message'],
             'data' => $result['data'],
         ], $result['http']);
+    }
+
+    /** Store one GPS point for the employee's current active attendance session. */
+    public function updateLocation(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+            'accuracy' => 'nullable|numeric|min:0|max:10000',
+            'recorded_at' => 'nullable|date',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Validation error',
+                'data' => $validator->errors(),
+            ], 422);
+        }
+
+        $employee = Employee::find($request->user()->id);
+        if (!$employee) {
+            return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
+        }
+
+        $attendance = Attendance::where('employee_id', $employee->id)
+            ->whereDate('attendance_date', Carbon::today()->format('Y-m-d'))
+            ->where('clock_in_out', 1)
+            ->whereNull('clock_out')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$attendance) {
+            return response()->json([
+                'status' => false,
+                'message' => 'No active punch-in found. Location updates are accepted only during an active shift.',
+            ], 409);
+        }
+
+        $recordedAt = $request->filled('recorded_at') ? Carbon::parse($request->recorded_at) : Carbon::now();
+        if ($recordedAt->gt(Carbon::now()->addMinutes(5))) {
+            return response()->json(['status' => false, 'message' => 'recorded_at cannot be more than 5 minutes in the future.'], 422);
+        }
+
+        $id = DB::table('attendance_location_updates')->insertGetId([
+            'attendance_id' => $attendance->id,
+            'employee_id' => $employee->id,
+            'latitude' => $request->latitude,
+            'longitude' => $request->longitude,
+            'accuracy_meters' => $request->accuracy,
+            'recorded_at' => $recordedAt->copy()->setTimezone(config('app.timezone'))->toDateTimeString(),
+            'created_at' => Carbon::now(),
+            'updated_at' => Carbon::now(),
+        ]);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Location updated successfully.',
+            'data' => [
+                'id' => $id,
+                'attendance_id' => $attendance->id,
+                'latitude' => (float) $request->latitude,
+                'longitude' => (float) $request->longitude,
+                'accuracy' => $request->accuracy !== null ? (float) $request->accuracy : null,
+                'recorded_at' => $recordedAt->toIso8601String(),
+            ],
+        ]);
+    }
+
+    /** Serve a punch photo only to the employee who owns the attendance record. */
+    public function photo(Request $request, int $attendance, string $type)
+    {
+        $employeeId = $request->user()->id;
+        $record = Attendance::where('id', $attendance)->where('employee_id', $employeeId)->first();
+        if (!$record) {
+            return response()->json(['status' => false, 'message' => 'Attendance record not found.'], 404);
+        }
+
+        $path = $type === 'in' ? $record->punch_in_image_path : $record->punch_out_image_path;
+        if (!$path || !Storage::disk('local')->exists($path)) {
+            return response()->json(['status' => false, 'message' => 'Punch photo not found.'], 404);
+        }
+
+        return response()->file(Storage::disk('local')->path($path));
+    }
+
+    private function storePunchImage(Request $request, string $field): string
+    {
+        $image = $request->file($field);
+        $extension = strtolower($image->extension());
+        $path = Storage::disk('local')->putFileAs(
+            'private/attendance',
+            $image,
+            Str::uuid() . '.' . $extension
+        );
+
+        if (!$path) {
+            throw new \RuntimeException('Unable to store attendance photo.');
+        }
+
+        return $path;
     }
 
     // =========================================================================

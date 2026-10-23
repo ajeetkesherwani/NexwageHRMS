@@ -1,4 +1,12 @@
 @extends('layout.main')
+@push('css')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+          integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <style>
+        #employee-location-map { height: 480px; min-height: 360px; border-radius: 8px; z-index: 1; }
+        .employee-location-summary { min-height: 48px; }
+    </style>
+@endpush
 @section('content')
     <style>
         /* Modernized Dashboard UI Styles */
@@ -174,6 +182,10 @@
                             <a class="nav-link" id="attendancePolicyLogs-tab" data-toggle="tab" href="#AttendancePolicyLogs"
                                role="tab" aria-controls="AttendancePolicyLogs"
                                aria-selected="false">{{ __('Attendance LOP / Leave Log') }}</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" id="employee-location-tab" data-toggle="tab" href="#Employee_location"
+                               role="tab" aria-controls="Employee_location" aria-selected="false">{{__('Employee Location')}}</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link" id="remainingLeaveType-tab" data-toggle="tab" href="#remainingLeaveType"
@@ -748,6 +760,25 @@
                             @include('employee.attendance_policy_logs.index')
                         </div>
 
+                        <div class="tab-pane fade" id="Employee_location" role="tabpanel" aria-labelledby="employee-location-tab">
+                            <div class="d-flex flex-wrap align-items-end justify-content-between mb-3">
+                                <div>
+                                    <h3 class="mb-1">{{__('Employee Location')}}</h3>
+                                    <small class="text-muted">{{__('Review the latest saved location and the employee route for a selected attendance date.')}}</small>
+                                </div>
+                                <div class="d-flex align-items-end mt-2">
+                                    <div class="form-group mb-0 mr-2">
+                                        <label for="employee-location-date">{{__('Attendance Date')}}</label>
+                                        <input type="date" id="employee-location-date" class="form-control" value="{{now()->format('Y-m-d')}}">
+                                    </div>
+                                    <button type="button" id="refresh-employee-location" class="btn btn-primary">{{__('Refresh')}}</button>
+                                </div>
+                            </div>
+                            <div id="employee-location-summary" class="employee-location-summary alert alert-light" role="status">{{__('Choose a date or refresh to load location history.')}}</div>
+                            <div id="employee-location-map" aria-label="{{__('Employee location route map')}}"></div>
+                            <small class="d-block text-muted mt-2">{{__('Route line connects the GPS points received during attendance.')}}</small>
+                        </div>
+
                         <div class="tab-pane fade" id="remainingLeaveType" role="tabpanel"
                              aria-labelledby="remainingLeaveType-tab">
                             {{trans('file.Remaining Leave')}}
@@ -783,6 +814,113 @@
 
 
 @endsection
+
+@push('scripts')
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+            integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        (function ($) {
+            let employeeLocationMap = null;
+            let employeeLocationLayers = null;
+            let employeeLocationRefreshTimer = null;
+            const employeeLocationUrl = @json(route('employees.location', $employee));
+
+            function initializeEmployeeLocationMap() {
+                if (employeeLocationMap) {
+                    employeeLocationMap.invalidateSize();
+                    return;
+                }
+
+                employeeLocationMap = L.map('employee-location-map').setView([20.5937, 78.9629], 5);
+                L.tileLayer(@json(config('services.maps.tile_url')), {
+                    maxZoom: 19,
+                    attribution: @json(config('services.maps.tile_attribution'))
+                }).addTo(employeeLocationMap);
+                employeeLocationLayers = L.layerGroup().addTo(employeeLocationMap);
+            }
+
+            function loadEmployeeLocationHistory() {
+                const selectedDate = $('#employee-location-date').val();
+                if (!selectedDate) return;
+
+                $('#employee-location-summary').removeClass('alert-danger alert-success alert-warning').addClass('alert-light').text('{{__('Loading location history...')}}');
+
+                $.getJSON(employeeLocationUrl, {date: selectedDate})
+                    .done(function (response) {
+                        const data = response.data || {};
+                        const points = Array.isArray(data.points) ? data.points : [];
+                        const labels = {
+                            live: '{{__('Live location')}}',
+                            location_stale: '{{__('Location is stale')}}',
+                            waiting_for_location: '{{__('Punched in; waiting for location update')}}',
+                            attendance_complete: '{{__('Attendance completed')}}',
+                            no_attendance: '{{__('No attendance record for this date')}}'
+                        };
+                        const latest = data.latest_location;
+                        let message = labels[data.tracking_status] || '{{__('Location status unavailable')}}';
+
+                        if (latest) {
+                            const reportedAt = new Date(latest.recorded_at).toLocaleString();
+                            message += ' | {{__('Last update')}}: ' + reportedAt +
+                                ' | ' + Number(latest.latitude).toFixed(6) + ', ' + Number(latest.longitude).toFixed(6);
+                        }
+                        message += ' | ' + points.length + ' {{__('location points')}}';
+                        const summaryClass = data.tracking_status === 'live'
+                            ? 'alert-success'
+                            : (['location_stale', 'waiting_for_location'].includes(data.tracking_status) ? 'alert-warning' : 'alert-light');
+                        $('#employee-location-summary')
+                            .removeClass('alert-light alert-danger alert-success alert-warning')
+                            .addClass(summaryClass)
+                            .text(message);
+
+                        employeeLocationLayers.clearLayers();
+                        if (!points.length) return;
+
+                        const latLngs = points.map(point => [Number(point.latitude), Number(point.longitude)]);
+                        if (latLngs.length > 1) {
+                            L.polyline(latLngs, {color: '#1976d2', weight: 4, opacity: 0.85}).addTo(employeeLocationLayers);
+                        }
+
+                        const firstPoint = points[0];
+                        const lastPoint = points[points.length - 1];
+                        L.marker(latLngs[0]).bindPopup('{{__('First location point')}}<br>' + new Date(firstPoint.recorded_at).toLocaleString()).addTo(employeeLocationLayers);
+                        if (points.length > 1) {
+                            L.marker(latLngs[latLngs.length - 1]).bindPopup('{{__('Latest route point')}}<br>' + new Date(lastPoint.recorded_at).toLocaleString()).addTo(employeeLocationLayers);
+                        }
+                        if (latLngs.length === 1) {
+                            employeeLocationMap.setView(latLngs[0], 16);
+                        } else {
+                            employeeLocationMap.fitBounds(L.latLngBounds(latLngs).pad(0.15), {maxZoom: 16});
+                        }
+                    })
+                    .fail(function (xhr) {
+                        const message = (xhr.responseJSON && xhr.responseJSON.message) || '{{__('Could not load location history.')}}';
+                        $('#employee-location-summary').removeClass('alert-light alert-success').addClass('alert-danger').text(message);
+                    });
+            }
+
+            $('#employee-location-tab').on('shown.bs.tab', function () {
+                initializeEmployeeLocationMap();
+                loadEmployeeLocationHistory();
+                if (employeeLocationRefreshTimer) clearInterval(employeeLocationRefreshTimer);
+                employeeLocationRefreshTimer = setInterval(function () {
+                    if ($('#employee-location-date').val() === '{{now()->format('Y-m-d')}}') {
+                        loadEmployeeLocationHistory();
+                    }
+                }, 60000);
+            });
+
+            $('#employee-location-tab').on('hidden.bs.tab', function () {
+                if (employeeLocationRefreshTimer) {
+                    clearInterval(employeeLocationRefreshTimer);
+                    employeeLocationRefreshTimer = null;
+                }
+            });
+            $('#employee-location-date').on('change', loadEmployeeLocationHistory);
+            $('#refresh-employee-location').on('click', loadEmployeeLocationHistory);
+        })(jQuery);
+    </script>
+@endpush
 
 
 @push('scripts')

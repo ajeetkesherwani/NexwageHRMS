@@ -274,6 +274,7 @@ Route::group(['middleware' => ['XSS']], function () {
                 'index' => 'employees.index',
                 'store' => 'employees.store',
             ]);
+            Route::get('{employee}/location', [EmployeeController::class, 'locationHistory'])->whereNumber('employee')->name('employees.location');
             Route::get('{employee}', [EmployeeController::class, 'show'])->name('employees.show');
             Route::post('update', [EmployeeController::class, 'update'])->name('employees.update');
             Route::get('{id}/delete', [EmployeeController::class, 'destroy'])->name('employees.destroy');
