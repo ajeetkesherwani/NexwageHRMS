@@ -35,7 +35,7 @@ class PayrollAdminController extends Controller
         if (!$user) {
             abort(403);
         }
-        if ($user->company_id || (int) $user->role_users_id === 1 || $user->can('view-payroll-batch') || $user->can('customize-setting')) {
+        if ($user->company_id || (int) $user->role_users_id === 1 || $user->canAny(['view-payroll-batch', 'customize-setting', 'view-deduction-preview', 'view-tax-configuration'])) {
             return;
         }
         if ($this->accessibleBranchCompanies()->isNotEmpty()) {

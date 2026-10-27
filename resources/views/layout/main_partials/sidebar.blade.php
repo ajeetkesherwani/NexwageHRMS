@@ -76,7 +76,7 @@
                 <li class="has-dropdown {{ (request()->is('settings*')) ? 'active' : '' }}">
 
 
-                    @if(auth()->user()->can('view-role') || auth()->user()->can('view-general-setting') || auth()->user()->can('access-language') || auth()->user()->can('access-variable_type') || auth()->user()->can('access-variable_method') || auth()->user()->can('view-general-setting'))
+                    @if(auth()->user()->canAny(['view-role', 'view-general-setting', 'access-language', 'access-variable_type', 'access-variable_method', 'view-payroll-components', 'view-allowance-master', 'view-perquisite-master', 'view-attendance-policies', 'view-ot-rules']))
                         <a href="#Customize_settings" aria-expanded="false" data-toggle="collapse">
                             <i class="dripicons-toggles"></i><span>{{__('Customize Setting')}}</span>
                         </a>
@@ -111,28 +111,34 @@
                             <li id="variable_type"><a href="{{route('variables.index')}}">{{__('Variable Type')}}</a>
                             </li>
                         @endcan
-                        @can('customize-setting')
+                        @can('view-payroll-components')
                             <li id="salary_components"><a
                                     href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
+                        @endcan
+                        @can('view-allowance-master')
                             <li id="allowance_master"><a
                                     href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
+                        @endcan
+                        @can('view-perquisite-master')
                             <li id="perquisite_definitions"><a
                                     href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
-                            {{-- <li id="designation_salary_defaults"><a
-                                    href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults')
-                                    }}</a></li> --}}
-                            {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary
-                                    Structure') }}</a></li> --}}
-                            {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{
-                                    __('Assign Employee Salary') }}</a></li> --}}
                         @endcan
+                        {{-- <li id="designation_salary_defaults"><a
+                                href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults')
+                                }}</a></li> --}}
+                        {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary
+                                Structure') }}</a></li> --}}
+                        {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{
+                                __('Assign Employee Salary') }}</a></li> --}}
                         @can('access-variable_method')
                             <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
                             </li>
                         @endcan
-                        @can('customize-setting')
+                        @can('view-attendance-policies')
                             <li id="attendance_policies"><a
                                     href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
+                        @endcan
+                        @can('view-ot-rules')
                             <li id="attendance_policy_ot_rules"><a
                                     href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
                         @endcan
@@ -305,7 +311,7 @@
                 </li>
             @endcan
 
-            @if(auth()->user()->company_id || auth()->user()->can('view-payslip') || auth()->user()->can('view-paylist') || auth()->user()->can('view-payroll-batch'))
+            @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
                 <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
                     <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
                         <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
@@ -314,6 +320,8 @@
                         @can('view-payslip')
                             <li id="payroll_pay"><a
                                     href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                        @endcan
+                        @can('view-automated-payroll-report')
                             <li id="payroll_automated_report"><a
                                     href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
                             </li>
@@ -322,16 +330,20 @@
                             <li id="payment_history"><a
                                     href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
                         @endcan
-                        @if(auth()->user()->company_id || auth()->user()->can('view-payroll-batch'))
+                        @can('view-deduction-preview')
                             <li id="payroll_calculator"><a
                                     href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
                             </li>
+                        @endcan
+                        @can('view-pt-slabs')
                             <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
                             </li>
+                        @endcan
+                        @can('view-tax-configuration')
                             <li id="payroll_tax_configurations"><a
                                     href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
                             </li>
-                        @endif
+                        @endcan
                     </ul>
                 </li>
             @endif

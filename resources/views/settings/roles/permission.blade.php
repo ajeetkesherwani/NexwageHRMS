@@ -96,13 +96,42 @@
                                     ]
                                 },
                                 {
-                                    id: "customize-setting", text: "{{__('Customize Setting')}}", expanded: true, checked: ($.inArray("customize-setting", result) >= 0),
+                                    id: "customize-setting", text: "{{__('Customize Setting')}}", expanded: true,
                                     items: [
                                         { id: "view-role", text: "{{__('Roles And Access')}}", checked: ($.inArray("view-role", result) >= 0) },
                                         { id: "view-general-setting", text: "{{__('General Settings')}}", checked: ($.inArray("view-general-setting", result) >= 0) },
                                         { id: "access-variable_type", text: "{{__('Variable Type')}}", checked: ($.inArray("access-variable_type", result) >= 0) },
-                                        { id: "customize-setting", text: "{{__('Payroll & Attendance Customizations')}}", checked: ($.inArray("customize-setting", result) >= 0) },
-                                        { id: "access-variable_method", text: "{{__('Variable Method')}}", checked: ($.inArray("access-variable_method", result) >= 0) }
+                                        { id: "access-variable_method", text: "{{__('Variable Method')}}", checked: ($.inArray("access-variable_method", result) >= 0) },
+                                        { id: "view-payroll-components", text: "{{__('Payroll Components')}}", checked: ($.inArray("view-payroll-components", result) >= 0) },
+                                        { id: "view-allowance-master", text: "{{__('Allowance Master')}}", checked: ($.inArray("view-allowance-master", result) >= 0) },
+                                        { id: "view-perquisite-master", text: "{{__('Perquisite Master')}}", checked: ($.inArray("view-perquisite-master", result) >= 0) },
+                                        { id: "view-attendance-policies", text: "{{__('Attendance Policies')}}", checked: ($.inArray("view-attendance-policies", result) >= 0) },
+                                        { id: "view-ot-rules", text: "{{__('OT Rules')}}", checked: ($.inArray("view-ot-rules", result) >= 0) }
+                                    ]
+                                },
+                                {
+                                    id: "project-management", text: "{{__('Project Management')}}", expanded: true,
+                                    items: [
+                                        {
+                                            id: "project", text: "{{trans('file.Projects')}}", expanded: true,
+                                            items: [
+                                                { id: "view-project", text: "{{__('View Projects')}}", checked: ($.inArray("view-project", result) >= 0) },
+                                                { id: "store-project", text: "{{__('Add Project')}}", checked: ($.inArray("store-project", result) >= 0) },
+                                                { id: "edit-project", text: "{{__('Edit Project')}}", checked: ($.inArray("edit-project", result) >= 0) },
+                                                { id: "delete-project", text: "{{__('Delete Project')}}", checked: ($.inArray("delete-project", result) >= 0) },
+                                                { id: "assign-project", text: "{{__('Assign Project')}}", checked: ($.inArray("assign-project", result) >= 0) }
+                                            ]
+                                        },
+                                        {
+                                            id: "task", text: "{{trans('file.Tasks')}}", expanded: true,
+                                            items: [
+                                                { id: "view-task", text: "{{__('View Tasks')}}", checked: ($.inArray("view-task", result) >= 0) },
+                                                { id: "store-task", text: "{{__('Add Task')}}", checked: ($.inArray("store-task", result) >= 0) },
+                                                { id: "edit-task", text: "{{__('Edit Task')}}", checked: ($.inArray("edit-task", result) >= 0) },
+                                                { id: "delete-task", text: "{{__('Delete Task')}}", checked: ($.inArray("delete-task", result) >= 0) },
+                                                { id: "assign-task", text: "{{__('Assign Task')}}", checked: ($.inArray("assign-task", result) >= 0) }
+                                            ]
+                                        }
                                     ]
                                 }
                             ]
@@ -152,11 +181,15 @@
                             check: onCheck,
                             dataSource: [
                                 {
-                                    id: "payroll", text: "{{trans('Payroll')}}", expanded: true, checked: ($.inArray("view-payslip", result) >= 0 || $.inArray("view-paylist", result) >= 0),
+                                    id: "payroll", text: "{{trans('Payroll')}}", expanded: true,
                                     items: [
-                                        { id: "view-payslip", text: "{{__('Pay Salary & Reports')}}", checked: ($.inArray("view-payslip", result) >= 0) },
+                                        { id: "view-payslip", text: {{ \Illuminate\Support\Js::from(__('Pay Salary & Reports')) }}, checked: ($.inArray("view-payslip", result) >= 0) },
+                                        { id: "view-automated-payroll-report", text: "{{__('Automated Payroll Report')}}", checked: ($.inArray("view-automated-payroll-report", result) >= 0) },
                                         { id: "view-paylist", text: "{{__('Payment History')}}", checked: ($.inArray("view-paylist", result) >= 0) },
-                                        { id: "view-payroll-batch", text: "{{__('Payroll Configurations')}}", checked: ($.inArray("view-payroll-batch", result) >= 0) }
+                                        { id: "view-payroll-batch", text: "{{__('Payroll Configurations')}}", checked: ($.inArray("view-payroll-batch", result) >= 0) },
+                                        { id: "view-deduction-preview", text: {{ \Illuminate\Support\Js::from(__('Deduction Preview (PF, ESI, PT)')) }}, checked: ($.inArray("view-deduction-preview", result) >= 0) },
+                                        { id: "view-pt-slabs", text: "{{__('PT Slabs Setup')}}", checked: ($.inArray("view-pt-slabs", result) >= 0) },
+                                        { id: "view-tax-configuration", text: "{{__('Tax Configuration')}}", checked: ($.inArray("view-tax-configuration", result) >= 0) }
                                     ]
                                 },
                                 {
