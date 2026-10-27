@@ -204,7 +204,7 @@ class LeaveController extends Controller
                 }
 
                 // 8. Leave Balance Check
-                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type);
+                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type, $startDate);
                 if (!$leaveType->allow_exceed && $totalDays > $balance) {
                     return response()->json(['errors' => [__('Insufficient leave balance. Available: :balance, Requested: :requested', ['balance' => $balance, 'requested' => $totalDays])]]);
                 }
@@ -238,7 +238,7 @@ class LeaveController extends Controller
                 if ($finalStatus == 'approved') {
                     $balanceModel = EmployeeLeaveBalance::where('employee_id', $request->employee_id)
                         ->where('leave_type_id', $request->leave_type)
-                        ->where('year', $startDate->year)
+                        ->where('year', app(\App\Services\LeaveBalanceService::class)->leaveYear($leaveType, $startDate))
                         ->first();
                     
                     if ($balanceModel) {

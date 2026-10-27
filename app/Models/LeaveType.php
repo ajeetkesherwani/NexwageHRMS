@@ -95,9 +95,12 @@ class LeaveType extends Model
             case 'monthly':
                 if (!$this->allocation_day)
                     return null;
-                $date = $now->copy()->day($this->allocation_day);
+                // Day 29-31 falls back to the month's last day (e.g. 30 -> 28/29 Feb)
+                $date = $now->copy()->startOfMonth();
+                $date->day(min($this->allocation_day, $date->daysInMonth));
                 if ($date->isPast()) {
-                    $date->addMonth();
+                    $date = $now->copy()->startOfMonth()->addMonthNoOverflow();
+                    $date->day(min($this->allocation_day, $date->daysInMonth));
                 }
                 return $date->format('Y-m-d');
 

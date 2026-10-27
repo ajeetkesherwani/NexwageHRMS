@@ -128,15 +128,22 @@ class leave extends Model
             ->exists();
     }
 
-    public static function getLeaveBalance($employeeId, $leaveTypeId)
+    /**
+     * Remaining balance for the leave year that contains $date (default: today).
+     * Recalculates credits first so accrual / carry forward is always up to date.
+     */
+    public static function getLeaveBalance($employeeId, $leaveTypeId, $date = null)
     {
-        $year = Carbon::now()->year;
-        $balance = EmployeeLeaveBalance::where('employee_id', $employeeId)
-            ->where('leave_type_id', $leaveTypeId)
-            ->where('year', $year)
-            ->first();
+        $employee = Employee::find($employeeId);
+        $leaveType = LeaveType::find($leaveTypeId);
 
-        return $balance ? $balance->remaining : 0;
+        if (! $employee || ! $leaveType) {
+            return 0;
+        }
+
+        return app(\App\Services\LeaveBalanceService::class)
+            ->refresh($leaveType, $employee, $date)
+            ->remaining;
     }
 
 }

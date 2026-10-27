@@ -41,6 +41,8 @@ class Kernel extends ConsoleKernel
         // Process the previous completed day after the attendance audit so employees
         // with no punch-in receive an absent record and the configured policy action.
         $schedule->command('hrms:mark-missed-absent')->dailyAt('00:10');
+        // Monthly/accrual leave credits and carry forward into the new leave year
+        $schedule->command('hrms:sync-leave-balances')->dailyAt('00:20');
 
         // Production Hardening: Daily Backups
         $schedule->call(function () {

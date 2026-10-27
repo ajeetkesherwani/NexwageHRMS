@@ -1250,24 +1250,8 @@ class EmployeeController extends Controller
 
     protected function initializeLeaveBalancesForEmployee($employee)
     {
-        $currentYear = Carbon::now()->year;
-
-        $joiningDate = $employee->joining_date
-            ? Carbon::parse($employee->joining_date)
-            : Carbon::now();
-
-        $isNewJoinerThisYear = ($joiningDate->year === $currentYear);
-
-        // Day-based pro-rata (more accurate)
-        $yearEnd = Carbon::create($currentYear, 12, 31);
-        $daysInYear = $joiningDate->isLeapYear() ? 366 : 365;
-        $remainingDays = $joiningDate->diffInDays($yearEnd) + 1;
-        $proRataFactor = $remainingDays / $daysInYear;
-
-        // Quarter calculation (accurate)
-        $joiningMonth = $joiningDate->month;
-        $currentQuarter = ceil($joiningMonth / 3);
-        $remainingQuarters = 4 - $currentQuarter + 1;
+        // Credits, pro-rata, accrual and carry forward are handled by LeaveBalanceService
+        $balanceService = app(\App\Services\LeaveBalanceService::class);
 
         $leaveTypes = LeaveType::where('company_id', $employee->company_id)
             ->orWhereNull('company_id')
@@ -1277,86 +1261,7 @@ class EmployeeController extends Controller
 
         try {
             foreach ($leaveTypes as $leaveType) {
-
-                $allocationValue = (float) $leaveType->allocation_value;
-                $openingBalance = 0;
-
-                // Fetch existing record (safer than DB::raw)
-                $existing = DB::table('employee_leave_balances')
-                    ->where('employee_id', $employee->id)
-                    ->where('leave_type_id', $leaveType->id)
-                    ->where('year', $currentYear)
-                    ->first();
-
-                // Prevent overriding if already used
-                if ($existing && $existing->used > 0) {
-                    continue;
-                }
-
-                // 🚫 Accrual-based leaves → NO upfront allocation
-                if ($leaveType->is_accrual_based) {
-                    $openingBalance = 0;
-                } else {
-
-                    switch ($leaveType->allocation_frequency) {
-
-                        case 'onboarding':
-                            // Only once in joining year
-                            if ($isNewJoinerThisYear && !$existing) {
-                                if ($leaveType->pro_rata_applicable) {
-                                    $openingBalance = $allocationValue * $proRataFactor;
-                                } else {
-                                    $openingBalance = $allocationValue;
-                                }
-                            }
-                            break;
-
-                        case 'monthly':
-                            // If NOT accrual-based → allow upfront pro-rata
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = $allocationValue * $proRataFactor;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-
-                        case 'quarterly':
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = ($allocationValue / 4) * $remainingQuarters;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-
-                        case 'yearly':
-                        default:
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = $allocationValue * $proRataFactor;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-                    }
-                }
-
-                $openingBalance = round($openingBalance, 2);
-
-                // Calculate remaining
-                $used = $existing->used ?? 0;
-                $remaining = max($openingBalance - $used, 0);
-
-                DB::table('employee_leave_balances')->updateOrInsert(
-                    [
-                        'employee_id' => $employee->id,
-                        'leave_type_id' => $leaveType->id,
-                        'year' => $currentYear,
-                    ],
-                    [
-                        'opening_balance' => $openingBalance,
-                        'remaining' => $remaining,
-                        'updated_at' => now(),
-                    ]
-                );
+                $balanceService->refresh($leaveType, $employee);
             }
 
             $this->syncEmployeeLeaveTypeDetailFromMasters($employee);
