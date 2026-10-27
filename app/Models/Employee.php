@@ -141,6 +141,16 @@ class Employee extends Model
 		return $this->hasOne('App\Models\status', 'id', 'status_id');
 	}
 
+	// Employee statuses (Settings > Employee Status) that are not allowed to apply for leave.
+	public const LEAVE_BLOCKED_STATUSES = ['inactive', 'blocked', 'terminated', 'resigned'];
+
+	public function isLeaveBlockedByStatus(): bool
+	{
+		$title = strtolower(trim($this->status->status_title ?? ''));
+
+		return in_array($title, self::LEAVE_BLOCKED_STATUSES, true);
+	}
+
 	public function user()
 	{
 		return $this->hasOne('App\Models\User', 'id', 'id');

@@ -156,6 +156,11 @@ class LeaveController extends Controller
                 $endDate = Carbon::parse($request->end_date);
                 $isHalfDay = $request->has('is_half_day');
 
+                // Employee status restriction (Inactive / Blocked / Terminated / Resigned)
+                if ($employee->isLeaveBlockedByStatus()) {
+                    return response()->json(['errors' => [__('Leave cannot be applied for an employee with status: :status', ['status' => $employee->status->status_title])]]);
+                }
+
                 // 1. Future Date Only (optional, but good practice)
                 if ($startDate->isPast() && !$startDate->isToday()) {
                     return response()->json(['errors' => [__('You cannot apply for leave in the past')]]);

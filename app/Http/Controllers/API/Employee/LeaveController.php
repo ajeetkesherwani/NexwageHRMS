@@ -172,6 +172,14 @@ class LeaveController extends Controller
             ], 404);
         }
 
+        // Employee status restriction (Inactive / Blocked / Terminated / Resigned)
+        if ($employee->isLeaveBlockedByStatus()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Leave cannot be applied for an employee with status: ' . $employee->status->status_title . '.'
+            ], 403);
+        }
+
         // 3. Process via Service
         try {
             $leaveRequest = $this->leaveService->applyLeave($employee, $request->all());
