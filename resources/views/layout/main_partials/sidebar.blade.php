@@ -1,14 +1,14 @@
 @php
-    $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
+$general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
 @endphp
 <nav class="side-navbar">
     <div class="sidebar-user-info text-center pt-4 pb-3">
         @if(!empty(auth()->user()->profile_photo))
-            <img src="{{ asset('uploads/profile_photos/' . auth()->user()->profile_photo) }}" alt="Profile"
-                class="img-fluid " style="width: 90%; height:50px; margin: 0 auto;">
+        <img src="{{ asset('uploads/profile_photos/' . auth()->user()->profile_photo) }}" alt="Profile"
+            class="img-fluid " style="width: 90%; height:50px; margin: 0 auto;">
         @else
-            <img src="{{ asset('uploads/profile_photos/avatar.jpg') }}" alt="Profile" class="img-fluid "
-                style="width: 90%; height:50px; margin: 0 auto;">
+        <img src="{{ asset('uploads/profile_photos/avatar.jpg') }}" alt="Profile" class="img-fluid "
+            style="width: 90%; height:50px; margin: 0 auto;">
         @endif
         <h5 class="mt-2 mb-0">{{ auth()->user()->first_name }}</h5>
     </div>
@@ -16,340 +16,379 @@
         <ul id="side-main-menu" class="side-menu list-unstyled">
 
             @if(auth()->user()->role_users_id == 1)
-                <li class="{{ (request()->is('admin/dashboard*')) ? 'active' : '' }}"><a
-                        href="{{route('admin.dashboard')}}"> <i
-                            class="dripicons-meter"></i><span>{{trans('file.Dashboard')}}</span></a>
-                </li>
+            <li class="{{ (request()->is('admin/dashboard*')) ? 'active' : '' }}"><a
+                    href="{{route('admin.dashboard')}}"> <i
+                        class="dripicons-meter"></i><span>{{trans('file.Dashboard')}}</span></a>
+            </li>
             @else
-                <li class="{{ (request()->is('employee/dashboard*')) ? 'active' : '' }}"><a
-                        href="{{url('/employee/dashboard')}}"> <i
-                            class="dripicons-meter"></i><span>{{trans('file.Dashboard')}}</span></a>
-                </li>
+            <li class="{{ (request()->is('employee/dashboard*')) ? 'active' : '' }}"><a
+                    href="{{url('/employee/dashboard')}}"> <i
+                        class="dripicons-meter"></i><span>{{trans('file.Dashboard')}}</span></a>
+            </li>
             @endif
 
             @can('user')
-                <li
-                    class="has-dropdown @if(request()->is('user*')){{ (request()->is('user*')) ? 'active' : '' }}@elseif(request()->is('add-user*')){{ (request()->is('add-user*')) ? 'active' : '' }}@endif">
-                    @if(auth()->user()->can('view-user'))
-                        <a href="#users" aria-expanded="false" data-toggle="collapse">
-                            <i class="dripicons-user"></i>
-                            <span>{{trans('file.User')}}</span>
-                        </a>
-                    @endif
-                    <ul id="users" class="collapse list-unstyled ">
-                        @can('view-user')
-                            <li id="users-menu"><a href="{{route('users-list')}}">{{__('Users List')}}</a></li>
-                        @endcan
-                        {{-- @can('role-access-user')
-                        <li id="user-roles"><a href={{route('user-roles')}}>{{__('User Roles and Access')}}</a></li>
-                        @endcan --}}
-                        <!-- @can('role-access-user')
+            <li
+                class="has-dropdown @if(request()->is('user*')){{ (request()->is('user*')) ? 'active' : '' }}@elseif(request()->is('add-user*')){{ (request()->is('add-user*')) ? 'active' : '' }}@endif">
+                @if(auth()->user()->can('view-user'))
+                <a href="#users" aria-expanded="false" data-toggle="collapse">
+                    <i class="dripicons-user"></i>
+                    <span>{{trans('file.User')}}</span>
+                </a>
+                @endif
+                <ul id="users" class="collapse list-unstyled ">
+                    @can('view-user')
+                    <li id="users-menu"><a href="{{route('users-list')}}">{{__('Users List')}}</a></li>
+                    @endcan
+                    {{-- @can('role-access-user')
+                        <li id="user-roles"><a href={{route('user-roles')}}>{{__('User Roles and Access')}}</a>
+            </li>
+            @endcan --}}
+            <!-- @can('role-access-user')
                                                                             <li id="user-roles"><a
                                                                                         href={{route('user-roles')}}>{{__('Assign Role')}}</a></li>
                                                                         @endcan -->
-                        @can('last-login-user')
-                            <li id="user-last-login"><a href="{{route('login-info')}}">{{__('Users Last Login')}}</a>
-                            </li>
-                        @endcan
-
-                    </ul>
-                </li>
+            @can('last-login-user')
+            <li id="user-last-login"><a href="{{route('login-info')}}">{{__('Users Last Login')}}</a>
+            </li>
             @endcan
 
-            @can('view-details-employee')
-                <li class="has-dropdown {{ (request()->is('staff*')) ? 'active' : '' }}">
-                    <a href="#employees" aria-expanded="false" data-toggle="collapse"> <i
-                            class="dripicons-user-group"></i><span>{{trans('file.Employees')}}</span></a>
-                    <ul id="employees" class="collapse list-unstyled ">
-                        @can('view-details-employee')
-                            <li id="employee_list"><a href="{{route('employees.index')}}">{{__('Employee Lists')}}</a></li>
-                        @endcan
-                        @can('import-employee')
-                            <li id="user-import"><a href="{{route('employees.import')}}">{{__('Import Employees')}}</a>
-                            </li>
-                        @endcan
-                    </ul>
+        </ul>
+        </li>
+        @endcan
+
+        @can('view-details-employee')
+        <li class="has-dropdown {{ (request()->is('staff*')) ? 'active' : '' }}">
+            <a href="#employees" aria-expanded="false" data-toggle="collapse"> <i
+                    class="dripicons-user-group"></i><span>{{trans('file.Employees')}}</span></a>
+            <ul id="employees" class="collapse list-unstyled ">
+                @can('view-details-employee')
+                <li id="employee_list"><a href="{{route('employees.index')}}">{{__('Employee Lists')}}</a></li>
+                @endcan
+                @can('import-employee')
+                <li id="user-import"><a href="{{route('employees.import')}}">{{__('Import Employees')}}</a>
                 </li>
-            @endcan
+                @endcan
+            </ul>
+        </li>
+        @endcan
 
-            @can('customize-setting')
-                <li class="has-dropdown {{ (request()->is('settings*')) ? 'active' : '' }}">
+        @can('customize-setting')
+        <li class="has-dropdown {{ (request()->is('settings*')) ? 'active' : '' }}">
 
 
-                    @if(auth()->user()->canAny(['view-role', 'view-general-setting', 'access-language', 'access-variable_type', 'access-variable_method', 'view-payroll-components', 'view-allowance-master', 'view-perquisite-master', 'view-attendance-policies', 'view-ot-rules']))
-                        <a href="#Customize_settings" aria-expanded="false" data-toggle="collapse">
-                            <i class="dripicons-toggles"></i><span>{{__('Customize Setting')}}</span>
-                        </a>
-                    @endif
-                    {{-- <a href="#Customize_settings" aria-expanded="false" data-toggle="collapse">
+            @if(auth()->user()->canAny(['view-role', 'view-general-setting', 'access-language', 'access-variable_type', 'access-variable_method', 'view-payroll-components', 'view-allowance-master', 'view-perquisite-master', 'view-attendance-policies', 'view-ot-rules']))
+            <a href="#Customize_settings" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-toggles"></i><span>{{__('Customize Setting')}}</span>
+            </a>
+            @endif
+            {{-- <a href="#Customize_settings" aria-expanded="false" data-toggle="collapse">
                         <i class="dripicons-toggles"></i><span>{{__('Customize Setting')}}</span>
-                    </a> --}}
+            </a> --}}
 
-                    <ul id="Customize_settings" class="collapse list-unstyled ">
-                        @can('view-role')
-                            <li id="roles"><a href="{{route('roles.index')}}">{{__('Roles and Access')}}</a></li>
-                        @endcan
-                        @can('view-general-setting')
-                            <li id="general_settings"><a
-                                    href="{{route('general_settings.index')}}">{{__('General Settings')}}</a>
-                            </li>
-                        @endcan
+            <ul id="Customize_settings" class="collapse list-unstyled ">
+                @can('view-role')
+                <li id="roles"><a href="{{route('roles.index')}}">{{__('Roles and Access')}}</a></li>
+                @endcan
+                @can('view-general-setting')
+                <li id="general_settings"><a
+                        href="{{route('general_settings.index')}}">{{__('General Settings')}}</a>
+                </li>
+                @endcan
 
-                        <!-- @can('view-mail-setting')
+                <!-- @can('view-mail-setting')
                                                                             <li id="mail_setting"><a
                                                                                         href="{{route('setting.mail')}}">{{__('Mail Setting')}}</a>
                                                                             </li>
                                                                         @endcan -->
 
-                        <!-- @can('access-language')
+                <!-- @can('access-language')
                                                                             <li id="language_switch"><a
                                                                                         href="{{route('languages.translations.index','English')}}">{{__('Language Settings')}}</a>
                                                                             </li>
                                                                         @endcan -->
 
-                        @can('access-variable_type')
-                            <li id="variable_type"><a href="{{route('variables.index')}}">{{__('Variable Type')}}</a>
-                            </li>
-                        @endcan
-                        @can('view-payroll-components')
-                            <li id="salary_components"><a
-                                    href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
-                        @endcan
-                        @can('view-allowance-master')
-                            <li id="allowance_master"><a
-                                    href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
-                        @endcan
-                        @can('view-perquisite-master')
-                            <li id="perquisite_definitions"><a
-                                    href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
-                        @endcan
-                        {{-- <li id="designation_salary_defaults"><a
+                @can('access-variable_type')
+                <li id="variable_type"><a href="{{route('variables.index')}}">{{__('Variable Type')}}</a>
+                </li>
+                @endcan
+                @can('view-payroll-components')
+                <li id="salary_components"><a
+                        href="{{ route('salary_components.index') }}">{{ __('Payroll Components') }}</a></li>
+                @endcan
+                @can('view-allowance-master')
+                <li id="allowance_master"><a
+                        href="{{ route('allowance_master.index') }}">{{ __('Allowance Master') }}</a></li>
+                @endcan
+                @can('view-perquisite-master')
+                <li id="perquisite_definitions"><a
+                        href="{{ route('perquisite_definitions.index') }}">{{ __('Perquisite Master') }}</a></li>
+                @endcan
+                {{-- <li id="designation_salary_defaults"><a
                                 href="{{ route('designation_salary_defaults.index') }}">{{ __('Designation Salary Defaults')
-                                }}</a></li> --}}
-                        {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary
+                                }}</a>
+        </li> --}}
+        {{-- <li id="salary_structures"><a href="{{ route('salary_structures.index') }}">{{ __('Salary
                                 Structure') }}</a></li> --}}
-                        {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{
+        {{-- <li id="employee_salary_assign"><a href="{{ route('employee_salary_assign.index') }}">{{
                                 __('Assign Employee Salary') }}</a></li> --}}
-                        @can('access-variable_method')
-                            <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
-                            </li>
-                        @endcan
-                        @can('view-attendance-policies')
-                            <li id="attendance_policies"><a
-                                    href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
-                        @endcan
-                        @can('view-ot-rules')
-                            <li id="attendance_policy_ot_rules"><a
-                                    href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
-                        @endcan
-                        <!-- @can('view-general-setting')
+        @can('access-variable_method')
+        <li id="variable_method"><a href="{{route('variables_method.index')}}">{{__('Variable Method')}}</a>
+        </li>
+        @endcan
+        @can('view-attendance-policies')
+        <li id="attendance_policies"><a
+                href="{{ route('attendance_policies.index') }}">{{ __('Attendance Policies') }}</a></li>
+        @endcan
+        @can('view-ot-rules')
+        <li id="attendance_policy_ot_rules"><a
+                href="{{ route('attendance_policy_ot_rules.index') }}">{{ __('OT Rules') }}</a></li>
+        @endcan
+        <!-- @can('view-general-setting')
                                                                             <li id="ip_setting"><a href="{{route('ip_setting.index')}}">{{__('IP Settings')}}</a></li>
                                                                         @endcan -->
 
-                    </ul>
-                </li>
+        </ul>
+        </li>
+        @endcan
+
+        @can('core_hr')
+        <li class="has-dropdown {{ (request()->is('core_hr*')) ? 'active' : '' }}">
+
+            @if(auth()->user()->can('view-promotion')||auth()->user()->can('view-award') || auth()->user()->can('view-travel')||auth()->user()->can('view-transfer')||auth()->user()->can('view-resignation')||auth()->user()->can('view-complaint')||auth()->user()->can('view-warning')||auth()->user()->can('view-termination'))
+            <a href="#Core_hr" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
+            </a>
             @endcan
 
-            <!-- @can('core_hr')
-                    <li class="has-dropdown {{ (request()->is('core_hr*')) ? 'active' : '' }}">
+            <ul id="Core_hr" class="collapse list-unstyled">
 
-                        @if(auth()->user()->can('view-promotion')||auth()->user()->can('view-award') || auth()->user()->can('view-travel')||auth()->user()->can('view-transfer')||auth()->user()->can('view-resignation')||auth()->user()->can('view-complaint')||auth()->user()->can('view-warning')||auth()->user()->can('view-termination'))
-                            <a href="#Core_hr" aria-expanded="false" data-toggle="collapse">
-                                <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
-                            </a>
-                        @endcan
-
-                        <ul id="Core_hr" class="collapse list-unstyled">
-
-                            @can('view-promotion')
-                                <li id="promotion"><a
-                                            href="{{route('promotions.index')}}">{{trans('file.Promotion')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-award')
-                                <li id="award"><a href="{{route('awards.index')}}">{{trans('file.Award')}}</a></li>
-                            @endcan
-                            @can('view-travel')
-                                <li id="travel"><a href="{{route('travels.index')}}">{{trans('file.Travel')}}</a></li>
-                            @endcan
-                            @can('view-transfer')
-                                <li id="transfer"><a href="{{route('transfers.index')}}">{{trans('file.Transfer')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-resignation')
-                                <li id="resignation"><a
-                                            href="{{route('resignations.index')}}">{{trans('file.Resignations')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-complaint')
-                                <li id="complaint"><a
-                                            href="{{route('complaints.index')}}">{{trans('file.Complaints')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-warning')
-                                <li id="warning"><a href="{{route('warnings.index')}}">{{trans('file.Warnings')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-termination')
-                                <li id="termination"><a
-                                            href="{{route('terminations.index')}}">{{trans('file.Terminations')}}</a>
-                                </li>
-                            @endcan
-
-                        </ul>
-                    </li>
+                <!-- @can('view-promotion')
+                <li id="promotion"><a
+                        href="{{route('promotions.index')}}">{{trans('file.Promotion')}}</a>
+                </li>
                 @endcan -->
-
-
-            @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
-                <li
-                    class="has-dropdown {{ (request()->is('reimbursements*') || request()->is('reimbursement_categories*')) ? 'active' : '' }}">
-                    <a href="#Core_hr_menu" aria-expanded="false" data-toggle="collapse">
-                        <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
-                    </a>
-                    <ul id="Core_hr_menu" class="collapse list-unstyled">
-                        <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a>
-                        </li>
-                        <li id="reimbursement_categories"><a
-                                href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
-                    </ul>
+                @can('view-award')
+                <li id="award"><a href="{{route('awards.index')}}">{{trans('file.Award')}}</a></li>
+                <!-- @endcan
+                @can('view-travel')
+                <li id="travel"><a href="{{route('travels.index')}}">{{trans('file.Travel')}}</a></li>
+                @endcan
+                @can('view-transfer')
+                <li id="transfer"><a href="{{route('transfers.index')}}">{{trans('file.Transfer')}}</a>
                 </li>
-            @else
-                <li class="has-dropdown {{ (request()->is('employee-reimbursements*')) ? 'active' : '' }}">
-                    <a href="#Self_Service_menu" aria-expanded="false" data-toggle="collapse">
-                        <i class="dripicons-user"></i><span>{{__('Self Service')}}</span>
-                    </a>
-                    <ul id="Self_Service_menu" class="collapse list-unstyled">
-                        <li id="employee_reimbursements"><a
-                                href="{{url('employee-reimbursements')}}">{{__('Reimbursements')}}</a></li>
-                    </ul>
+                @endcan
+                @can('view-resignation')
+                <li id="resignation"><a
+                        href="{{route('resignations.index')}}">{{trans('file.Resignations')}}</a>
                 </li>
-            @endif
-
-            <li class="has-dropdown {{ (request()->is('organization*')) ? 'active' : '' }}"><a href="#Organization"
-                    aria-expanded="false" data-toggle="collapse">
-                    <i class="dripicons-view-thumb"></i><span>{{trans('file.Organization')}}</span></a>
-                <ul id="Organization" class="collapse list-unstyled ">
-                    @can('view-company')
-                        <li id="company"><a href="{{route('companies.index')}}">{{trans('file.Branch')}}</a></li>
-                        <li id="financial_year"><a href="{{route('financial-years.index')}}">{{__('Financial Year')}}</a>
-                        </li>
-                    @endcan
-                    <!-- @can('view-sub-branch') -->
-                    <!-- <li id="sub-branch"><a href="{{route('sub-branches.index')}}">{{trans('file.Sub Branch')}}</a></li> -->
-                    <!-- @endcan -->
-                    @can('view-department')
-                        <li id="department"><a href="{{route('departments.index')}}">{{trans('file.Department')}}</a>
-                        </li>
-                    @endcan
-
-                    @can('view-location')
-                        <li id="location"><a href="{{route('locations.index')}}">{{trans('file.Location')}}</a></li>
-                    @endcan
-                    @can('view-designation')
-                        <li id="designation"><a href="{{route('designations.index')}}">{{trans('file.Designation')}}</a>
-                        </li>
-                    @endcan
-
-
-                    <li id="announcements"><a
-                            href="{{route('announcements.index')}}">{{trans('file.Announcements')}}</a></li>
-
-
-
-                    <li id="company_policy"><a href="{{route('policy.index')}}">{{__('Company Policy')}}</a></li>
-
-                </ul>
-            </li>
-
-            @can('timesheet')
-                <li class="has-dropdown {{ (request()->is('timesheet*')) ? 'active' : '' }}">
-                    <a href="#Timesheets" aria-expanded="false" data-toggle="collapse">
-                        <i class="dripicons-clock"></i><span>{{trans('file.Timesheets')}}</span></a>
-                    <ul id="Timesheets" class="collapse list-unstyled ">
-                        @can('view-attendance')
-                            <li id="attendance"><a href="{{route('attendances.index')}}">{{trans('file.Attendances')}}</a>
-                            </li>
-                            <li id="date_wise_attendance"><a href="{{route('date_wise_attendances.index')}}">
-                                    {{__('Date wise Attendances')}}</a>
-                            </li>
-
-
-                            <li id="monthly_attendance"><a href="{{route('monthly_attendances.index')}}">
-                                    {{__('Monthly Attendances')}}</a>
-                            </li>
-                        @endcan
-
-                        @can('edit-attendance')
-                            <li id="update_attendance"><a href="{{route('update_attendances.index')}}">
-                                    {{__('Add/Update Attendances')}}</a>
-                            </li>
-                        @endcan
-
-                        @can('import-attendance')
-                            <li id="import_attendance"><a href="{{route('attendances.import')}}">
-                                    {{__('Import Attendances')}}</a>
-                            </li>
-                        @endcan
-                        @can('view-office_shift')
-                            <li id="office_shift"><a href="{{route('office_shift.index')}}">{{__('Office Shift')}}</a>
-                            </li>
-                        @endcan
-                        @can('view-holiday')
-                            <li id="holiday"><a href="{{route('holidays.index')}}">{{__('Manage Holiday')}}</a></li>
-                        @endcan
-                        @can('view-leave')
-                            <li id="leave"><a href="{{route('leaves.index')}}">{{__('Manage Leaves')}}</a></li>
-                        @endcan
-                        @can('approve-overtime')
-                            <li id="overtime_requests"
-                                class="{{ (request()->is('timesheet/overtime-requests*')) ? 'active' : '' }}">
-                                <a href="{{ route('overtime.index') }}">{{__('Overtime Requests')}}</a>
-                            </li>
-                        @endcan
-                    </ul>
+                @endcan
+                @can('view-complaint')
+                <li id="complaint"><a
+                        href="{{route('complaints.index')}}">{{trans('file.Complaints')}}</a>
                 </li>
-            @endcan
+                @endcan -->
+                @can('view-warning')
+                <li id="warning"><a href="{{route('warnings.index')}}">{{trans('file.Warnings')}}</a>
+                </li>
+                @endcan
+                <!-- @can('view-termination')
+                <li id="termination"><a
+                        href="{{route('terminations.index')}}">{{trans('file.Terminations')}}</a>
+                </li>
+                @endcan -->
+                @can('reimbursements')
+                <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a>
+                </li>
+                @endcan
+                @can('expense-categories')
+                <li id="reimbursement_categories"><a
+                        href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
+                @endcan
 
-            @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
+            </ul>
+        </li>
+        @endcan
+
+
+        <!-- @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
+        <li
+            class="has-dropdown {{ (request()->is('reimbursements*') || request()->is('reimbursement_categories*')) ? 'active' : '' }}">
+            <a href="#Core_hr_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
+            </a>
+            <ul id="Core_hr_menu" class="collapse list-unstyled">
+                <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a>
+                </li>
+                <li id="reimbursement_categories"><a
+                        href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
+            </ul>
+        </li> -->
+        @else
+        <li class="has-dropdown {{ (request()->is('employee-reimbursements*')) ? 'active' : '' }}">
+            <a href="#Self_Service_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-user"></i><span>{{__('Self Service')}}</span>
+            </a>
+            <ul id="Self_Service_menu" class="collapse list-unstyled">
+                <li id="employee_reimbursements"><a
+                        href="{{url('employee-reimbursements')}}">{{__('Reimbursements')}}</a></li>
+            </ul>
+        </li>
+        @endif
+
+        <li class="has-dropdown {{ (request()->is('organization*')) ? 'active' : '' }}"><a href="#Organization"
+                aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-view-thumb"></i><span>{{trans('file.Organization')}}</span></a>
+            <ul id="Organization" class="collapse list-unstyled ">
+                @can('view-company')
+                <li id="company"><a href="{{route('companies.index')}}">{{trans('file.Branch')}}</a></li>
+                <li id="financial_year"><a href="{{route('financial-years.index')}}">{{__('Financial Year')}}</a>
+                </li>
+                @endcan
+                <!-- @can('view-sub-branch') -->
+                <!-- <li id="sub-branch"><a href="{{route('sub-branches.index')}}">{{trans('file.Sub Branch')}}</a></li> -->
+                <!-- @endcan -->
+                @can('view-department')
+                <li id="department"><a href="{{route('departments.index')}}">{{trans('file.Department')}}</a>
+                </li>
+                @endcan
+
+                <!-- @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
                 <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
                     <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
                         <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
                     </a>
                     <ul id="Payroll" class="collapse list-unstyled ">
                         @can('view-payslip')
-                            <li id="payroll_pay"><a
-                                    href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                        <li id="payroll_pay"><a
+                                href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
                         @endcan
                         @can('view-automated-payroll-report')
-                            <li id="payroll_automated_report"><a
-                                    href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
-                            </li>
+                        <li id="payroll_automated_report"><a
+                                href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
+                        </li>
                         @endcan
                         @can('view-paylist')
-                            <li id="payment_history"><a
-                                    href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
+                        <li id="payment_history"><a
+                                href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
                         @endcan
                         @can('view-deduction-preview')
-                            <li id="payroll_calculator"><a
-                                    href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
-                            </li>
+                        <li id="payroll_calculator"><a
+                                href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
+                        </li>
                         @endcan
                         @can('view-pt-slabs')
-                            <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
-                            </li>
+                        <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
+                        </li>
                         @endcan
                         @can('view-tax-configuration')
-                            <li id="payroll_tax_configurations"><a
-                                    href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
-                            </li>
+                        <li id="payroll_tax_configurations"><a
+                                href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
+                        </li>
                         @endcan
                     </ul>
                 </li>
-            @endif
+                @endcan -->
 
 
-            <!-- @can('performance')
+                <li id="announcements"><a
+                        href="{{route('announcements.index')}}">{{trans('file.Announcements')}}</a></li>
+
+
+
+                <li id="company_policy"><a href="{{route('policy.index')}}">{{__('Company Policy')}}</a></li>
+
+            </ul>
+        </li>
+
+        @can('timesheet')
+        <li class="has-dropdown {{ (request()->is('timesheet*')) ? 'active' : '' }}">
+            <a href="#Timesheets" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-clock"></i><span>{{trans('file.Timesheets')}}</span></a>
+            <ul id="Timesheets" class="collapse list-unstyled ">
+                @can('view-attendance')
+                <li id="attendance"><a href="{{route('attendances.index')}}">{{trans('file.Attendances')}}</a>
+                </li>
+                <li id="date_wise_attendance"><a href="{{route('date_wise_attendances.index')}}">
+                        {{__('Date wise Attendances')}}</a>
+                </li>
+
+
+                <li id="monthly_attendance"><a href="{{route('monthly_attendances.index')}}">
+                        {{__('Monthly Attendances')}}</a>
+                </li>
+                @endcan
+
+                @can('edit-attendance')
+                <li id="update_attendance"><a href="{{route('update_attendances.index')}}">
+                        {{__('Add/Update Attendances')}}</a>
+                </li>
+                @endcan
+
+                @can('import-attendance')
+                <li id="import_attendance"><a href="{{route('attendances.import')}}">
+                        {{__('Import Attendances')}}</a>
+                </li>
+                @endcan
+                @can('view-office_shift')
+                <li id="office_shift"><a href="{{route('office_shift.index')}}">{{__('Office Shift')}}</a>
+                </li>
+                @endcan
+                @can('view-holiday')
+                <li id="holiday"><a href="{{route('holidays.index')}}">{{__('Manage Holiday')}}</a></li>
+                @endcan
+                @can('view-leave')
+                <li id="leave"><a href="{{route('leaves.index')}}">{{__('Manage Leaves')}}</a></li>
+                @endcan
+                @can('approve-overtime')
+                <li id="overtime_requests"
+                    class="{{ (request()->is('timesheet/overtime-requests*')) ? 'active' : '' }}">
+                    <a href="{{ route('overtime.index') }}">{{__('Overtime Requests')}}</a>
+                </li>
+                @endcan
+            </ul>
+        </li>
+        @endcan
+
+        @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
+        <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
+            <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
+            </a>
+            <ul id="Payroll" class="collapse list-unstyled ">
+                @can('view-payslip')
+                <li id="payroll_pay"><a
+                        href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                @endcan
+                @can('view-automated-payroll-report')
+                <li id="payroll_automated_report"><a
+                        href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
+                </li>
+                @endcan
+                @can('view-paylist')
+                <li id="payment_history"><a
+                        href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
+                @endcan
+                @can('view-deduction-preview')
+                <li id="payroll_calculator"><a
+                        href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
+                </li>
+                @endcan
+                @can('view-pt-slabs')
+                <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
+                </li>
+                @endcan
+                @can('view-tax-configuration')
+                <li id="payroll_tax_configurations"><a
+                        href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
+                </li>
+                @endcan
+            </ul>
+        </li>
+        @endcan
+
+
+        <!-- @can('performance')
                         <li class="has-dropdown {{ (request()->is('performance*')) ? 'active' : '' }}">
                             @if(auth()->user()->can('view-goal-type') || auth()->user()->can('view-goal-tracking') || auth()->user()->can('view-indicator') || auth()->user()->can('view-appraisal'))
                                 <a href="#performance" aria-expanded="false" data-toggle="collapse"> <i class="fa fa-bar-chart"></i>
@@ -380,75 +419,75 @@
                     </li>
                 @endcan -->
 
-            @can('hr_report')
-                <li class="has-dropdown {{ (request()->is('report*')) ? 'active' : '' }}">
-                    <a href="#HR_Reports" aria-expanded="false" data-toggle="collapse">
-                        <i class="dripicons-document"></i><span>{{__('HR Reports')}}</span></a>
-                    <ul id="HR_Reports" class="collapse list-unstyled ">
+        @can('hr_report')
+        <li class="has-dropdown {{ (request()->is('report*')) ? 'active' : '' }}">
+            <a href="#HR_Reports" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-document"></i><span>{{__('HR Reports')}}</span></a>
+            <ul id="HR_Reports" class="collapse list-unstyled ">
 
-                        @can('report-payslip')
-                            <li id="payslip_report"><a href="{{route('report.payslip')}}">{{__('Payslip Report')}}</a>
-                            </li>
-                        @endcan
+                @can('report-payslip')
+                <li id="payslip_report"><a href="{{route('report.payslip')}}">{{__('Payslip Report')}}</a>
+                </li>
+                @endcan
 
-                        <!--New added-->
-                        <li id="attendance"><a href="{{route('attendances.index')}}">{{__('Daily Attendances')}}</a></li>
-                        <li id="date_wise_attendance"><a href="{{route('date_wise_attendances.index')}}">
-                                {{__('Date wise Attendances')}}</a></li>
-                        <li id="monthly_attendance"><a href="{{route('monthly_attendances.index')}}">
-                                {{__('Monthly Attendances')}}</a></li>
-                        <!--New added End-->
+                <!--New added-->
+                <li id="attendance"><a href="{{route('attendances.index')}}">{{__('Daily Attendances')}}</a></li>
+                <li id="date_wise_attendance"><a href="{{route('date_wise_attendances.index')}}">
+                        {{__('Date wise Attendances')}}</a></li>
+                <li id="monthly_attendance"><a href="{{route('monthly_attendances.index')}}">
+                        {{__('Monthly Attendances')}}</a></li>
+                <!--New added End-->
 
-                        @can('report-attendance')
-                            <li id="attendance_report"><a href="{{route('report.attendance')}}">{{__('Attendance Report')}}</a>
-                            </li>
-                        @endcan
+                @can('report-attendance')
+                <li id="attendance_report"><a href="{{route('report.attendance')}}">{{__('Attendance Report')}}</a>
+                </li>
+                @endcan
 
-                        <!-- @can('report-training')
+                <!-- @can('report-training')
                                             <li id="training_report"><a href="{{route('report.training')}}">{{__('Training Report')}}</a>
                                             </li>
                                         @endcan -->
-                        <!-- @can('report-project')
+                <!-- @can('report-project')
                                             <li id="project_report"><a href="{{route('report.project')}}">{{__('Project Report')}}</a>
                                             </li>
                                         @endcan -->
-                        @can('report-task')
-                            <li id="task_report"><a href="{{route('report.task')}}">{{__('Task Report')}}</a></li>
-                        @endcan
-                        @can('report-employee')
-                            <li id="employees_report"><a href="{{route('report.employees')}}">{{__('Employees Report')}}</a>
-                            </li>
-                        @endcan
-                        <!-- @can('report-account')
+                @can('report-task')
+                <li id="task_report"><a href="{{route('report.task')}}">{{__('Task Report')}}</a></li>
+                @endcan
+                @can('report-employee')
+                <li id="employees_report"><a href="{{route('report.employees')}}">{{__('Employees Report')}}</a>
+                </li>
+                @endcan
+                <!-- @can('report-account')
                                                                             <li id="account_report"><a
                                                                                         href="{{route('report.account')}}">{{__('Account Report')}}</a>
                                                                             </li>
                                                                         @endcan -->
-                        <!-- @can('report-expense')
+                <!-- @can('report-expense')
                                                                             <li id="expense_report"><a
                                                                                         href="{{route('report.expense')}}">{{__('Expense Report')}}</a>
                                                                             </li>
                                                                         @endcan -->
-                        <!-- @can('report-deposit')
+                <!-- @can('report-deposit')
                                                                             <li id="deposit_report"><a
                                                                                         href="{{route('report.deposit')}}">{{__('Deposit Report')}}</a>
                                                                             </li>
                                                                         @endcan -->
-                        <!-- @can('report-transaction')
+                <!-- @can('report-transaction')
                                                                             <li id="transaction_report"><a
                                                                                         href="{{route('report.transaction')}}">{{__('Transaction Report')}}</a>
                                                                             </li>
                                                                         @endcan -->
 
-                        <!-- New -->
-                        <!-- @can('report-pension')
+                <!-- New -->
+                <!-- @can('report-pension')
                                                                             <li id="pension_report"><a href="{{route('report.pension')}}">{{__('Pension Report')}}</a></li>
                                                                         @endcan -->
-                    </ul>
-                </li>
-            @endcan
+            </ul>
+        </li>
+        @endcan
 
-            <!-- @can('recruitment')
+        <!-- @can('recruitment')
                     <li class="has-dropdown {{ (request()->is('recruitment*')) ? 'active' : '' }}">
 
                         @if(auth()->user()->can('view-job_post') || auth()->user()->can('view-job_candidate')|| auth()->user()->can('view-job_interview') || auth()->user()->can('view-cms'))
@@ -482,7 +521,7 @@
                     </li>
                 @endcan -->
 
-            <!-- @can('training_module')
+        <!-- @can('training_module')
                     <li class="has-dropdown @if(request()->is('training*')){{ (request()->is('training*')) ? 'active' : '' }}@elseif(request()->is('dynamic_variable/training_type*')){{ (request()->is('dynamic_variable/training_type*')) ? 'active' : '' }}@endif">
                         @if(auth()->user()->can('view-training') || auth()->user()->can('access-variable_type')|| auth()->user()->can('access-trainer'))
                             <a href="#Training" aria-expanded="false" data-toggle="collapse"> <i
@@ -509,7 +548,7 @@
                     </li>
                 @endcan -->
 
-            <!-- @can('event-meeting')
+        <!-- @can('event-meeting')
                     <li class="has-dropdown @if(request()->is('events*')){{ (request()->is('events*')) ? 'active' : '' }}@elseif(request()->is('meetings*')){{ (request()->is('meetings*')) ? 'active' : '' }}@endif">
 
                         @if(auth()->user()->can('view-event') || auth()->user()->can('view-meeting'))
@@ -532,52 +571,52 @@
                         @endcan
                     </li> -->
 
-            @can('project-management')
-                <li class="has-dropdown {{ (request()->is('project-management*')) ? 'active' : '' }}">
-                    @if(auth()->user()->can('view-project') || auth()->user()->can('view-task') || auth()->user()->can('client') || auth()->user()->can('view-invoice'))
-                        <a href="#Project_Management" aria-expanded="false" data-toggle="collapse">
-                            <i class="dripicons-checklist"></i><span>{{__('Project Management')}}</span>
-                        </a>
-                    @endcan
-                    <ul id="Project_Management" class="collapse list-unstyled ">
-                        @can('view-project')
-                            <li id="projects"><a
-                                        href="{{route('projects.index')}}">{{trans(('file.Projects'))}}</a>
-                            </li>
-                        @endcan
-                        @can('view-task')
-                            <li id="tasks"><a
-                                        href="{{route('tasks.index')}}">{{trans(('file.Tasks'))}}</a>
-                            </li>
-                        @endcan
-                        <!-- @can('client')
+        @can('project-management')
+        <li class="has-dropdown {{ (request()->is('project-management*')) ? 'active' : '' }}">
+            @if(auth()->user()->can('view-project') || auth()->user()->can('view-task') || auth()->user()->can('client') || auth()->user()->can('view-invoice'))
+            <a href="#Project_Management" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-checklist"></i><span>{{__('Project Management')}}</span>
+            </a>
+            @endcan
+            <ul id="Project_Management" class="collapse list-unstyled ">
+                @can('view-project')
+                <li id="projects"><a
+                        href="{{route('projects.index')}}">{{trans(('file.Projects'))}}</a>
+                </li>
+                @endcan
+                @can('view-task')
+                <li id="tasks"><a
+                        href="{{route('tasks.index')}}">{{trans(('file.Tasks'))}}</a>
+                </li>
+                @endcan
+                <!-- @can('client')
                             <li id="clients"><a
                                         href="{{route('clients.index')}}">{{trans(('file.Client'))}}</a>
                             </li>
                         @endcan -->
-                        <!-- @can('view-invoice')
+                <!-- @can('view-invoice')
                             <li id="invoices"><a
                                         href="{{route('invoices.index')}}">{{trans(('file.Invoice'))}}</a>
                             </li>
                         @endcan -->
-                        <!-- @can('access-variable_type')
+                <!-- @can('access-variable_type')
                             <li id="tax_type"><a
                                         href="{{route('tax_type.index')}}">{{__('Tax Type')}}</a>
                             </li>
                         @endcan -->
-                    </ul>
-                </li>
-            @endcan
+            </ul>
+        </li>
+        @endcan
 
-            @can('view-ticket')
-                <li class="{{ (request()->is('tickets*')) ? 'active' : '' }}">
-                    <a href="{{route('tickets.index')}}"> <i
-                            class="dripicons-ticket"></i><span>{{__('Support Tickets')}}</span>
-                    </a>
-                </li>
-            @endcan
+        @can('view-ticket')
+        <li class="{{ (request()->is('tickets*')) ? 'active' : '' }}">
+            <a href="{{route('tickets.index')}}"> <i
+                    class="dripicons-ticket"></i><span>{{__('Support Tickets')}}</span>
+            </a>
+        </li>
+        @endcan
 
-            <!-- @can('finance')
+        <!-- @can('finance')
                         <li class="has-dropdown {{ (request()->is('accounting*')) ? 'active' : '' }}">
 
                             @if(auth()->user()->can('view-account') || auth()->user()->can('view-payee') || auth()->user()->can('view-payer') ||auth()->user()->can('view-deposit')||auth()->user()->can('view-expense')||auth()->user()->can('view-transaction')||auth()->user()->can('view-balance_transfer'))
@@ -631,7 +670,7 @@
                         </li>
                     @endcan -->
 
-            <!-- @can('assets-and-category')
+        <!-- @can('assets-and-category')
                         <li class="has-dropdown @if(request()->is('assets*')){{ (request()->is('assets*')) ? 'active' : '' }}@elseif(request()->is('dynamic_variable/assets_category*')){{ (request()->is('dynamic_variable/assets_category*')) ? 'active' : '' }}@endif">
                             @if(auth()->user()->can('category') || auth()->user()->can('assets'))
                                 <a href="#assets" aria-expanded="false" data-toggle="collapse"> <i
@@ -652,14 +691,14 @@
                         </li>
                     @endcan -->
 
-            <!-- @if (config('auto_update.product_mode') === "DEVELOPER")
+        <!-- @if (config('auto_update.product_mode') === "DEVELOPER")
                         <li class="{{ (request()->is('developer-section*')) ? 'active' : '' }}"><a
                             href="{{route('admin.developer-section.index')}}">
                             <i class="dripicons-calendar"></i><span> {{__('Auto Update Setting')}}</span></a>
                         </li>
                     @endif -->
 
-            <!-- @can('file_module')
+        <!-- @can('file_module')
                         <li class="has-dropdown {{ (request()->is('file_manager*')) ? 'active' : '' }}">
 
                             @if(auth()->user()->can('view-file_manager') || auth()->user()->can('view-official_documents'))

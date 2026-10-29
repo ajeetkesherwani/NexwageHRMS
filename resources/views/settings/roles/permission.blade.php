@@ -145,6 +145,24 @@
                                 {
                                     id: "core_hr", text: "{{trans('Core HR')}}", expanded: true, checked: ($.inArray("core_hr", result) >= 0),
                                     items: [
+                                        {
+                                            id: "award", text: "{{trans('file.Award')}}", expanded: true, checked: ($.inArray("award", result) >= 0),
+                                            items: [
+                                                { id: "view-award", text: "{{__('View Award')}}", checked: ($.inArray("view-award", result) >= 0) },
+                                                { id: "store-award", text: "{{__('Add Award')}}", checked: ($.inArray("store-award", result) >= 0) },
+                                                { id: "edit-award", text: "{{__('Edit Award')}}", checked: ($.inArray("edit-award", result) >= 0) },
+                                                { id: "delete-award", text: "{{__('Delete Award')}}", checked: ($.inArray("delete-award", result) >= 0) }
+                                            ]
+                                        },
+                                        {
+                                            id: "warning", text: "{{trans('file.Warning')}}", expanded: true, checked: ($.inArray("warning", result) >= 0),
+                                            items: [
+                                                { id: "view-warning", text: "{{__('View Warning')}}", checked: ($.inArray("view-warning", result) >= 0) },
+                                                { id: "store-warning", text: "{{__('Add Warning')}}", checked: ($.inArray("store-warning", result) >= 0) },
+                                                { id: "edit-warning", text: "{{__('Edit Warning')}}", checked: ($.inArray("edit-warning", result) >= 0) },
+                                                { id: "delete-warning", text: "{{__('Delete Warning')}}", checked: ($.inArray("delete-warning", result) >= 0) }
+                                            ]
+                                        },
                                         { id: "view-reimbursements", text: "{{__('Reimbursements')}}", checked: ($.inArray("view-reimbursements", result) >= 0) },
                                         { id: "view-expense_categories", text: "{{__('Expense Categories')}}", checked: ($.inArray("view-expense_categories", result) >= 0) }
                                     ]
