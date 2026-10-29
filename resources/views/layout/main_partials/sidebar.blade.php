@@ -152,58 +152,66 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
         </li>
         @endcan
 
-        <!-- @can('core_hr')
-                    <li class="has-dropdown {{ (request()->is('core_hr*')) ? 'active' : '' }}">
+        @can('core_hr')
+        <li class="has-dropdown {{ (request()->is('core_hr*')) ? 'active' : '' }}">
 
-                        @if(auth()->user()->can('view-promotion')||auth()->user()->can('view-award') || auth()->user()->can('view-travel')||auth()->user()->can('view-transfer')||auth()->user()->can('view-resignation')||auth()->user()->can('view-complaint')||auth()->user()->can('view-warning')||auth()->user()->can('view-termination'))
-                            <a href="#Core_hr" aria-expanded="false" data-toggle="collapse">
-                                <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
-                            </a>
-                        @endcan
+            @if(auth()->user()->can('view-promotion')||auth()->user()->can('view-award') || auth()->user()->can('view-travel')||auth()->user()->can('view-transfer')||auth()->user()->can('view-resignation')||auth()->user()->can('view-complaint')||auth()->user()->can('view-warning')||auth()->user()->can('view-termination'))
+            <a href="#Core_hr" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-briefcase"></i><span>{{__('Core HR')}}</span>
+            </a>
+            @endcan
 
-                        <ul id="Core_hr" class="collapse list-unstyled">
+            <ul id="Core_hr" class="collapse list-unstyled">
 
-                            @can('view-promotion')
-                                <li id="promotion"><a
-                                            href="{{route('promotions.index')}}">{{trans('file.Promotion')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-award')
-                                <li id="award"><a href="{{route('awards.index')}}">{{trans('file.Award')}}</a></li>
-                            @endcan
-                            @can('view-travel')
-                                <li id="travel"><a href="{{route('travels.index')}}">{{trans('file.Travel')}}</a></li>
-                            @endcan
-                            @can('view-transfer')
-                                <li id="transfer"><a href="{{route('transfers.index')}}">{{trans('file.Transfer')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-resignation')
-                                <li id="resignation"><a
-                                            href="{{route('resignations.index')}}">{{trans('file.Resignations')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-complaint')
-                                <li id="complaint"><a
-                                            href="{{route('complaints.index')}}">{{trans('file.Complaints')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-warning')
-                                <li id="warning"><a href="{{route('warnings.index')}}">{{trans('file.Warnings')}}</a>
-                                </li>
-                            @endcan
-                            @can('view-termination')
-                                <li id="termination"><a
-                                            href="{{route('terminations.index')}}">{{trans('file.Terminations')}}</a>
-                                </li>
-                            @endcan
-
-                        </ul>
-                    </li>
+                <!-- @can('view-promotion')
+                <li id="promotion"><a
+                        href="{{route('promotions.index')}}">{{trans('file.Promotion')}}</a>
+                </li>
                 @endcan -->
+                @can('view-award')
+                <li id="award"><a href="{{route('awards.index')}}">{{trans('file.Award')}}</a></li>
+                <!-- @endcan
+                @can('view-travel')
+                <li id="travel"><a href="{{route('travels.index')}}">{{trans('file.Travel')}}</a></li>
+                @endcan
+                @can('view-transfer')
+                <li id="transfer"><a href="{{route('transfers.index')}}">{{trans('file.Transfer')}}</a>
+                </li>
+                @endcan
+                @can('view-resignation')
+                <li id="resignation"><a
+                        href="{{route('resignations.index')}}">{{trans('file.Resignations')}}</a>
+                </li>
+                @endcan
+                @can('view-complaint')
+                <li id="complaint"><a
+                        href="{{route('complaints.index')}}">{{trans('file.Complaints')}}</a>
+                </li>
+                @endcan -->
+                @can('view-warning')
+                <li id="warning"><a href="{{route('warnings.index')}}">{{trans('file.Warnings')}}</a>
+                </li>
+                @endcan
+                <!-- @can('view-termination')
+                <li id="termination"><a
+                        href="{{route('terminations.index')}}">{{trans('file.Terminations')}}</a>
+                </li>
+                @endcan -->
+                @can('reimbursements')
+                <li id="reimbursements"><a href="{{route('reimbursements.index')}}">{{__('Reimbursements')}}</a>
+                </li>
+                @endcan
+                @can('expense-categories')
+                <li id="reimbursement_categories"><a
+                        href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
+                @endcan
+
+            </ul>
+        </li>
+        @endcan
 
 
-        @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
+        <!-- @if(auth()->user()->role_users_id == 1 || auth()->user()->can('core_hr'))
         <li
             class="has-dropdown {{ (request()->is('reimbursements*') || request()->is('reimbursement_categories*')) ? 'active' : '' }}">
             <a href="#Core_hr_menu" aria-expanded="false" data-toggle="collapse">
@@ -215,7 +223,7 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
                 <li id="reimbursement_categories"><a
                         href="{{url('reimbursement_categories')}}">{{__('Expense Categories')}}</a></li>
             </ul>
-        </li>
+        </li> -->
         @else
         <li class="has-dropdown {{ (request()->is('employee-reimbursements*')) ? 'active' : '' }}">
             <a href="#Self_Service_menu" aria-expanded="false" data-toggle="collapse">
@@ -245,7 +253,7 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
                 </li>
                 @endcan
 
-                @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
+                <!-- @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
                 <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
                     <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
                         <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
@@ -280,7 +288,7 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
                         @endcan
                     </ul>
                 </li>
-                @endcan
+                @endcan -->
 
 
                 <li id="announcements"><a
@@ -342,7 +350,7 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
         </li>
         @endcan
 
-        @if(auth()->user()->company_id || auth()->user()->can('view-payslip') || auth()->user()->can('view-paylist') || auth()->user()->can('view-payroll-batch'))
+        @if(auth()->user()->canAny(['view-payslip', 'view-automated-payroll-report', 'view-paylist', 'view-payroll-batch', 'view-deduction-preview', 'view-pt-slabs', 'view-tax-configuration']))
         <li class="has-dropdown {{ (request()->is('payroll*')) ? 'active' : '' }}">
             <a href="#Payroll" aria-expanded="false" data-toggle="collapse">
                 <i class="dripicons-wallet"></i><span>{{ trans('file.Payroll') }}</span>
@@ -351,6 +359,8 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
                 @can('view-payslip')
                 <li id="payroll_pay"><a
                         href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a></li>
+                @endcan
+                @can('view-automated-payroll-report')
                 <li id="payroll_automated_report"><a
                         href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>
                 </li>
@@ -359,19 +369,23 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
                 <li id="payment_history"><a
                         href="{{ route('payment_history.index') }}">{{ __('Payment History') }}</a></li>
                 @endcan
-                @if(auth()->user()->company_id || auth()->user()->can('view-payroll-batch'))
+                @can('view-deduction-preview')
                 <li id="payroll_calculator"><a
                         href="{{ route('payroll.admin.calculator') }}">{{ __('Deduction Preview (PF/ESI/PT)') }}</a>
                 </li>
+                @endcan
+                @can('view-pt-slabs')
                 <li id="payroll_pt_slabs"><a href="{{ route('pt-slabs.index') }}">{{ __('PT Slabs Setup') }}</a>
                 </li>
+                @endcan
+                @can('view-tax-configuration')
                 <li id="payroll_tax_configurations"><a
                         href="{{ route('payroll.admin.tax-configurations.index') }}">{{ __('Tax Configurations') }}</a>
                 </li>
-                @endif
+                @endcan
             </ul>
         </li>
-        @endif
+        @endcan
 
 
         <!-- @can('performance')
