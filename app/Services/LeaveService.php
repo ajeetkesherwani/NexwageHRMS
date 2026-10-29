@@ -96,15 +96,8 @@ class LeaveService
             }
 
             // 7. Balance Check
-            $year = $startDate->year;
-            $balanceRecord = EmployeeLeaveBalance::where('employee_id', $employee->id)
-                ->where('leave_type_id', $leaveTypeId)
-                ->where('year', $year)
-                ->first();
-
-            if (!$balanceRecord) {
-                throw new Exception("Leave balance not initialized for this type in $year.");
-            }
+            // Recalculate credits (accrual / carry forward) for the leave year of this request
+            $balanceRecord = app(LeaveBalanceService::class)->refresh($leaveType, $employee, $startDate);
 
             // Check if account is allowed to exceed balance
             if (!$leaveType->allow_exceed && $balanceRecord->remaining < $totalDays) {
@@ -170,8 +163,9 @@ class LeaveService
         return DB::transaction(function () use ($leaveRequest, $employee) {
             // 1. Revert Balance
             $startDate = Carbon::parse($leaveRequest->getRawOriginal('start_date'));
-            $year = $startDate->year;
             $leaveTypeId = $leaveRequest->leave_type_id;
+            $leaveType = LeaveType::find($leaveTypeId);
+            $year = $leaveType ? app(LeaveBalanceService::class)->leaveYear($leaveType, $startDate) : $startDate->year;
             $totalDays = $leaveRequest->total_days;
 
             $balanceRecord = EmployeeLeaveBalance::where('employee_id', $employee->id)

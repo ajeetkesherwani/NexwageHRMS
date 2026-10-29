@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\FinanceBankCash;
 use App\Models\FinanceExpense;
@@ -34,7 +34,7 @@ class PayrollController extends Controller {
 	public function index(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = company::all();
+		$companies = Company::all();
 
 		$selected_date = empty($request->filter_month_year) ? now()->format('F-Y') : $request->filter_month_year;
 		$first_date = date('Y-m-d', strtotime('first day of ' . $selected_date));
@@ -1133,7 +1133,7 @@ class PayrollController extends Controller {
     protected function leaveDeductionMeta(Employee $employee, string $monthYear, float $basicSalary): array
     {
         $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
-        $company = company::find($employee->company_id);
+        $company = Company::find($employee->company_id);
         $basis = (string) ($company->lop_days_basis ?? 'month_days');
         $divisor = match ($basis) {
             'working_26' => 26,
@@ -1238,7 +1238,7 @@ class PayrollController extends Controller {
     {
         $monthStart = Carbon::parse('first day of '.$monthYear)->startOfDay();
         $monthEnd = Carbon::parse('last day of '.$monthYear)->endOfDay();
-        $company = company::find($employee->company_id);
+        $company = Company::find($employee->company_id);
         $minMinutes = max((int) ($company->overtime_min_minutes ?? 30), 0);
 
         $hours = (float) OvertimeRequest::where('employee_id', $employee->id)

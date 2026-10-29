@@ -11,7 +11,7 @@ use App\Models\EmployeeSalaryStructure;
 use App\Models\SalaryBasic;
 use App\Models\SalaryComponent;
 use App\Models\SalaryStructure;
-use App\Models\company;
+use App\Models\Company;
 use App\Services\Payroll\ComponentAmountResolver;
 use App\Services\Payroll\EmployeePayrollContextService;
 use App\Services\Payroll\PayrollMonthYearHelper;

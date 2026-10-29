@@ -15,8 +15,8 @@ Trait MonthlyWorkedHours {
 			$total = 0;
 			foreach ($employee->employeeAttendance as $a)
 			{
-				sscanf($a->total_work, '%d:%d', $hour, $min);
-				$total += $hour * 60 + $min;
+				sscanf($a->total_work ?? '00:00', '%d:%d', $hour, $min);
+				$total += (int)$hour * 60 + (int)$min;
 			}
 
 			if ($h = floor($total / 60))

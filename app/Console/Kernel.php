@@ -20,6 +20,7 @@ class Kernel extends ConsoleKernel
         Commands\OfficialDocumentExpiryReminder::class,
         Commands\EmployeeImmigrationExpiryReminder::class,
         Commands\AuditAttendanceLeave::class,
+        Commands\AutoPunchOut::class,
 
 	];
 
@@ -34,8 +35,14 @@ class Kernel extends ConsoleKernel
 		$schedule->command('document:expiry')->everyMinute();
         $schedule->command('officialDocument:expiry')->everyMinute();
         $schedule->command('employeeImmigration:expiry')->everyMinute();
-        $schedule->command('hrms:run-automated-payroll')->everyHour();
+        $schedule->command('payroll:process-scheduled')->everyMinute();
+        $schedule->command('hrms:auto-punch-out')->dailyAt('23:30');
         $schedule->command('hrms:audit-attendance-leave --auto-close-missed')->dailyAt('00:05');
+        // Process the previous completed day after the attendance audit so employees
+        // with no punch-in receive an absent record and the configured policy action.
+        $schedule->command('hrms:mark-missed-absent')->dailyAt('00:10');
+        // Monthly/accrual leave credits and carry forward into the new leave year
+        $schedule->command('hrms:sync-leave-balances')->dailyAt('00:20');
 
         // Production Hardening: Daily Backups
         $schedule->call(function () {

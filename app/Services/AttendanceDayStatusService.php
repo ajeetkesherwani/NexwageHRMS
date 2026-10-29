@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Attendance;
+use App\Models\AttendancePolicyLog;
 use App\Models\Employee;
 use App\Models\leave as Leave;
 use Carbon\Carbon;
@@ -34,7 +35,11 @@ class AttendanceDayStatusService
         try {
             return Carbon::createFromFormat($format, $date)->format('Y-m-d');
         } catch (\Exception $e) {
-            return Carbon::parse($date)->format('Y-m-d');
+            try {
+                return Carbon::parse($date)->format('Y-m-d');
+            } catch (\Exception $e) {
+                return ''; // Fallback for unparseable dates
+            }
         }
     }
 
@@ -139,7 +144,12 @@ class AttendanceDayStatusService
             return $this->result('P', trans('file.present'), true, false, false, false, false);
         }
 
-        $status = strtolower((string) ($primary->attendance_status ?? 'present'));
+        // A row without a real clock-in is not evidence of attendance. Legacy
+        // placeholder rows may have a null/default status, so resolve them absent.
+        $status = strtolower((string) ($primary->attendance_status ?? ($hasClockIn ? 'present' : 'absent')));
+        if (!$hasClockIn && !in_array($status, ['absent', 'half_day'], true)) {
+            $status = 'absent';
+        }
 
         return match ($status) {
             'half_day' => $this->result('HD', __('Half Day'), true, false, true, false, false),
@@ -186,7 +196,11 @@ class AttendanceDayStatusService
 
         $query->chunkById(100, function ($employees) use ($dateYmd, &$marked, &$skipped) {
             foreach ($employees as $employee) {
-                $resolved = $this->resolveDay($employee, $dateYmd, collect());
+                $dayAttendances = Attendance::where('employee_id', $employee->id)
+                    ->whereDate('attendance_date', $dateYmd)
+                    ->get();
+
+                $resolved = $this->resolveDay($employee, $dateYmd, $dayAttendances);
 
                 if ($resolved['is_pending'] || $resolved['code'] !== 'A') {
                     $skipped++;
@@ -194,39 +208,39 @@ class AttendanceDayStatusService
                     continue;
                 }
 
-                $exists = Attendance::where('employee_id', $employee->id)
-                    ->whereDate('attendance_date', $dateYmd)
-                    ->exists();
-
-                if ($exists) {
-                    $skipped++;
-
-                    continue;
+                $attendance = $dayAttendances->sortByDesc('id')->first();
+                if (!$attendance) {
+                    $attendance = Attendance::create([
+                        'employee_id' => $employee->id,
+                        'attendance_date' => $dateYmd,
+                        'clock_in' => '00:00',
+                        'clock_out' => '00:00',
+                        'clock_in_ip' => '',
+                        'clock_out_ip' => '',
+                        'clock_in_out' => 0,
+                        'time_late' => '00:00',
+                        'early_leaving' => '00:00',
+                        'overtime' => '00:00',
+                        'total_work' => '00:00',
+                        'total_rest' => '00:00',
+                        'attendance_status' => 'absent',
+                    ]);
+                } else {
+                    // Some legacy/manual flows create a placeholder without a punch.
+                    // Keep its metadata but normalize it to absent for payroll/reporting.
+                    $attendance->attendance_status = 'absent';
+                    $attendance->save();
                 }
 
-                $attendance = Attendance::create([
-                    'employee_id' => $employee->id,
-                    'attendance_date' => $dateYmd,
-                    'clock_in' => '00:00',
-                    'clock_out' => '00:00',
-                    'clock_in_ip' => '',
-                    'clock_out_ip' => '',
-                    'clock_in_out' => 0,
-                    'time_late' => '00:00',
-                    'early_leaving' => '00:00',
-                    'overtime' => '00:00',
-                    'total_work' => '00:00',
-                    'total_rest' => '00:00',
-                    'attendance_status' => 'absent',
-                ]);
-
-                $policy = $this->policyService->resolvePolicy($employee, $date);
-                if ($policy) {
+                $actionDate = Carbon::parse($dateYmd);
+                $policy = $this->policyService->resolvePolicy($employee, $actionDate);
+                $actionsAlreadyApplied = AttendancePolicyLog::where('attendance_id', $attendance->id)->exists();
+                if ($policy && !$actionsAlreadyApplied) {
                     $this->policyService->applyStatusActions(
                         $employee,
                         $policy,
                         'absent',
-                        $date,
+                        $actionDate,
                         (int) $attendance->id
                     );
                 }

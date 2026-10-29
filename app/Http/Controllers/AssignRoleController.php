@@ -31,7 +31,10 @@ class AssignRoleController extends Controller {
 			$user->role_users_id = $role_id['roleId'];
 			$user->update();
 
-			$user->syncRoles($role_id['roleId']);
+			$roleModel = \App\Models\Role::find($role_id['roleId']);
+			if ($roleModel) {
+				$user->syncRoles($roleModel);
+			}
 
 			return response()->json(['success' => trans('Role assigned  successfully')]);
 		}
@@ -49,13 +52,14 @@ class AssignRoleController extends Controller {
 			$user_id = $request['userIdArray'];
 			$role = $request['mass_role'];
 
-			if ($role)
-			{
-				$users = User::whereIntegerInRaw('id', $user_id)->get();
+				$roleModel = \App\Models\Role::where('id', $role)->orWhere('name', $role)->first();
+				if ($roleModel) {
+					$users = User::whereIntegerInRaw('id', $user_id)->get();
 
-				foreach ($users as $user)
-				{
-					$user->syncRoles($role);
+					foreach ($users as $user)
+					{
+						$user->syncRoles($roleModel);
+					}
 				}
 
 				return response()->json(['success' => trans('Role assigned  successfully')]);

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
-use App\Models\company;
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -13,18 +13,18 @@ trait ResolvesPayrollCompanyContext
         $user = auth()->user();
 
         if ($user->company_id) {
-            return company::where('id', $user->company_id)
+            return Company::where('id', $user->company_id)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
         }
 
         if ((int) $user->role_users_id === 1) {
-            return company::where('is_active', 1)
+            return Company::where('is_active', 1)
                 ->orderBy('company_name')
                 ->get(['id', 'company_name']);
         }
 
-        return company::where('user_id', $user->id)
+        return Company::where('user_id', $user->id)
             ->where('is_active', 1)
             ->orderBy('company_name')
             ->get(['id', 'company_name']);
@@ -69,7 +69,7 @@ trait ResolvesPayrollCompanyContext
             return;
         }
 
-        if (company::where('id', $companyId)->where('user_id', $user->id)->exists()) {
+        if (Company::where('id', $companyId)->where('user_id', $user->id)->exists()) {
             return;
         }
 

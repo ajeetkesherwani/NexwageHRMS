@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Award;
 use App\Models\AwardType;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\department;
 use App\Models\Employee;
 use App\Notifications\EmployeeAwardNotify;
@@ -24,7 +24,7 @@ class AwardController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		$award_types = AwardType::select('id', 'award_name')->get();
 
 

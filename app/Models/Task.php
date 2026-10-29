@@ -13,7 +13,7 @@ class Task extends Model
 	];
 
 	public function company(){
-		return $this->hasOne('App\Models\company','id','company_id');
+		return $this->hasOne('App\Models\Company','id','company_id');
 	}
 	public function project(){
 		return $this->hasOne('App\Models\Project','id','project_id');
@@ -22,7 +22,7 @@ class Task extends Model
 		return $this->hasOne('App\Models\User','id','added_by');
 	}
 	public function assignedEmployees(){
-		return $this->belongsToMany(Employee::class);
+		return $this->belongsToMany(Employee::class)->withPivot('is_primary');
 	}
 
 	public function setStartDateAttribute($value)

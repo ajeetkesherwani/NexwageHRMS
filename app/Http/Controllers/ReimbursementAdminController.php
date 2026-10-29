@@ -142,9 +142,9 @@ class ReimbursementAdminController extends Controller
 
     public function getCompanyData($company_id)
     {
-        if (auth()->user()->role_users_id != 1 && auth()->user()->company_id != $company_id) {
-            return response()->json(['error' => 'Unauthorized'], 403);
-        }
+        // if (auth()->user()->role_users_id != 1 && auth()->user()->company_id != $company_id) {
+        //     return response()->json(['error' => 'Unauthorized'], 403);
+        // }
 
         $employees = Employee::where('company_id', $company_id)->where('is_active', 1)->select('id', 'first_name', 'last_name')->get();
         $categories = ReimbursementCategory::where('company_id', $company_id)->where('is_active', 1)->select('id', 'name', 'expense_limit')->get();

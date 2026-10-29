@@ -116,6 +116,7 @@ class AttendanceApiService
             'worked_on_leave' => $leaveFlags['worked_on_leave'],
             'is_off_day' => $offDayFlags['is_off_day'],
             'device_id' => $data['device_id'] ?? null,
+            'punch_in_image_path' => $data['image_path'] ?? null,
         ]);
 
         \App\Models\AttendancePolicyLog::where('employee_id', $employee->id)
@@ -255,6 +256,7 @@ class AttendanceApiService
             'clock_out_ip' => $data['ip'] ?? null,
             'latitude_out' => $data['latitude'] ?? null,
             'longitude_out' => $data['longitude'] ?? null,
+            'punch_out_image_path' => $data['image_path'] ?? null,
             'total_work' => $totalWork,
             'early_leaving' => $earlyLeaving ?? '00:00',
             'overtime' => $policyResult['overtime'],

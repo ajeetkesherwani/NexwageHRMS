@@ -58,7 +58,7 @@ class OfficeShift extends Model
 
     public function company(): BelongsTo
     {
-        return $this->belongsTo(company::class, 'company_id');
+        return $this->belongsTo(Company::class, 'company_id');
     }
 
     public function weekdays(): HasMany

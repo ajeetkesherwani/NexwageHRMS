@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\department;
 use App\Models\Employee;
 use App\Models\leave;
@@ -33,9 +33,9 @@ class LeaveController extends Controller
     {
         $logged_user = auth()->user();
         if($logged_user->company_id){
-            $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+            $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
         } else {
-            $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+            $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
         }
         $defaultCompanyId = $companies->first()->id ?? null;
@@ -156,6 +156,11 @@ class LeaveController extends Controller
                 $endDate = Carbon::parse($request->end_date);
                 $isHalfDay = $request->has('is_half_day');
 
+                // Employee status restriction (Inactive / Blocked / Terminated / Resigned)
+                if ($employee->isLeaveBlockedByStatus()) {
+                    return response()->json(['errors' => [__('Leave cannot be applied for an employee with status: :status', ['status' => $employee->status->status_title])]]);
+                }
+
                 // 1. Future Date Only (optional, but good practice)
                 if ($startDate->isPast() && !$startDate->isToday()) {
                     return response()->json(['errors' => [__('You cannot apply for leave in the past')]]);
@@ -204,7 +209,7 @@ class LeaveController extends Controller
                 }
 
                 // 8. Leave Balance Check
-                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type);
+                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type, $startDate);
                 if (!$leaveType->allow_exceed && $totalDays > $balance) {
                     return response()->json(['errors' => [__('Insufficient leave balance. Available: :balance, Requested: :requested', ['balance' => $balance, 'requested' => $totalDays])]]);
                 }
@@ -238,7 +243,7 @@ class LeaveController extends Controller
                 if ($finalStatus == 'approved') {
                     $balanceModel = EmployeeLeaveBalance::where('employee_id', $request->employee_id)
                         ->where('leave_type_id', $request->leave_type)
-                        ->where('year', $startDate->year)
+                        ->where('year', app(\App\Services\LeaveBalanceService::class)->leaveYear($leaveType, $startDate))
                         ->first();
                     
                     if ($balanceModel) {

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\location;
 use App\Models\User;
 use Exception;
@@ -20,7 +20,7 @@ class CompanyController extends Controller
 		$logged_user = auth()->user();
 		$locations = location::where('user_id', $logged_user->id)->get();
 		if (request()->ajax()) {
-			return datatables()->of(company::with('Location.Country')->where('user_id', $logged_user->id)->latest()->get())
+			return datatables()->of(Company::with('Location.Country')->where('user_id', $logged_user->id)->latest()->get())
 				->setRowId(function ($company) {
 					return $company->id;
 				})
@@ -53,7 +53,7 @@ class CompanyController extends Controller
 				->make(true);
 		}
 
-		$states = \App\Models\state::where('country_id', 99)->orderBy('name')->pluck('name');
+		$states = \App\Models\State::where('country_id', 99)->orderBy('name')->pluck('name');
 		return view('organization.company.index', compact('locations', 'states'));
 	}
 
@@ -162,7 +162,7 @@ class CompanyController extends Controller
 				}
 			}
 
-			$company = company::create($data);
+			$company = Company::create($data);
 
 			$this->createUserForCompany($request, $company->id);
 
@@ -182,7 +182,7 @@ class CompanyController extends Controller
 	public function show($id)
 	{
 		if (request()->ajax()) {
-			$data = company::with('location.country')->findOrFail($id);
+			$data = Company::with('location.country')->findOrFail($id);
 
 			return response()->json(['data' => $data]);
 		}
@@ -198,7 +198,7 @@ class CompanyController extends Controller
 	{
 
 		if (request()->ajax()) {
-			$data = company::findOrFail($id);
+			$data = Company::findOrFail($id);
 
 			return response()->json(['data' => $data]);
 		}
@@ -296,7 +296,7 @@ class CompanyController extends Controller
 				}
 			}
 
-			company::whereId($id)->update($data);
+			Company::whereId($id)->update($data);
 
 			return response()->json(['success' => __('Data is successfully updated')]);
 		}
@@ -314,7 +314,7 @@ class CompanyController extends Controller
 		$logged_user = auth()->user();
 
 		if ($logged_user->can('delete-company')) {
-			company::whereId($id)->delete();
+			Company::whereId($id)->delete();
 			return response()->json(['success' => __('Data is successfully deleted')]);
 
 		}
@@ -334,7 +334,7 @@ class CompanyController extends Controller
 		if ($logged_user->can('delete-company')) {
 
 			$company_id = $request['companyIdArray'];
-			$company = company::whereIntegerInRaw('id', $company_id);
+			$company = Company::whereIntegerInRaw('id', $company_id);
 
 			if ($company->delete()) {
 				return response()->json(['success' => __('Multi Delete', ['key' => trans('file.Company')])]);

@@ -184,8 +184,8 @@
                             name: 'employee_name'
                         },
                         {
-                            data: 'branch',
-                            name: 'branch'
+                            data: 'company',
+                            name: 'company'
                         },
                         {
                             data: 'attendance_date',

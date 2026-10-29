@@ -4,7 +4,7 @@ namespace App\Imports;
 
 use App\Models\Employee;
 use App\Models\User;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\department;
 use App\Models\designation;
 use App\Models\Country;
@@ -38,7 +38,7 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
         $role_name        =  $row['role_name'];
         $country_name     =  $row['country_name'];
 
-        $company = company::where('company_name',$comapny_name)->select('id')->first();
+        $company = Company::where('company_name',$comapny_name)->select('id')->first();
         $department = department::where('department_name',$department_name)->where('company_id',$company->id)->select('id')->first();
         $designation = designation::where('designation_name',$designation_name)->where('company_id',$company->id)->where('department_id',$department->id)->select('id')->first();
         $office_shift = office_shift::where('name',$shift_name)->where('company_id',$company->id)->select('id')->first();

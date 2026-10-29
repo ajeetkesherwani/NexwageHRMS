@@ -62,33 +62,31 @@ class ReimbursementCategoryController extends Controller
 
     public function update(Request $request, $id)
     {
-        $company_id = session('company_id');
-        if (!$company_id)
-            $company_id = auth()->user()->company_id;
-
-        $category = ReimbursementCategory::where('company_id', $company_id)->where('id', $id)->firstOrFail();
+        $category = ReimbursementCategory::findOrFail($id);
 
         $request->validate([
             'name' => 'required|string',
             'expense_limit' => 'nullable|numeric|min:0'
         ]);
 
-        $category->update([
+        $data = [
             'name' => $request->name,
             'expense_limit' => $request->expense_limit,
             'is_active' => $request->has('is_active') ? true : false
-        ]);
+        ];
+
+        if (auth()->user()->role_users_id == 1 && $request->has('company_id')) {
+            $data['company_id'] = $request->company_id;
+        }
+
+        $category->update($data);
 
         return redirect()->back()->with('success', 'Category updated successfully');
     }
 
     public function destroy($id)
     {
-        $company_id = session('company_id');
-        if (!$company_id)
-            $company_id = auth()->user()->company_id;
-
-        $category = ReimbursementCategory::where('company_id', $company_id)->where('id', $id)->firstOrFail();
+        $category = ReimbursementCategory::findOrFail($id);
         $category->delete();
 
         return redirect()->back()->with('success', 'Category deleted successfully');

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\department;
 use App\Models\designation;
 use App\Models\Employee;
@@ -22,9 +22,9 @@ class DesignationController extends Controller
 		$logged_user =  auth()->user();
 
 		if ($logged_user->role_users_id == 11) {
-			$companies = company::where('id', $logged_user->company_id)->select('id', 'company_name')->get();
+			$companies = Company::where('id', $logged_user->company_id)->select('id', 'company_name')->get();
 		} else {
-			$companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+			$companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 		}
 
 			if (request()->ajax())

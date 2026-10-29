@@ -12,7 +12,7 @@ class CompanySubscription extends Model
 
     public function company()
     {
-        return $this->belongsTo(company::class);
+        return $this->belongsTo(Company::class);
     }
 
     public function plan()

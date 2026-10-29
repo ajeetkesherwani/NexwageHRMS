@@ -2,14 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Project;
 use App\Models\Task;
+use App\Models\Employee;
 use DB;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller {
 
@@ -21,7 +23,7 @@ class TaskController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = company::select('id', 'company_name')->get();
+		$companies = Company::select('id', 'company_name')->get();
 		$projects = Project::select('id', 'title')->get();
 		if ($logged_user->can('view-task'))
 		{
@@ -103,18 +105,31 @@ class TaskController extends Controller {
 		$logged_user = auth()->user();
 		if ($logged_user->can('store-task'))
 		{
-			$validator = Validator::make($request->only('task_name', 'company_id', 'employee_id', 'project_id', 'description', 'start_date'
-				, 'end_date', 'task_hour'),
+			$assignedEmployeeIds = array_values(array_unique(array_map('intval', (array) $request->input('employee_id', []))));
+			$validator = Validator::make($request->all(),
 				[
-					'task_name' => 'required',
-					'company_id' => 'required',
-					'project_id' => 'required',
-					'employee_id' => 'required',
+					'task_name' => 'required|string|max:191',
+					'company_id' => 'required|integer|exists:companies,id',
+					'project_id' => 'required|integer|exists:projects,id',
+					'employee_id' => 'required|array|min:1',
+					'employee_id.*' => 'required|integer|distinct|exists:employees,id',
+					'primary_employee_id' => ['required', 'integer', 'exists:employees,id', Rule::in($assignedEmployeeIds)],
 					'task_hour' => 'required|numeric',
 					'start_date' => 'required',
 					'end_date' => 'required|after_or_equal:start_date',
 				]
 			);
+			$validator->after(function ($validator) use ($request, $assignedEmployeeIds) {
+				$companyEmployeeCount = Employee::whereIn('id', $assignedEmployeeIds)
+					->where('company_id', $request->input('company_id'))
+					->where('is_active', 1)
+					->whereNull('exit_date')
+					->count();
+
+				if ($companyEmployeeCount !== count($assignedEmployeeIds)) {
+					$validator->errors()->add('employee_id', __('All assigned employees must belong to the selected company.'));
+				}
+			});
 
 
 			if ($validator->fails())
@@ -136,9 +151,16 @@ class TaskController extends Controller {
 			$data ['added_by'] = $logged_user->id;
 
 
-			$task = Task::create($data);
-			$employees = $request->input('employee_id');
-			$task->assignedEmployees()->sync($employees);
+			$task = DB::transaction(function () use ($data, $assignedEmployeeIds, $request) {
+				$task = Task::create($data);
+				$pivotData = [];
+				foreach ($assignedEmployeeIds as $employeeId) {
+					$pivotData[$employeeId] = ['is_primary' => $employeeId === (int) $request->input('primary_employee_id')];
+				}
+				$task->assignedEmployees()->sync($pivotData);
+
+				return $task;
+			});
 
 			return response()->json(['success' => __('Data Added successfully.')]);
 		}
@@ -159,6 +181,7 @@ class TaskController extends Controller {
 		try
 		{
 			$name = DB::table('employee_task')->where('task_id', $task->id)->pluck('employee_id')->toArray();
+			$primaryEmployeeId = DB::table('employee_task')->where('task_id', $task->id)->where('is_primary', true)->value('employee_id');
 		} catch (Exception $e)
 		{
 			$name = null;
@@ -169,10 +192,12 @@ class TaskController extends Controller {
 		{
 
 			$employees = DB::table('employees')->where('company_id', $task->company_id)
+				->where('is_active', 1)
+				->whereNull('exit_date')
 				->select('employees.id', DB::raw("CONCAT(employees.first_name,' ',employees.last_name) as full_name"))
 				->get();
 
-			return view('projects.task.details', compact('task', 'employees', 'company_name', 'name'));
+			return view('projects.task.details', compact('task', 'employees', 'company_name', 'name', 'primaryEmployeeId'));
 		}
 
 		return response()->json(['success' => __('You are not authorized')]);

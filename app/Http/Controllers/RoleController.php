@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use App\Models\Role;
-use App\Models\company as Company;
+use App\Models\Company as Company;
 use Illuminate\Validation\Rule;
 
 class RoleController extends Controller

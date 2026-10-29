@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\AttendancePolicyRequest;
 use App\Models\AttendancePolicy;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\LeaveType;
 
 class AttendancePolicyController extends Controller
@@ -82,7 +82,7 @@ class AttendancePolicyController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            $branch = company::find($user->company_id);
+            $branch = Company::find($user->company_id);
             if ($branch?->user_id) {
                 return (int) $branch->user_id;
             }
@@ -96,13 +96,13 @@ class AttendancePolicyController extends Controller
         $user = auth()->user();
 
         if ($user->role_users_id == 11 && $user->company_id) {
-            return company::where('id', $user->company_id)
+            return Company::where('id', $user->company_id)
                 ->select('id', 'user_id', 'company_name')
                 ->orderBy('company_name')
                 ->get();
         }
 
-        return company::where('user_id', $this->ownerUserId())
+        return Company::where('user_id', $this->ownerUserId())
             ->select('id', 'user_id', 'company_name')
             ->orderBy('company_name')
             ->get();

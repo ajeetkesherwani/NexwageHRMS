@@ -123,7 +123,7 @@ class Employee extends Model
 
 	public function company()
 	{
-		return $this->hasOne('App\Models\company', 'id', 'company_id');
+		return $this->hasOne('App\Models\Company', 'id', 'company_id');
 	}
 
 	public function location()
@@ -139,6 +139,16 @@ class Employee extends Model
 	public function status()
 	{
 		return $this->hasOne('App\Models\status', 'id', 'status_id');
+	}
+
+	// Employee statuses (Settings > Employee Status) that are not allowed to apply for leave.
+	public const LEAVE_BLOCKED_STATUSES = ['inactive', 'blocked', 'terminated', 'resigned'];
+
+	public function isLeaveBlockedByStatus(): bool
+	{
+		$title = strtolower(trim($this->status->status_title ?? ''));
+
+		return in_array($title, self::LEAVE_BLOCKED_STATUSES, true);
 	}
 
 	public function user()
@@ -214,8 +224,19 @@ class Employee extends Model
 
 	public function setDateOfBirthAttribute($value)
 	{
-		// $this->attributes['date_of_birth'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
-		$this->attributes['date_of_birth'] = $value;
+		if (empty($value)) {
+			$this->attributes['date_of_birth'] = null;
+		} else {
+			try {
+				$this->attributes['date_of_birth'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
+			} catch (\Exception $e) {
+				try {
+					$this->attributes['date_of_birth'] = Carbon::parse($value)->format('Y-m-d');
+				} catch (\Exception $ex) {
+					$this->attributes['date_of_birth'] = $value;
+				}
+			}
+		}
 	}
 
 	public function getDateOfBirthAttribute($value)
@@ -225,8 +246,19 @@ class Employee extends Model
 
 	public function setJoiningDateAttribute($value)
 	{
-		// $this->attributes['joining_date'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
-		$this->attributes['joining_date'] = $value;
+		if (empty($value)) {
+			$this->attributes['joining_date'] = null;
+		} else {
+			try {
+				$this->attributes['joining_date'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
+			} catch (\Exception $e) {
+				try {
+					$this->attributes['joining_date'] = Carbon::parse($value)->format('Y-m-d');
+				} catch (\Exception $ex) {
+					$this->attributes['joining_date'] = $value;
+				}
+			}
+		}
 	}
 
 	public function getJoiningDateAttribute($value)
@@ -240,7 +272,19 @@ class Employee extends Model
 
 	public function setExitDateAttribute($value)
 	{
-		$this->attributes['exit_date'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
+		if (empty($value)) {
+			$this->attributes['exit_date'] = null;
+		} else {
+			try {
+				$this->attributes['exit_date'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
+			} catch (\Exception $e) {
+				try {
+					$this->attributes['exit_date'] = Carbon::parse($value)->format('Y-m-d');
+				} catch (\Exception $ex) {
+					$this->attributes['exit_date'] = $value;
+				}
+			}
+		}
 	}
 
 	public function getExitDateAttribute($value)

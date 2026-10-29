@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Employee;
 use App\Models\Holiday;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\leave;
 use App\Models\SalaryDeduction;
 use Carbon\Carbon;
@@ -71,7 +71,7 @@ class SalaryDeductionController extends Controller
 		}
 
 		$basicSalary = (float) (optional($employee->salaryBasic()->orderByDesc('first_date')->first())->basic_salary ?? 0);
-		$company = company::find($employee->company_id);
+		$company = Company::find($employee->company_id);
 		$basis = (string) ($company->lop_days_basis ?? 'month_days');
 		$divisor = match ($basis) {
 			'working_26' => 26,

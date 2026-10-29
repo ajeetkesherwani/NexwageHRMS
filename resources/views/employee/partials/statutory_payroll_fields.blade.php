@@ -10,7 +10,7 @@
 
 <div class="col-md-12">
     <hr>
-    <h5>{{ __('Statutory/Payroll Information') }}</h5>
+    <h3>{{ __('Statutory/Payroll Information') }}</h3>
 </div>
 
 <div class="col-md-4 form-group">
@@ -34,7 +34,8 @@
             {{ __('Actual PF wages (12% of full PF-applicable salary)') }}
         </option>
     </select>
-    <small class="text-muted">{{ __('For salary above ₹15,000, choose whether PF is on ceiling or full wages.') }}</small>
+    <small
+        class="text-muted">{{ __('For salary above ₹15,000, choose whether PF is on ceiling or full wages.') }}</small>
 </div>
 
 <div class="col-md-4 form-group">
@@ -70,9 +71,10 @@
 <div class="col-md-4 form-group">
     <div class="custom-control custom-checkbox">
         <input type="hidden" name="esi_deduct_above_ceiling" value="0">
-        <input type="checkbox" class="custom-control-input" name="esi_deduct_above_ceiling" id="esi_deduct_above_ceiling" value="1"
-            {{ $esiDeductAboveCeiling ? 'checked' : '' }}>
-        <label class="custom-control-label text-bold" for="esi_deduct_above_ceiling">{{ __('Deduct ESI above ceiling') }}</label>
+        <input type="checkbox" class="custom-control-input" name="esi_deduct_above_ceiling"
+            id="esi_deduct_above_ceiling" value="1" {{ $esiDeductAboveCeiling ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold"
+            for="esi_deduct_above_ceiling">{{ __('Deduct ESI above ceiling') }}</label>
     </div>
     <small class="text-muted">{{ __('Deduct ESI even if gross wage > ₹21,000.') }}</small>
 </div>
@@ -84,27 +86,22 @@
 </div>
 
 <div class="col-md-4 form-group">
-    <label class="text-bold">{{ __('PF Number') }}</label>
-    <input type="text" name="pf_number" id="pf_number" placeholder="{{ __('PF Number') }}"
-        class="form-control" value="{{ $pfNumber ?? '' }}">
+    <label class="text-bold">{{ __('UAN Number') }} <span class="text-danger pf-uan-required"
+            style="{{ $pfEnabled ? '' : 'display:none' }}">*</span></label>
+    <input type="text" name="uan_number" id="uan_number" placeholder="{{ __('12-digit UAN') }}" class="form-control"
+        maxlength="12" value="{{ $uanNumber ?? '' }}">
 </div>
 
 <div class="col-md-4 form-group">
-    <label class="text-bold">{{ __('UAN Number') }} <span class="text-danger pf-uan-required" style="{{ $pfEnabled ? '' : 'display:none' }}">*</span></label>
-    <input type="text" name="uan_number" id="uan_number" placeholder="{{ __('12-digit UAN') }}"
-        class="form-control" maxlength="12" value="{{ $uanNumber ?? '' }}">
+    <label class="text-bold">{{ __('PAN Number') }} <span class="text-danger">*</span></label>
+    <input type="text" name="pan_number" id="pan_number" placeholder="{{ __('PAN Number') }}" class="form-control"
+        value="{{ $panNumber ?? '' }}" required>
 </div>
 
 <div class="col-md-4 form-group">
-    <label class="text-bold">{{ __('PAN Number') }}</label>
-    <input type="text" name="pan_number" id="pan_number" placeholder="{{ __('PAN Number') }}"
-        class="form-control" value="{{ $panNumber ?? '' }}">
-</div>
-
-<div class="col-md-4 form-group">
-    <label class="text-bold">{{ __('Aadhaar Number') }}</label>
+    <label class="text-bold">{{ __('Aadhaar Number') }} <span class="text-danger">*</span></label>
     <input type="text" name="aadhaar_number" id="aadhaar_number" placeholder="{{ __('Aadhaar Number') }}"
-        class="form-control" value="{{ $aadhaarNumber ?? '' }}">
+        class="form-control" value="{{ $aadhaarNumber ?? '' }}" required>
 </div>
 
 <div class="col-md-4 form-group">
@@ -132,9 +129,10 @@
 <div class="col-md-6 form-group">
     <div class="custom-control custom-checkbox mb-2">
         <input type="hidden" name="is_pt_applicable" value="0">
-        <input type="checkbox" class="custom-control-input" name="is_pt_applicable" id="is_pt_applicable" value="1"
-            {{ ($isPtApplicable ?? true) ? 'checked' : '' }}>
-        <label class="custom-control-label text-bold" for="is_pt_applicable">{{ __('Professional Tax (PT) Applicable') }}</label>
+        <input type="checkbox" class="custom-control-input" name="is_pt_applicable" id="is_pt_applicable"
+            value="1" {{ $isPtApplicable ?? true ? 'checked' : '' }}>
+        <label class="custom-control-label text-bold"
+            for="is_pt_applicable">{{ __('Professional Tax (PT) Applicable') }}</label>
     </div>
 
     <label class="text-bold">{{ __('Professional Tax State') }}</label>
@@ -142,10 +140,12 @@
         data-live-search="true" title="{{ __('Select state for PT...') }}">
         <option value="">{{ __('Auto from address state') }}</option>
         @foreach ($indianStates as $state)
-            <option value="{{ $state->name }}" {{ ($professionalTaxState ?? '') === $state->name ? 'selected' : '' }}>
+            <option value="{{ $state->name }}"
+                {{ ($professionalTaxState ?? '') === $state->name ? 'selected' : '' }}>
                 {{ $state->name }}
             </option>
         @endforeach
     </select>
-    <small class="text-muted">{{ __('Leave blank to use employee address / work location state during payroll.') }}</small>
+    <small
+        class="text-muted">{{ __('Leave blank to use employee address / work location state during payroll.') }}</small>
 </div>

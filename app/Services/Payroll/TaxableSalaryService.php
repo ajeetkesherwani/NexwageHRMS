@@ -13,12 +13,12 @@ class TaxableSalaryService
     ) {
     }
 
-    public function calculateTaxableSalary(int $employeeId, ?string $monthYear = null, ?string $taxRegime = null): float
+    public function calculateTaxableSalary(int $employeeId, ?string $monthYear = null, ?string $taxRegime = null, float $dynamicLop = 0.0): float
     {
-        return $this->resolve($employeeId, $monthYear, $taxRegime)['total'];
+        return $this->resolve($employeeId, $monthYear, $taxRegime, $dynamicLop)['total'];
     }
 
-    public function resolve(int $employeeId, ?string $monthYear = null, ?string $taxRegime = null): array
+    public function resolve(int $employeeId, ?string $monthYear = null, ?string $taxRegime = null, float $dynamicLop = 0.0): array
     {
         $monthYear = $monthYear ?: PayrollMonthYearHelper::formatFromDate(now());
         $taxRegime = $taxRegime ?? Employee::whereKey($employeeId)->value('tax_regime') ?? 'new';
@@ -42,7 +42,7 @@ class TaxableSalaryService
             })
             ->sum('assigned_amount');
 
-        $total = $gross['total'] + $taxableAllowances + $taxablePerquisites;
+        $total = max(0, $gross['total'] - $dynamicLop) + $taxableAllowances + $taxablePerquisites;
 
         // Debug logging for taxable income calculation
         \Log::debug('🔍 TAXABLE SALARY CALCULATION DEBUG', [
@@ -50,6 +50,7 @@ class TaxableSalaryService
             'month_year' => $monthYear,
             'tax_regime' => $taxRegime,
             '---STEP_1_GROSS_EARNINGS---' => $gross['total'],
+            'dynamic_lop_deducted' => $dynamicLop,
             'gross_breakdown' => $gross,
             '---STEP_2_TAXABLE_ALLOWANCES---' => $taxableAllowances,
             'taxable_allowances_details' => [
@@ -67,8 +68,8 @@ class TaxableSalaryService
                 'amount' => $taxablePerquisites,
             ],
             '---STEP_4_CALCULATION---' => [
-                'formula' => 'Gross + Taxable_Allowances + Taxable_Perquisites',
-                'calculation' => "{$gross['total']} + {$taxableAllowances} + {$taxablePerquisites} = {$total}",
+                'formula' => '(Gross - Dynamic_LOP) + Taxable_Allowances + Taxable_Perquisites',
+                'calculation' => "({$gross['total']} - {$dynamicLop}) + {$taxableAllowances} + {$taxablePerquisites} = {$total}",
             ],
             'FINAL_TAXABLE_SALARY' => round($total, 2),
         ]);
@@ -77,6 +78,7 @@ class TaxableSalaryService
             'month_year' => $monthYear,
             'tax_regime' => $taxRegime,
             'gross_earning' => $gross['total'],
+            'dynamic_lop' => $dynamicLop,
             'taxable_allowances' => round($taxableAllowances, 2),
             'taxable_perquisites' => round($taxablePerquisites, 2),
             'total' => (float) max(0, round($total, 2)),

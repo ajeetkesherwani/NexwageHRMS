@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\AttendancePolicyOtRuleRequest;
 use App\Models\AttendancePolicyOtRule;
 use App\Models\AttendancePolicy;
-use App\Models\company;
+use App\Models\Company;
 
 class AttendancePolicyOtRuleController extends Controller
 {
@@ -94,7 +94,7 @@ class AttendancePolicyOtRuleController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            $branch = company::find($user->company_id);
+            $branch = Company::find($user->company_id);
             if ($branch?->user_id) {
                 return (int) $branch->user_id;
             }

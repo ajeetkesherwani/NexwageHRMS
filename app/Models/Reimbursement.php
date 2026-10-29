@@ -12,7 +12,7 @@ class Reimbursement extends Model
         'amount', 'description', 'receipt_file', 'status', 'approved_by', 'admin_remarks'
     ];
 
-    public function company() { return $this->belongsTo(company::class); }
+    public function company() { return $this->belongsTo(Company::class); }
     public function employee() { return $this->belongsTo(Employee::class); }
     public function category() { return $this->belongsTo(ReimbursementCategory::class); }
     public function approver() { return $this->belongsTo(User::class, 'approved_by'); }

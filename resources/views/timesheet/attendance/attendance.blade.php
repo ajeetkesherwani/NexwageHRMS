@@ -24,8 +24,9 @@
                             <div class="col-md-6 offset-md-3 mb-2">
                                 <label for="day_month_year">{{__('Select Date')}}</label>
                                 <div class="input-group">
-                                    <input class="form-control month_year date" placeholder="{{__('Select Date')}}"
+                                    <input class="form-control date" placeholder="{{__('Select Date')}}"
                                         readonly="" id="day_month_year" name="day_month_year" type="text"
+                                        autocomplete="off"
                                         value="{{now()->format(env('date_format'))}}">
                                     <button type="submit" class="filtering btn btn-primary"><i class="fa fa-search"></i>
                                         {{trans('file.Search')}}
@@ -71,7 +72,7 @@
 
                 let date = $('.date');
                 $('.date').datepicker({
-                    format: 'yyyy-mm-dd', // <-- valid format
+                    format: 'dd-mm-yyyy',
                     autoclose: true,
                     todayHighlight: true,
                     endDate: new Date()

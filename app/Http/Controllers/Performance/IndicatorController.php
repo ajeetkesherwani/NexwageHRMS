@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Performance;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\designation;
 use App\Http\Controllers\Controller;
 use App\Models\Indicator;
@@ -51,7 +51,7 @@ class IndicatorController extends Controller
                 ->make(true);
         }
 
-        $companies = company::select('id','company_name')->get();
+        $companies = Company::select('id','company_name')->get();
 
         return view('performance.indicator.index',compact('companies'));
     }

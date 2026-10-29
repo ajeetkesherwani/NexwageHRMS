@@ -107,8 +107,15 @@
                             </div>
 
                             <div class="col-md-4 form-group">
-                                <label>{{__('Project Users')}} *</label>
+                                <label>{{__('Assigned Employees')}} *</label>
                                 <select name="employee_id[]" id="employee_id" class="js-example-responsive w-100" multiple="multiple">
+                                </select>
+                            </div>
+
+                            <div class="col-md-4 form-group">
+                                <label>{{__('Primary Employee')}} *</label>
+                                <select name="primary_employee_id" id="primary_employee_id" class="form-control" required disabled>
+                                    <option value="">{{__('Select primary employee')}}</option>
                                 </select>
                             </div>
 
@@ -275,6 +282,23 @@
                 width: 'resolve',
                 theme: "classic",
             });
+
+            function refreshPrimaryEmployeeOptions() {
+                const $primary = $('#primary_employee_id');
+                const current = $primary.val();
+                const selected = $('#employee_id').find(':selected').map(function () {
+                    return {id: String(this.value), name: $(this).text()};
+                }).get();
+
+                $primary.empty().append(new Option('{{__('Select primary employee')}}', ''));
+                selected.forEach(function (employee) {
+                    $primary.append(new Option(employee.name, employee.id));
+                });
+                $primary.prop('disabled', selected.length === 0);
+                $primary.val(selected.some(employee => employee.id === String(current)) ? String(current) : '');
+            }
+
+            $('#employee_id').on('change', refreshPrimaryEmployeeOptions);
 
             let date = $('.date');
             date.datepicker({
@@ -557,8 +581,9 @@
                     if (data.success) {
                         html = '<div class="alert alert-success">' + data.success + '</div>';
                         $('#sample_form')[0].reset();
-                        $('select').selectpicker('refresh');
                         $('.js-example-responsive').val(null).trigger('change');
+                        $('#primary_employee_id').val('').prop('disabled', true);
+                        $('#company_id, #project_id').selectpicker('refresh');
                         $('#task-table').DataTable().ajax.reload();
                     }
                     $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);
@@ -701,9 +726,8 @@
                     method: "POST",
                     data: {value: value, _token: _token, first_name: first_name, last_name: last_name},
                     success: function (result) {
-                        $('select').selectpicker("destroy");
                         $('#employee_id').html(result);
-                        $('select').selectpicker();
+                        $('#employee_id').trigger('change');
 
                     }
                 });

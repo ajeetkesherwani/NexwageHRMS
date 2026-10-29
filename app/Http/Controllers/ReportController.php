@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Employee;
 use App\Models\ExpenseType;
 use App\Models\FinanceBankCash;
@@ -110,6 +110,7 @@ class ReportController extends Controller
 
 	public function attendance(Request $request)
 	{
+		
 		$logged_user = auth()->user();
 		if ($logged_user->company_id) {
 			$companies = Company::where('id', $logged_user->company_id)
@@ -127,8 +128,9 @@ class ReportController extends Controller
 
 		if ($logged_user->can('report-attendance')) {
 			if (request()->ajax()) {
+				$date_range = [];
 				if ($request->employee_id) {
-					$employee = Employee::with([
+					$employees = Employee::with([
 						'officeShift',
 						'employeeAttendance' => function ($query) use ($start_date, $end_date) {
 							$query->whereBetween('attendance_date', [$start_date, $end_date]);
@@ -143,19 +145,35 @@ class ReportController extends Controller
 								->where('end_date', '<=', $end_date);
 						}
 					])
-						->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')->findOrFail($request->employee_id);
+						->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
+						->where('id', $request->employee_id)
+						->get();
+				} else if ($request->company_id) {
+					$employees = Employee::with([
+						'officeShift',
+						'employeeAttendance' => function ($query) use ($start_date, $end_date) {
+							$query->whereBetween('attendance_date', [$start_date, $end_date]);
+						},
+						'employeeLeave' => function ($query) use ($start_date, $end_date) {
+							$query->where('start_date', '>=', $start_date)
+								->where('end_date', '<=', $end_date);
+						},
+						'company:id,company_name',
+						'company.companyHolidays' => function ($query) use ($start_date, $end_date) {
+							$query->where('start_date', '>=', $start_date)
+								->where('end_date', '<=', $end_date);
+						}
+					])
+						->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
+						->where('company_id', $request->company_id)
+						->get();
+				} else {
+					$employees = collect();
+				}
 
+				$report_data = [];
 
-					$all_attendances_array = $employee->employeeAttendance->groupBy('attendance_date')->toArray();
-
-
-					$leaves = $employee->employeeLeave;
-
-					$shift = $employee->officeShift;
-
-					$holidays = $employee->company->companyHolidays;
-
-
+				if ($employees->count() > 0) {
 					$begin = new DateTime($start_date);
 					$end = new DateTime($end_date);
 					$end->modify('+1 day');
@@ -163,93 +181,82 @@ class ReportController extends Controller
 					$interval = DateInterval::createFromDateString('1 day');
 					$period = new DatePeriod($begin, $interval, $end);
 
-					$date_range = [];
-					foreach ($period as $dt) {
-						$date_range[] = $dt->format(env('Date_Format'));
+					foreach ($employees as $employee) {
+						$all_attendances_array = $employee->employeeAttendance->groupBy('attendance_date')->toArray();
+						$leaves = $employee->employeeLeave;
+						$shift = $employee->officeShift;
+						$holidays = $employee->company->companyHolidays ?? collect();
+
+						foreach ($period as $dt) {
+							$row = $dt->format(env('Date_Format'));
+							
+							// calculate status
+							$day = strtolower(Carbon::parse($row)->format('l')) . '_in';
+							$status = '';
+
+							if ($shift && is_null($shift->$day)) {
+								$status = __('Off Day');
+							} else if (array_key_exists($row, $all_attendances_array)) {
+								$status = trans('file.present');
+							} else {
+								$is_leave = false;
+								foreach ($leaves as $leave) {
+									if ($leave->start_date <= $row && $leave->end_date >= $row) {
+										$is_leave = true;
+										break;
+									}
+								}
+								if ($is_leave) {
+									$status = __('On Leave');
+								} else {
+									$is_holiday = false;
+									foreach ($holidays as $holiday) {
+										if ($holiday->start_date <= $row && $holiday->end_date >= $row) {
+											$is_holiday = true;
+											break;
+										}
+									}
+									$status = $is_holiday ? __('On Holiday') : trans('Absent');
+								}
+							}
+
+							// clock in/out
+							$clock_in = '---';
+							$clock_out = '---';
+							$total_work = '---';
+
+							if (array_key_exists($row, $all_attendances_array)) {
+								$clock_in = current($all_attendances_array[$row])['clock_in'];
+								$clock_out = end($all_attendances_array[$row])['clock_out'];
+
+								$total = 0;
+								foreach ($all_attendances_array[$row] as $all_attendance_item) {
+									sscanf($all_attendance_item['total_work'], '%d:%d', $hour, $min);
+									$total += $hour * 60 + $min;
+								}
+								if ($h = floor($total / 60)) {
+									$total %= 60;
+								}
+								$total_work = sprintf('%02d:%02d', $h, $total);
+							}
+
+							$report_data[] = [
+								'id' => $employee->id,
+								'employee_name' => $employee->full_name,
+								'company' => $employee->company->company_name ?? '',
+								'attendance_date' => Carbon::parse($row)->format(env('Date_Format')),
+								'attendance_status' => $status,
+								'clock_in' => $clock_in,
+								'clock_out' => $clock_out,
+								'total_work' => $total_work
+							];
+						}
 					}
-				} else {
-					$date_range = [];
-					$employee = null;
-					$all_attendances_array = null;
-					$leaves = null;
-					$holidays = null;
-					$shift = null;
 				}
 
-
-				return datatables()->of($date_range)
-					->setRowId(function ($row) use ($employee) {
-						return $employee->id;
-					})
-					->addColumn('employee_name', function ($row) use ($employee) {
-						return $employee->full_name;
-					})
-					->addColumn('company', function ($row) use ($employee) {
-						return $employee->company->company_name;
-					})
-					->addColumn('attendance_date', function ($row) {
-						return Carbon::parse($row)->format(env('Date_Format'));
-					})
-					->addColumn('attendance_status', function ($row) use ($all_attendances_array, $leaves, $holidays, $shift) {
-						$day = strtolower(Carbon::parse($row)->format('l')) . '_in';
-
-						if (is_null($shift->$day)) {
-							return __('Off Day');
-						}
-
-						if (array_key_exists($row, $all_attendances_array)) {
-							return trans('file.present');
-						} else {
-							foreach ($leaves as $leave) {
-								if ($leave->start_date <= $row && $leave->end_date >= $row) {
-									return __('On Leave');
-								}
-							}
-							foreach ($holidays as $holiday) {
-								if ($holiday->start_date <= $row && $holiday->end_date >= $row) {
-									return __('On Holiday');
-								}
-							}
-
-							return trans('Absent');
-						}
-					})
-					->addColumn('clock_in', function ($row) use ($all_attendances_array) {
-						if (array_key_exists($row, $all_attendances_array)) {
-
-							$first = current($all_attendances_array[$row])['clock_in'];
-
-							return $first;
-						} else {
-							return '---';
-						}
-					})
-					->addColumn('clock_out', function ($row) use ($all_attendances_array) {
-						if (array_key_exists($row, $all_attendances_array)) {
-
-							$last = end($all_attendances_array[$row])['clock_out'];
-
-							return $last;
-						} else {
-							return '---';
-						}
-					})
-					->addColumn('total_work', function ($row) use ($all_attendances_array) {
-						if (array_key_exists($row, $all_attendances_array)) {
-
-							$total = 0;
-							foreach ($all_attendances_array[$row] as $all_attendance_item) {
-								sscanf($all_attendance_item['total_work'], '%d:%d', $hour, $min);
-								$total += $hour * 60 + $min;
-							}
-							if ($h = floor($total / 60)) {
-								$total %= 60;
-							}
-
-							return sprintf('%02d:%02d', $h, $total);
-						} else {
-							return '---';
-						}
+				return datatables()->of($report_data)
+					->setRowId(function ($row) {
+						return $row['id'];
 					})
 					->make(true);
 			}
@@ -451,7 +458,7 @@ class ReportController extends Controller
 	{
 
 		$logged_user = auth()->user();
-		$companies = company::all('id', 'company_name');
+		$companies = Company::all('id', 'company_name');
 
 
 		if ($logged_user->can('report-employee')) {
@@ -716,7 +723,7 @@ class ReportController extends Controller
 	public function pension(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = company::all();
+		$companies = Company::all();
 		$selected_date = empty($request->filter_month_year) ? now()->format('F-Y') : $request->filter_month_year;
 
 

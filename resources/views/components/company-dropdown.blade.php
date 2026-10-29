@@ -7,12 +7,12 @@
 @php
 
 if(auth()->user()->role_users_id == 11){
-    $companies = App\Models\company::where('id', auth()->user()->company_id)
+    $companies = App\Models\Company::where('id', auth()->user()->company_id)
                     ->select('id', 'company_name')
                     ->orderBy('company_name')
                     ->get();
 }else{
-    $companies = App\Models\company::where('user_id', auth()->id())
+    $companies = App\Models\Company::where('user_id', auth()->id())
                     ->select('id', 'company_name')
                     ->orderBy('company_name')
                     ->get();

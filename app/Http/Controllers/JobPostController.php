@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
 use App\Models\JobCategory;
 use App\Models\JobPost;
 use Illuminate\Http\Request;
@@ -18,7 +18,7 @@ class JobPostController extends Controller {
 	{
 		$logged_user = auth()->user();
 
-		$companies = company::all('id','company_name');
+		$companies = Company::all('id','company_name');
 
 		$job_categories = JobCategory::select('id', 'job_category')->get();
 

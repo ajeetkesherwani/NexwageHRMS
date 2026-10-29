@@ -57,8 +57,12 @@ use App\Http\Controllers\FinanceTransactionsController;
 use App\Http\Controllers\FinanceTransferController;
 use App\Http\Controllers\FrontEnd\AboutController;
 use App\Http\Controllers\FrontEnd\ContactController;
+use App\Http\Controllers\FrontEnd\DeleteAccountController;
 use App\Http\Controllers\FrontEnd\HomeController;
 use App\Http\Controllers\FrontEnd\JobController;
+use App\Http\Controllers\FrontEnd\PrivacyPolicyController;
+use App\Http\Controllers\FrontEnd\SupportController;
+use App\Http\Controllers\FrontEnd\TermsConditionsController;
 use App\Http\Controllers\GeneralSettingController;
 use App\Http\Controllers\EmployeeLeaveTypeDetailController;
 use App\Http\Controllers\HolidayController;
@@ -115,6 +119,7 @@ use App\Http\Controllers\TrainingListController;
 use App\Http\Controllers\TransferController;
 use App\Http\Controllers\TravelController;
 use App\Http\Controllers\EmployeeTaxDeclarationController;
+use App\Http\Controllers\EmployeeOldRegimeDeclarationController;
 use App\Http\Controllers\Variables\AssetCategoryController;
 use App\Http\Controllers\Variables\AwardTypeController;
 use App\Http\Controllers\Variables\DocumentTypeController;
@@ -171,10 +176,26 @@ Route::prefix('addons')->group(function () {
     });
 });
 
+// =========================================================================
+// Public Frontend Routes (Without Authentication - App Store & Play Store Compliant)
+// =========================================================================
 Route::get('/about', [AboutController::class, 'index'])->name('about.front');
 Route::get('/contact', [ContactController::class, 'index'])->name('contact.front');
-Route::get('/privacy-policy', [\App\Http\Controllers\FrontEnd\PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
-Route::get('/terms-and-conditions', [\App\Http\Controllers\FrontEnd\TermsConditionsController::class, 'index'])->name('terms-conditions.front');
+
+// 1. Support URL & Help Center
+Route::get('/support', [SupportController::class, 'index'])->name('frontend.support');
+Route::get('/support-url', [SupportController::class, 'index'])->name('frontend.support-url');
+Route::post('/support', [SupportController::class, 'submit'])->name('frontend.support.submit');
+
+// 2. Terms and Conditions
+Route::get('/terms-and-conditions', [TermsConditionsController::class, 'index'])->name('terms-conditions.front');
+Route::get('/terms-conditions', [TermsConditionsController::class, 'index'])->name('frontend.terms-conditions');
+Route::get('/term-condition', [TermsConditionsController::class, 'index'])->name('frontend.term-condition');
+Route::get('/terms', [TermsConditionsController::class, 'index'])->name('frontend.terms');
+
+// 3. Privacy Policy
+Route::get('/privacy-policy', [PrivacyPolicyController::class, 'index'])->name('privacy-policy.front');
+Route::get('/privacy', [PrivacyPolicyController::class, 'index'])->name('frontend.privacy');
 
 Route::get('/test-service', [\App\Http\Controllers\TestController::class, 'testService']);
 
@@ -189,9 +210,10 @@ Route::group(['middleware' => ['XSS']], function () {
 
     Route::get('/home', [HomeController::class, 'index'])->name('home.front');
 
-    // FrontEnd Account Deletion Routes
-    Route::get('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'index'])->name('frontend.delete-account');
-    Route::post('/delete-account', [\App\Http\Controllers\FrontEnd\DeleteAccountController::class, 'submit'])->name('frontend.delete-account.submit');
+    // 4. FrontEnd Account & Data Deletion Routes (Public / Unauthenticated)
+    Route::get('/delete-account', [DeleteAccountController::class, 'index'])->name('frontend.delete-account');
+    Route::post('/delete-account', [DeleteAccountController::class, 'submit'])->name('frontend.delete-account.submit');
+    Route::get('/account-deletion', [DeleteAccountController::class, 'index'])->name('frontend.account-deletion');
 
     Route::get('/jobs', [JobController::class, 'index'])->name('jobs');
     Route::get('/jobs/details/{job_post}', [JobController::class, 'details'])->name('jobs.details');
@@ -252,6 +274,7 @@ Route::group(['middleware' => ['XSS']], function () {
                 'index' => 'employees.index',
                 'store' => 'employees.store',
             ]);
+            Route::get('{employee}/location', [EmployeeController::class, 'locationHistory'])->whereNumber('employee')->name('employees.location');
             Route::get('{employee}', [EmployeeController::class, 'show'])->name('employees.show');
             Route::post('update', [EmployeeController::class, 'update'])->name('employees.update');
             Route::get('{id}/delete', [EmployeeController::class, 'destroy'])->name('employees.destroy');
@@ -438,6 +461,12 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('tax_declaration/update/{id}', [EmployeeTaxDeclarationController::class, 'update'])->name('tax_declaration.update');
         Route::delete('tax_declaration/delete/{id}', [EmployeeTaxDeclarationController::class, 'destroy'])->name('tax_declaration.destroy');
 
+        Route::get('old_regime_declaration/{employee}', [EmployeeOldRegimeDeclarationController::class, 'index'])->name('old_regime_declaration.index');
+        Route::post('old_regime_declaration/{employee}/store', [EmployeeOldRegimeDeclarationController::class, 'store'])->name('old_regime_declaration.store');
+        Route::post('old_regime_declaration/update/{id}', [EmployeeOldRegimeDeclarationController::class, 'update'])->name('old_regime_declaration.update');
+        Route::delete('old_regime_declaration/delete/{id}', [EmployeeOldRegimeDeclarationController::class, 'destroy'])->name('old_regime_declaration.destroy');
+        Route::get('old_regime_declaration/download/{id}', [EmployeeOldRegimeDeclarationController::class, 'download'])->name('old_regime_declaration.download');
+
         Route::get('previous_employer_income/{employee}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'index'])->name('previous_employer_income.index');
         Route::post('previous_employer_income/{employee}/store', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'store'])->name('previous_employer_income.store');
         Route::post('previous_employer_income/update/{id}', [\App\Http\Controllers\EmployeePreviousEmployerIncomeController::class, 'update'])->name('previous_employer_income.update');
@@ -542,7 +571,7 @@ Route::group(['middleware' => ['XSS']], function () {
         //New Added
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::get('date_wise_attendances', [AttendanceController::class, 'dateWiseAttendance'])->name('date_wise_attendances.index');
-        Route::get('monthly_attendances', [AttendanceController::class, 'monthlyAttendance'])->name('monthly_attendances.index');
+        Route::match(['get', 'post'], 'monthly_attendances', [AttendanceController::class, 'monthlyAttendance'])->name('monthly_attendances.index');
         //New Added
 
         Route::get('payslip', [ReportController::class, 'payslip'])->name('report.payslip');

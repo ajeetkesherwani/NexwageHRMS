@@ -2,7 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\company;
+use App\Models\Company;
+use App\Models\Attendance;
 use App\Models\department;
 use App\Models\designation;
 use App\Models\DocumentType;
@@ -150,23 +151,21 @@ class EmployeeController extends Controller
 
     public function index(Request $request)
     {
-
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
-                $companies = company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+                $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
-                $companies = company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
+                $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
             }
 
-            // $companies = company::where('is_active', 1)->select('id', 'company_name')->get();
+            // $companies = Company::where('is_active', 1)->select('id', 'company_name')->get();
             $roles = $this->getAssignableRoles($logged_user->company_id ?: null);
             $currentDate = date('Y-m-d');
 
             if (request()->ajax()) {
                 $employees = $this->getEmployees($request, $currentDate);
-
                 return datatables()->of($employees)
                     ->setRowId(function ($row) {
                         return $row->id;
@@ -219,10 +218,9 @@ class EmployeeController extends Controller
                     ->addColumn('contacts', function ($row) {
                         $email = "<i class='fa fa-envelope text-muted' title='Email'></i> " . $row->email;
                         $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
-                        $skype_id = "<i class='text-muted fa fa-skype' title='Skype'></i> " . $row->skype_id;
-                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->whatsapp_id;
+                        $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->contact_no;
 
-                        return $email . '<br>' . $contact_no . '<br>' . $skype_id . '<br>' . $whatsapp_id;
+                        return $email . '<br>' . $contact_no .'<br>' . $whatsapp_id;
                     })
 
                     ->addColumn('action', function ($data) {
@@ -398,6 +396,7 @@ class EmployeeController extends Controller
                 $user['email'] = strtolower(trim($request->email));
                 $user['password'] = bcrypt($request->password);
                 $user['role_users_id'] = $request->role_users_id;
+                $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['old_emp_id'] = $request->old_emp_id ?? ''; //new
                 $user['on_site_attendance'] = $request->on_site_attendance; //new
@@ -418,7 +417,10 @@ class EmployeeController extends Controller
                 DB::beginTransaction();
                 try {
                     $created_user = User::create($user);
-                    $created_user->syncRoles($request->role_users_id); //new
+                    $role = \App\Models\Role::find($request->role_users_id);
+                    if ($role) {
+                        $created_user->syncRoles($role);
+                    }
 
                     $data['id'] = $created_user->id;
 
@@ -510,6 +512,87 @@ class EmployeeController extends Controller
         }
     }
 
+    /** Return a company-scoped employee's saved GPS route for the selected date. */
+    public function locationHistory(Request $request, Employee $employee)
+    {
+        $loggedUser = $request->user();
+        abort_unless($loggedUser && $loggedUser->can('view-details-employee'), 403);
+
+        $companyIds = $loggedUser->company_id
+            ? Company::where('id', $loggedUser->company_id)->where('is_active', 1)->pluck('id')->all()
+            : Company::where('user_id', $loggedUser->id)->pluck('id')->all();
+
+        $isGlobalAdmin = (int) $loggedUser->role_users_id === 1;
+        abort_unless($isGlobalAdmin || in_array((int) $employee->company_id, array_map('intval', $companyIds), true), 404);
+
+        $validated = Validator::make($request->only('date'), [
+            'date' => 'nullable|date_format:Y-m-d',
+        ])->validate();
+        $date = $validated['date'] ?? Carbon::today()->toDateString();
+
+        $attendances = Attendance::where('employee_id', $employee->id)
+            ->whereDate('attendance_date', $date)
+            ->orderByDesc('id')
+            ->get(['id', 'clock_in', 'clock_out', 'clock_in_out']);
+
+        $attendanceIds = $attendances->pluck('id');
+        $points = $attendanceIds->isEmpty()
+            ? collect()
+            : DB::table('attendance_location_updates')
+                ->where('employee_id', $employee->id)
+                ->whereIn('attendance_id', $attendanceIds)
+                ->orderBy('recorded_at')
+                ->orderBy('id')
+                ->get(['id', 'attendance_id', 'latitude', 'longitude', 'accuracy_meters', 'recorded_at'])
+                ->map(function ($point) {
+                    return [
+                        'id' => (int) $point->id,
+                        'attendance_id' => (int) $point->attendance_id,
+                        'latitude' => (float) $point->latitude,
+                        'longitude' => (float) $point->longitude,
+                        'accuracy_meters' => $point->accuracy_meters !== null ? (float) $point->accuracy_meters : null,
+                        'recorded_at' => Carbon::parse($point->recorded_at)->toIso8601String(),
+                    ];
+                });
+
+        $activeAttendance = $attendances->first(function ($attendance) {
+            return (int) $attendance->clock_in_out === 1 && empty($attendance->clock_out);
+        });
+        $latestPoint = $activeAttendance
+            ? $points->where('attendance_id', (int) $activeAttendance->id)->last()
+            : $points->last();
+        $isToday = $date === Carbon::today()->toDateString();
+        $isLive = $isToday && $activeAttendance && $latestPoint
+            && Carbon::parse($latestPoint['recorded_at'])->gte(Carbon::now()->subMinutes(5));
+
+        $trackingStatus = !$attendances->count()
+            ? 'no_attendance'
+            : ($activeAttendance
+                ? (!$latestPoint ? 'waiting_for_location' : ($isLive ? 'live' : 'location_stale'))
+                : 'attendance_complete');
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'employee' => [
+                    'id' => $employee->id,
+                    'name' => $employee->full_name,
+                    'staff_id' => $employee->staff_id,
+                ],
+                'date' => $date,
+                'tracking_status' => $trackingStatus,
+                'is_punched_in' => (bool) $activeAttendance,
+                'attendance' => $activeAttendance ? [
+                    'id' => $activeAttendance->id,
+                    'punch_in' => $activeAttendance->clock_in,
+                    'punch_out' => $activeAttendance->clock_out,
+                ] : null,
+                'latest_location' => $latestPoint,
+                'points' => $points->values(),
+            ],
+        ]);
+    }
+
     public function destroy($id)
     {
         // if (! env('USER_VERIFIED')) {
@@ -578,7 +661,7 @@ class EmployeeController extends Controller
     public function infoUpdate(Request $request, $employee)
     {
         $logged_user = auth()->user();
-
+        // dd($request->all());
         if ($logged_user->can('modify-details-employee')) {
             if (request()->ajax()) {
                 $validator = Validator::make(
@@ -748,6 +831,7 @@ class EmployeeController extends Controller
                 $user['username'] = strtolower(trim($request->username));
                 $user['email'] = strtolower(trim($request->email));
                 $user['role_users_id'] = $request->role_users_id;
+                $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['is_active'] = 1;
 
@@ -768,7 +852,10 @@ class EmployeeController extends Controller
                     }
 
                     $usertest = User::find($employee); //--new--
-                    $usertest->syncRoles($data['role_users_id']); //--new--
+                    $role = \App\Models\Role::find($data['role_users_id']);
+                    if ($role) {
+                        $usertest->syncRoles($role);
+                    } //--new--
 
                     if ($previousCompanyId != $data['company_id']) {
                         $this->initializeLeaveBalancesForEmployee($updatedEmployee->fresh());
@@ -1163,24 +1250,8 @@ class EmployeeController extends Controller
 
     protected function initializeLeaveBalancesForEmployee($employee)
     {
-        $currentYear = Carbon::now()->year;
-
-        $joiningDate = $employee->joining_date
-            ? Carbon::parse($employee->joining_date)
-            : Carbon::now();
-
-        $isNewJoinerThisYear = ($joiningDate->year === $currentYear);
-
-        // Day-based pro-rata (more accurate)
-        $yearEnd = Carbon::create($currentYear, 12, 31);
-        $daysInYear = $joiningDate->isLeapYear() ? 366 : 365;
-        $remainingDays = $joiningDate->diffInDays($yearEnd) + 1;
-        $proRataFactor = $remainingDays / $daysInYear;
-
-        // Quarter calculation (accurate)
-        $joiningMonth = $joiningDate->month;
-        $currentQuarter = ceil($joiningMonth / 3);
-        $remainingQuarters = 4 - $currentQuarter + 1;
+        // Credits, pro-rata, accrual and carry forward are handled by LeaveBalanceService
+        $balanceService = app(\App\Services\LeaveBalanceService::class);
 
         $leaveTypes = LeaveType::where('company_id', $employee->company_id)
             ->orWhereNull('company_id')
@@ -1190,86 +1261,7 @@ class EmployeeController extends Controller
 
         try {
             foreach ($leaveTypes as $leaveType) {
-
-                $allocationValue = (float) $leaveType->allocation_value;
-                $openingBalance = 0;
-
-                // Fetch existing record (safer than DB::raw)
-                $existing = DB::table('employee_leave_balances')
-                    ->where('employee_id', $employee->id)
-                    ->where('leave_type_id', $leaveType->id)
-                    ->where('year', $currentYear)
-                    ->first();
-
-                // Prevent overriding if already used
-                if ($existing && $existing->used > 0) {
-                    continue;
-                }
-
-                // 🚫 Accrual-based leaves → NO upfront allocation
-                if ($leaveType->is_accrual_based) {
-                    $openingBalance = 0;
-                } else {
-
-                    switch ($leaveType->allocation_frequency) {
-
-                        case 'onboarding':
-                            // Only once in joining year
-                            if ($isNewJoinerThisYear && !$existing) {
-                                if ($leaveType->pro_rata_applicable) {
-                                    $openingBalance = $allocationValue * $proRataFactor;
-                                } else {
-                                    $openingBalance = $allocationValue;
-                                }
-                            }
-                            break;
-
-                        case 'monthly':
-                            // If NOT accrual-based → allow upfront pro-rata
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = $allocationValue * $proRataFactor;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-
-                        case 'quarterly':
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = ($allocationValue / 4) * $remainingQuarters;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-
-                        case 'yearly':
-                        default:
-                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
-                                $openingBalance = $allocationValue * $proRataFactor;
-                            } else {
-                                $openingBalance = $allocationValue;
-                            }
-                            break;
-                    }
-                }
-
-                $openingBalance = round($openingBalance, 2);
-
-                // Calculate remaining
-                $used = $existing->used ?? 0;
-                $remaining = max($openingBalance - $used, 0);
-
-                DB::table('employee_leave_balances')->updateOrInsert(
-                    [
-                        'employee_id' => $employee->id,
-                        'leave_type_id' => $leaveType->id,
-                        'year' => $currentYear,
-                    ],
-                    [
-                        'opening_balance' => $openingBalance,
-                        'remaining' => $remaining,
-                        'updated_at' => now(),
-                    ]
-                );
+                $balanceService->refresh($leaveType, $employee);
             }
 
             $this->syncEmployeeLeaveTypeDetailFromMasters($employee);

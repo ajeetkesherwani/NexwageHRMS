@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\SubBranch;
-use App\Models\company;
+use App\Models\Company;
 use App\Models\Country;
 use App\Models\State;
 use Exception;
@@ -14,7 +14,7 @@ class SubBranchController extends Controller
 {
 	public function index()
 	{
-		$companies = company::all('id','company_name');
+		$companies = Company::all('id','company_name');
 
 		if (request()->ajax())
 		{
