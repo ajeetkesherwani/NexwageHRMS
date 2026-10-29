@@ -102,7 +102,11 @@
                                         { id: "view-general-setting", text: "{{__('General Settings')}}", checked: ($.inArray("view-general-setting", result) >= 0) },
                                         { id: "access-variable_type", text: "{{__('Variable Type')}}", checked: ($.inArray("access-variable_type", result) >= 0) },
                                         { id: "customize-setting", text: "{{__('Payroll & Attendance Customizations')}}", checked: ($.inArray("customize-setting", result) >= 0) },
-                                        { id: "access-variable_method", text: "{{__('Variable Method')}}", checked: ($.inArray("access-variable_method", result) >= 0) }
+                                        { id: "access-variable_method", text: "{{__('Variable Method')}}", checked: ($.inArray("access-variable_method", result) >= 0) },
+                                        { id: "access-payroll_component", text: "{{__('Payroll Component')}}", checked: ($.inArray("access-payroll_component", result) >= 0) },
+                                        { id: "access-allowance_master", text: "{{__('Allowance Master')}}", checked: ($.inArray("access-allowance_master", result) >= 0) },
+                                        { id: "access-perquisite_master", text: "{{__('Perquisite Master')}}", checked: ($.inArray("access-perquisite_master", result) >= 0) },
+                                        { id: "access-ot_rules", text: "{{__('OT Rules')}}", checked: ($.inArray("access-ot_rules", result) >= 0) }
                                     ]
                                 }
                             ]
@@ -156,7 +160,10 @@
                                     items: [
                                         { id: "view-payslip", text: "{{__('Pay Salary & Reports')}}", checked: ($.inArray("view-payslip", result) >= 0) },
                                         { id: "view-paylist", text: "{{__('Payment History')}}", checked: ($.inArray("view-paylist", result) >= 0) },
-                                        { id: "view-payroll-batch", text: "{{__('Payroll Configurations')}}", checked: ($.inArray("view-payroll-batch", result) >= 0) }
+                                        { id: "view-payroll-batch", text: "{{__('Payroll Configurations')}}", checked: ($.inArray("view-payroll-batch", result) >= 0) },
+                                        { id: "view-payroll_automated_report", text: "{{__('Automated Payroll Report')}}", checked: ($.inArray("view-payroll_automated_report", result) >= 0) },
+                                        { id: "view-deductive_preview", text: "{{__('Deductive Preview (PF, ESI, PT)')}}", checked: ($.inArray("view-deductive_preview", result) >= 0) },
+                                        { id: "view-tax_configuration", text: "{{__('Tax Configuration')}}", checked: ($.inArray("view-tax_configuration", result) >= 0) }
                                     ]
                                 },
                                 {
