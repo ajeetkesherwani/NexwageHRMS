@@ -54,6 +54,7 @@
                         <th>{{trans('file.Overtime')}}</th>
                         <th>{{__('Total Work')}}</th>
                         <th>{{__('Total Rest')}}</th>
+                        <th>{{__('Off Day')}}</th>
                     </tr>
                 </thead>
             </table>
@@ -165,6 +166,15 @@
                                 data: 'total_rest',
                                 name: 'total_rest'
                             },
+                            {
+                                data: 'is_off_day',
+                                name: 'is_off_day',
+                                orderable: false,
+                                searchable: false,
+                                render: function(data) {
+                                    return data ? '{{ __('Yes') }}' : '{{ __('No') }}';
+                                }
+                            },
                         ],
 
 
@@ -181,7 +191,7 @@
                         'columnDefs': [
                             {
                                 "orderable": false,
-                                'targets': [0, 10],
+                                'targets': [0, 10, 11],
                             },
                         ],
 

@@ -10,6 +10,7 @@ use App\Services\AttendanceApiService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
@@ -24,9 +25,7 @@ use Illuminate\Support\Facades\Validator;
  */
 class AttendanceController extends Controller
 {
-    public function __construct(protected AttendanceApiService $service)
-    {
-    }
+    public function __construct(protected AttendanceApiService $service) {}
 
     // =========================================================================
     // POST /api/employee/attendance/punch-in
@@ -59,7 +58,7 @@ class AttendanceController extends Controller
 
         /** @var \App\Models\User $user */
         $user = $request->user();
-        $employee = Employee::with(['officeShift', 'company.companyHolidays'])->find($user->id);
+        $employee = Employee::with(['officeShift.weekRules', 'company.companyHolidays'])->find($user->id);
 
         if (!$employee) {
             return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
@@ -80,8 +79,6 @@ class AttendanceController extends Controller
                 ],
             ], 400);
         }
-
-
 
         $imagePath = $request->hasFile('image') ? $this->storePunchImage($request, 'image') : null;
         $result = $this->service->punchIn($employee, [
@@ -133,7 +130,7 @@ class AttendanceController extends Controller
         }
 
         $user = $request->user();
-        $employee = Employee::with(['officeShift', 'company.companyHolidays'])->find($user->id);
+        $employee = Employee::with(['officeShift.weekRules', 'company.companyHolidays'])->find($user->id);
 
         if (!$employee) {
             return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
@@ -187,7 +184,10 @@ class AttendanceController extends Controller
         $attendance = Attendance::where('employee_id', $employee->id)
             ->whereDate('attendance_date', Carbon::today()->format('Y-m-d'))
             ->where('clock_in_out', 1)
-            ->whereNull('clock_out')
+            ->where(function ($query) {
+                $query->whereNull('clock_out')
+                    ->orWhere('clock_out', '');
+            })
             ->orderByDesc('id')
             ->first();
 
@@ -242,12 +242,30 @@ class AttendanceController extends Controller
             return response()->json(['status' => false, 'message' => 'Punch photo not found.'], 404);
         }
 
-        return response()->file(Storage::disk('local')->path($path));
+        return response()->json([
+            'status' => true,
+            'message' => 'Punch photo retrieved successfully.',
+            'data' => [
+                'image' => $path,
+            ],
+        ]);
     }
 
     private function storePunchImage(Request $request, string $field): string
     {
         $image = $request->file($field);
+
+        Log::info('Punch image received in request', [
+            'field'         => $field,
+            'employee_id'   => $request->user()?->id,
+            'original_name' => $image->getClientOriginalName(),
+            'mime_type'     => $image->getClientMimeType(),
+            'size_bytes'    => $image->getSize(),
+            'device_id'     => $request->input('device_id'),
+            'ip'            => $request->ip(),
+            'all_inputs'    => $request->except([$field]),
+        ]);
+
         $extension = strtolower($image->extension());
         $path = Storage::disk('local')->putFileAs(
             'private/attendance',
@@ -256,8 +274,17 @@ class AttendanceController extends Controller
         );
 
         if (!$path) {
+            Log::error('Failed to store attendance photo', [
+                'employee_id' => $request->user()?->id,
+                'field'       => $field,
+            ]);
             throw new \RuntimeException('Unable to store attendance photo.');
         }
+
+        Log::info('Punch image stored successfully', [
+            'path'        => $path,
+            'employee_id' => $request->user()?->id,
+        ]);
 
         return $path;
     }

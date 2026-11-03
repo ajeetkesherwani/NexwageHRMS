@@ -3,10 +3,13 @@
 namespace App\Services;
 
 use App\Models\AttendancePolicy;
+use App\Models\AttendancePolicyOtRule;
+use App\Models\AttendancePenaltyRule;
 use App\Models\AttendancePolicyLog;
 use App\Models\Employee;
 use App\Models\EmployeeLeaveBalance as EmployeeLeaveAllocation;
 use App\Models\LeaveType;
+use App\Models\OvertimeRequest;
 use Carbon\Carbon;
 
 /**
@@ -67,7 +70,13 @@ class AttendancePolicyService
         ];
     }
 
-    public function evaluatePunchIn(Employee $employee, Carbon $punchTime, bool $isOffDay, $shift): array
+    public function evaluatePunchIn(
+        Employee $employee,
+        Carbon $punchTime,
+        bool $isOffDay,
+        $shift,
+        ?int $attendanceId = null
+    ): array
     {
         $policy = $this->resolvePolicy($employee, $punchTime);
         $times = $this->getShiftTimes($shift, $punchTime);
@@ -75,14 +84,15 @@ class AttendancePolicyService
         
         $isLate = false;
         $lateMinutes = 0;
+        $rawLateMinutes = 0;
+        $grace = (int) ($policy?->late_grace_minutes ?? 0);
         $timeLate = null;
         $attendanceStatus = 'present';
         
         if ($times['in'] && !$isOffDay) {
             $shiftInDt = Carbon::parse($dateStr . ' ' . $times['in']);
-            $rawLate = max(0, $shiftInDt->diffInMinutes($punchTime, false));
-            $grace = (int) ($policy?->late_grace_minutes ?? 0);
-            $lateMinutes = max(0, $rawLate - $grace);
+            $rawLateMinutes = max(0, $shiftInDt->diffInMinutes($punchTime, false));
+            $lateMinutes = max(0, $rawLateMinutes - $grace);
 
             if ($lateMinutes > 0) {
                 $isLate = true;
@@ -102,13 +112,22 @@ class AttendancePolicyService
 
         
         if ($policy && in_array($attendanceStatus, ['half_day', 'absent'], true)) {
-            $actions = $this->applyStatusActions($employee, $policy, $attendanceStatus, $punchTime);
+            $actions = $this->applyStatusActions($employee, $policy, $attendanceStatus, $punchTime, $attendanceId);
+        }
+
+        if ($policy && $lateMinutes > 0) {
+            $actions = $this->mergeActions(
+                $actions,
+                $this->applyPenaltyRule($employee, $policy, 'late', $lateMinutes, $punchTime, $attendanceId)
+            );
         }
         
         return [
             'policy' => $policy,
             'is_late' => $isLate,
             'late_minutes' => $lateMinutes,
+            'raw_late_minutes' => $rawLateMinutes,
+            'late_grace_minutes' => $grace,
             'time_late' => $timeLate,
             'attendance_status' => $attendanceStatus,
             'shift_in' => $times['in'],
@@ -124,7 +143,8 @@ class AttendancePolicyService
         bool $isOffDay,
         $shift,
         $company,
-        ?AttendancePolicy $policy = null
+        ?AttendancePolicy $policy = null,
+        ?int $attendanceId = null
     ): array {
         $policy = $policy ?? $this->resolvePolicy($employee, $clockOut);
         $times = $this->getShiftTimes($shift, $clockOut);
@@ -153,7 +173,18 @@ class AttendancePolicyService
         $overtime = '00:00';
         $overtimeStatus = null;
 
-        $otRule = $policy ? \App\Models\AttendancePolicyOtRule::where('attendance_policy_id', $policy->id)->where('status', true)->first() : null;
+        $otRule = $policy
+            ? AttendancePolicyOtRule::where('attendance_policy_id', $policy->id)
+                ->where('status', true)
+                ->where(function ($query) use ($clockOut) {
+                    $query->whereNull('effective_from')->orWhereDate('effective_from', '<=', $clockOut);
+                })
+                ->where(function ($query) use ($clockOut) {
+                    $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $clockOut);
+                })
+                ->orderByDesc('id')
+                ->first()
+            : null;
 
         if ($otRule && $otRule->ot_enabled) {
             $extraMinutes = 0;
@@ -176,18 +207,33 @@ class AttendancePolicyService
                     $calculableMinutes = floor($calculableMinutes / $roundOff) * $roundOff;
                 }
 
-                $maxOtDay = (float) ($otRule->max_ot_per_day ?? 0.0);
-                if ($maxOtDay > 0 && $calculableMinutes > $maxOtDay * 60) {
-                    $calculableMinutes = $maxOtDay * 60;
+                $maxOtDay = (int) ($otRule->max_ot_per_day ?? 0);
+                if ($maxOtDay > 0) {
+                    $calculableMinutes = min($calculableMinutes, $maxOtDay);
+                }
+
+                $maxOtMonth = (int) ($otRule->max_ot_per_month ?? 0);
+                if ($maxOtMonth > 0) {
+                    $monthStart = $clockOut->copy()->startOfMonth()->toDateString();
+                    $monthEnd = $clockOut->copy()->endOfMonth()->toDateString();
+                    $usedMonthMinutes = (int) round(
+                        OvertimeRequest::where('employee_id', $employee->id)
+                            ->whereIn('status', ['pending', 'approved'])
+                            ->whereHas('attendance', function ($query) use ($monthStart, $monthEnd) {
+                                $query->whereBetween('attendance_date', [$monthStart, $monthEnd]);
+                            })
+                            ->sum('hours') * 60
+                    );
+                    $calculableMinutes = min($calculableMinutes, max(0, $maxOtMonth - $usedMonthMinutes));
                 }
 
                 if ($calculableMinutes > 0) {
                     $overtimeHours = round($calculableMinutes / 60, 2);
                     $overtime = $this->formatMinutes($calculableMinutes);
-                    $overtimeStatus = $otRule->auto_approve ? 'approved' : 'pending';
+                    $overtimeStatus = 'pending';
                 }
             }
-        } elseif (!$otRule) {
+        } elseif (!$policy) {
             // Fallback to old logic if no rule is defined
             if ($isOffDay) {
                 $overtimeHours = $totalHours;
@@ -214,6 +260,20 @@ class AttendancePolicyService
             $shortMinutes = max(0, $shiftMinutes - $totalMinutes);
         }
 
+        $actions = ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
+        if ($policy && $earlyMinutes > 0) {
+            $actions = $this->mergeActions(
+                $actions,
+                $this->applyPenaltyRule($employee, $policy, 'early_exit', $earlyMinutes, $clockOut, $attendanceId)
+            );
+        }
+        if ($policy && $shortMinutes > 0) {
+            $actions = $this->mergeActions(
+                $actions,
+                $this->applyPenaltyRule($employee, $policy, 'short_hours', $shortMinutes, $clockOut, $attendanceId)
+            );
+        }
+
         return [
             'total_minutes' => $totalMinutes,
             'total_work' => $totalWork,
@@ -226,6 +286,7 @@ class AttendancePolicyService
             'overtime_status' => $overtimeStatus,
             'shift_in' => $times['in'],
             'shift_out' => $times['out'],
+            'actions' => $actions,
         ];
     }
 
@@ -306,6 +367,7 @@ class AttendancePolicyService
         $allocation = EmployeeLeaveAllocation::where('employee_id', $employeeId)
             ->where('leave_type_id', $leaveTypeId)
             ->orderByDesc('id')
+            ->lockForUpdate()
             ->first();
         // dd($allocation);
         $before = (float) ($allocation->remaining ?? 0);
@@ -321,6 +383,131 @@ class AttendancePolicyService
         $allocation->save();
 
         return ['deducted' => $deducted, 'shortfall' => $shortfall, 'before' => $before, 'after' => $after];
+    }
+
+    protected function applyPenaltyRule(
+        Employee $employee,
+        AttendancePolicy $policy,
+        string $eventType,
+        int $minutes,
+        Carbon $actionDate,
+        ?int $attendanceId = null
+    ): array {
+        $rule = AttendancePenaltyRule::where('attendance_policy_id', $policy->id)
+            ->where('event_type', $eventType)
+            ->where('status', true)
+            ->where('threshold', '<=', $minutes)
+            ->where(function ($query) use ($actionDate) {
+                $query->whereNull('effective_from')->orWhereDate('effective_from', '<=', $actionDate);
+            })
+            ->where(function ($query) use ($actionDate) {
+                $query->whereNull('effective_to')->orWhereDate('effective_to', '>=', $actionDate);
+            })
+            ->orderByDesc('threshold')
+            ->orderByDesc('id')
+            ->first();
+
+        $result = ['lop_days' => 0.0, 'leave_deducted' => 0.0, 'logs' => []];
+        if (!$rule) {
+            return $result;
+        }
+
+        $penaltyDays = (float) $rule->penalty_value;
+        if ($rule->penalty_mode === 'warning') {
+            $result['logs'][] = $this->writeLog(
+                $employee,
+                $policy,
+                $eventType,
+                $actionDate,
+                'warning',
+                0,
+                $attendanceId,
+                null,
+                ucfirst(str_replace('_', ' ', $eventType)) . " warning: {$minutes} minutes met the {$rule->threshold}-minute threshold."
+            );
+
+            return $result;
+        }
+
+        if ($penaltyDays <= 0) {
+            return $result;
+        }
+
+        if ($rule->penalty_mode === 'lop') {
+            $result['lop_days'] = $penaltyDays;
+            $result['logs'][] = $this->writeLog(
+                $employee,
+                $policy,
+                $eventType,
+                $actionDate,
+                'lop',
+                $penaltyDays,
+                $attendanceId,
+                null,
+                "{$penaltyDays} day(s) LOP for {$eventType} ({$minutes} minutes; threshold {$rule->threshold}).",
+                null,
+                null,
+                true
+            );
+
+            return $result;
+        }
+
+        $leaveTypeId = (int) ($rule->leave_type_id ?: $policy->deduct_leave_type_id);
+        if ($leaveTypeId <= 0) {
+            throw new \LogicException("Attendance penalty rule {$rule->id} requires a leave type.");
+        }
+
+        $deduction = $this->deductLeaveBalance($employee->id, $leaveTypeId, $penaltyDays);
+        $result['leave_deducted'] = $deduction['deducted'];
+        if ($deduction['deducted'] > 0) {
+            $leaveName = LeaveType::find($leaveTypeId)?->leave_type ?? 'Leave';
+            $result['logs'][] = $this->writeLog(
+                $employee,
+                $policy,
+                $eventType,
+                $actionDate,
+                'leave_deduct',
+                $deduction['deducted'],
+                $attendanceId,
+                $leaveTypeId,
+                "Deducted {$deduction['deducted']} day(s) from {$leaveName} for {$eventType}. Balance: {$deduction['before']} → {$deduction['after']}.",
+                $deduction['before'],
+                $deduction['after']
+            );
+        }
+
+        if ($deduction['shortfall'] > 0) {
+            $countsForPayroll = (bool) $policy->auto_lop_enabled;
+            $result['logs'][] = $this->writeLog(
+                $employee,
+                $policy,
+                $eventType,
+                $actionDate,
+                'lop_shortfall',
+                $deduction['shortfall'],
+                $attendanceId,
+                $leaveTypeId,
+                "{$deduction['shortfall']} day(s) could not be deducted for {$eventType} due to insufficient leave balance.",
+                $deduction['before'],
+                $deduction['after'],
+                $countsForPayroll
+            );
+            if ($countsForPayroll) {
+                $result['lop_days'] = $deduction['shortfall'];
+            }
+        }
+
+        return $result;
+    }
+
+    protected function mergeActions(array $current, array $additional): array
+    {
+        return [
+            'lop_days' => (float) ($current['lop_days'] ?? 0) + (float) ($additional['lop_days'] ?? 0),
+            'leave_deducted' => (float) ($current['leave_deducted'] ?? 0) + (float) ($additional['leave_deducted'] ?? 0),
+            'logs' => array_merge($current['logs'] ?? [], $additional['logs'] ?? []),
+        ];
     }
 
     protected function writeLog(

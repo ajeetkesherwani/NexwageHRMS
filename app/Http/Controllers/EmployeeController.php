@@ -26,6 +26,8 @@ use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Validator;
 use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Validators\ValidationException;
@@ -157,7 +159,6 @@ class EmployeeController extends Controller
                 $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
                 $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
-
             }
 
             // $companies = Company::where('is_active', 1)->select('id', 'company_name')->get();
@@ -204,7 +205,6 @@ class EmployeeController extends Controller
                                         <div class='mr-2'>" . $profile_photo . "</div>
                                         <div>"
                             . $name . '<br>' . $username . '<br>' . $staff_id . '<br>' . $gender . $shift . '<br>' . $salary . '<br>' . $payslip_type . "</div></div>";
-
                     })
                     ->addColumn('company', function ($row) {
                         $company = "<span class='text-bold'>" . strtoupper($row->company?->company_name ?? '') . '</span>';
@@ -220,7 +220,7 @@ class EmployeeController extends Controller
                         $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
                         $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->contact_no;
 
-                        return $email . '<br>' . $contact_no .'<br>' . $whatsapp_id;
+                        return $email . '<br>' . $contact_no . '<br>' . $whatsapp_id;
                     })
 
                     ->addColumn('action', function ($data) {
@@ -539,28 +539,28 @@ class EmployeeController extends Controller
         $points = $attendanceIds->isEmpty()
             ? collect()
             : DB::table('attendance_location_updates')
-                ->where('employee_id', $employee->id)
-                ->whereIn('attendance_id', $attendanceIds)
-                ->orderBy('recorded_at')
-                ->orderBy('id')
-                ->get(['id', 'attendance_id', 'latitude', 'longitude', 'accuracy_meters', 'recorded_at'])
-                ->map(function ($point) {
-                    return [
-                        'id' => (int) $point->id,
-                        'attendance_id' => (int) $point->attendance_id,
-                        'latitude' => (float) $point->latitude,
-                        'longitude' => (float) $point->longitude,
-                        'accuracy_meters' => $point->accuracy_meters !== null ? (float) $point->accuracy_meters : null,
-                        'recorded_at' => Carbon::parse($point->recorded_at)->toIso8601String(),
-                    ];
-                });
+            ->where('employee_id', $employee->id)
+            ->whereIn('attendance_id', $attendanceIds)
+            ->orderByDesc('recorded_at')
+            ->orderByDesc('id')
+            ->get(['id', 'attendance_id', 'latitude', 'longitude', 'accuracy_meters', 'recorded_at'])
+            ->map(function ($point) {
+                return [
+                    'id' => (int) $point->id,
+                    'attendance_id' => (int) $point->attendance_id,
+                    'latitude' => (float) $point->latitude,
+                    'longitude' => (float) $point->longitude,
+                    'accuracy_meters' => $point->accuracy_meters !== null ? (float) $point->accuracy_meters : null,
+                    'recorded_at' => Carbon::parse($point->recorded_at)->toIso8601String(),
+                ];
+            });
 
         $activeAttendance = $attendances->first(function ($attendance) {
             return (int) $attendance->clock_in_out === 1 && empty($attendance->clock_out);
         });
         $latestPoint = $activeAttendance
-            ? $points->where('attendance_id', (int) $activeAttendance->id)->last()
-            : $points->last();
+            ? $points->where('attendance_id', (int) $activeAttendance->id)->first()
+            : $points->first();
         $isToday = $date === Carbon::today()->toDateString();
         $isLive = $isToday && $activeAttendance && $latestPoint
             && Carbon::parse($latestPoint['recorded_at'])->gte(Carbon::now()->subMinutes(5));
@@ -570,6 +570,13 @@ class EmployeeController extends Controller
             : ($activeAttendance
                 ? (!$latestPoint ? 'waiting_for_location' : ($isLive ? 'live' : 'location_stale'))
                 : 'attendance_complete');
+
+        $routeCoordinates = [];
+        if ($points->count() > 1) {
+            // Road route needs chronological traversal (oldest to newest: asc by id)
+            $chronologicalPoints = $points->sortBy('id')->values();
+            $routeCoordinates = $this->resolveRoadRouteCoordinates($chronologicalPoints);
+        }
 
         return response()->json([
             'status' => true,
@@ -589,8 +596,71 @@ class EmployeeController extends Controller
                 ] : null,
                 'latest_location' => $latestPoint,
                 'points' => $points->values(),
+                'route_coordinates' => $routeCoordinates,
             ],
         ]);
+    }
+
+    /**
+     * Resolve road-following traversal coordinates from recorded GPS points using OSRM.
+     */
+    protected function resolveRoadRouteCoordinates($points): array
+    {
+        $rawCoords = $points->map(function ($pt) {
+            return [(float) $pt['latitude'], (float) $pt['longitude']];
+        })->values()->all();
+
+        if (count($rawCoords) < 2) {
+            return $rawCoords;
+        }
+
+        // Subsample if too many points to avoid URL length limit
+        $sampled = $rawCoords;
+        if (count($sampled) > 70) {
+            $step = ceil(count($sampled) / 70);
+            $sampled = array_values(array_filter($sampled, function ($idx) use ($step, $sampled) {
+                return $idx === 0 || $idx === count($sampled) - 1 || ($idx % $step === 0);
+            }, ARRAY_FILTER_USE_KEY));
+        }
+
+        $coordPairs = array_map(function ($coord) {
+            return number_format($coord[1], 6, '.', '') . ',' . number_format($coord[0], 6, '.', '');
+        }, $sampled);
+        $coordString = implode(';', $coordPairs);
+
+        $cacheKey = 'road_route_' . md5($coordString);
+        return Cache::remember($cacheKey, 300, function () use ($coordString, $rawCoords) {
+            $endpoints = [
+                'https://routing.openstreetmap.de/routed-bike/route/v1/driving/' . $coordString . '?overview=full&geometries=geojson',
+                'https://routing.openstreetmap.de/routed-car/route/v1/driving/' . $coordString . '?overview=full&geometries=geojson',
+                'https://router.project-osrm.org/route/v1/driving/' . $coordString . '?overview=full&geometries=geojson',
+            ];
+
+            foreach ($endpoints as $url) {
+                try {
+                    $response = Http::timeout(4)
+                        ->withHeaders([
+                            'User-Agent' => 'NeesuntechHRMS/1.0 (LocationTracking)',
+                            'Accept' => 'application/json',
+                        ])
+                        ->get($url);
+
+                    if ($response->successful()) {
+                        $json = $response->json();
+                        if (!empty($json['routes'][0]['geometry']['coordinates'])) {
+                            // Convert [lng, lat] to [lat, lng] for Leaflet
+                            return array_map(function ($c) {
+                                return [(float) $c[1], (float) $c[0]];
+                            }, $json['routes'][0]['geometry']['coordinates']);
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // Try next endpoint or fallback
+                }
+            }
+
+            return $rawCoords;
+        });
     }
 
     public function destroy($id)
@@ -939,11 +1009,9 @@ class EmployeeController extends Controller
             Employee::whereId($employee)->update($data);
 
             return response()->json(['success' => __('Data is successfully updated')]);
-
         }
 
         return response()->json(['success' => __('You are not authorized')]);
-
     }
 
     public function indexProfilePicture(Employee $employee)
@@ -981,7 +1049,6 @@ class EmployeeController extends Controller
             User::whereId($employee)->update($data);
 
             return response()->json(['success' => 'Data is successfully updated', 'profile_picture' => $file_name]);
-
         }
 
         return response()->json(['success' => __('You are not authorized')]);
@@ -1081,7 +1148,6 @@ class EmployeeController extends Controller
         }
 
         return response()->json(['success' => __('You are not authorized')]);
-
     }
 
     public function import()
@@ -1113,7 +1179,6 @@ class EmployeeController extends Controller
         $this->setSuccessMessage(__('Imported Successfully'));
 
         return back();
-
     }
 
     public function employeePDF($id)
@@ -1250,8 +1315,24 @@ class EmployeeController extends Controller
 
     protected function initializeLeaveBalancesForEmployee($employee)
     {
-        // Credits, pro-rata, accrual and carry forward are handled by LeaveBalanceService
-        $balanceService = app(\App\Services\LeaveBalanceService::class);
+        $currentYear = Carbon::now()->year;
+
+        $joiningDate = $employee->joining_date
+            ? Carbon::parse($employee->joining_date)
+            : Carbon::now();
+
+        $isNewJoinerThisYear = ($joiningDate->year === $currentYear);
+
+        // Day-based pro-rata (more accurate)
+        $yearEnd = Carbon::create($currentYear, 12, 31);
+        $daysInYear = $joiningDate->isLeapYear() ? 366 : 365;
+        $remainingDays = $joiningDate->diffInDays($yearEnd) + 1;
+        $proRataFactor = $remainingDays / $daysInYear;
+
+        // Quarter calculation (accurate)
+        $joiningMonth = $joiningDate->month;
+        $currentQuarter = ceil($joiningMonth / 3);
+        $remainingQuarters = 4 - $currentQuarter + 1;
 
         $leaveTypes = LeaveType::where('company_id', $employee->company_id)
             ->orWhereNull('company_id')
@@ -1261,13 +1342,91 @@ class EmployeeController extends Controller
 
         try {
             foreach ($leaveTypes as $leaveType) {
-                $balanceService->refresh($leaveType, $employee);
+
+                $allocationValue = (float) $leaveType->allocation_value;
+                $openingBalance = 0;
+
+                // Fetch existing record (safer than DB::raw)
+                $existing = DB::table('employee_leave_balances')
+                    ->where('employee_id', $employee->id)
+                    ->where('leave_type_id', $leaveType->id)
+                    ->where('year', $currentYear)
+                    ->first();
+
+                // Prevent overriding if already used
+                if ($existing && $existing->used > 0) {
+                    continue;
+                }
+
+                // 🚫 Accrual-based leaves → NO upfront allocation
+                if ($leaveType->is_accrual_based) {
+                    $openingBalance = 0;
+                } else {
+
+                    switch ($leaveType->allocation_frequency) {
+
+                        case 'onboarding':
+                            // Only once in joining year
+                            if ($isNewJoinerThisYear && !$existing) {
+                                if ($leaveType->pro_rata_applicable) {
+                                    $openingBalance = $allocationValue * $proRataFactor;
+                                } else {
+                                    $openingBalance = $allocationValue;
+                                }
+                            }
+                            break;
+
+                        case 'monthly':
+                            // If NOT accrual-based → allow upfront pro-rata
+                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
+                                $openingBalance = $allocationValue * $proRataFactor;
+                            } else {
+                                $openingBalance = $allocationValue;
+                            }
+                            break;
+
+                        case 'quarterly':
+                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
+                                $openingBalance = ($allocationValue / 4) * $remainingQuarters;
+                            } else {
+                                $openingBalance = $allocationValue;
+                            }
+                            break;
+
+                        case 'yearly':
+                        default:
+                            if ($leaveType->pro_rata_applicable && $isNewJoinerThisYear) {
+                                $openingBalance = $allocationValue * $proRataFactor;
+                            } else {
+                                $openingBalance = $allocationValue;
+                            }
+                            break;
+                    }
+                }
+
+                $openingBalance = round($openingBalance, 2);
+
+                // Calculate remaining
+                $used = $existing->used ?? 0;
+                $remaining = max($openingBalance - $used, 0);
+
+                DB::table('employee_leave_balances')->updateOrInsert(
+                    [
+                        'employee_id' => $employee->id,
+                        'leave_type_id' => $leaveType->id,
+                        'year' => $currentYear,
+                    ],
+                    [
+                        'opening_balance' => $openingBalance,
+                        'remaining' => $remaining,
+                        'updated_at' => now(),
+                    ]
+                );
             }
 
             $this->syncEmployeeLeaveTypeDetailFromMasters($employee);
 
             DB::commit();
-
         } catch (\Exception $e) {
             DB::rollBack();
             throw $e;

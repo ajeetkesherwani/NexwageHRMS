@@ -183,10 +183,10 @@
                                role="tab" aria-controls="AttendancePolicyLogs"
                                aria-selected="false">{{ __('Attendance LOP / Leave Log') }}</a>
                         </li>
-                        <li class="nav-item">
+                        <!-- <li class="nav-item">
                             <a class="nav-link" id="employee-location-tab" data-toggle="tab" href="#Employee_location"
                                role="tab" aria-controls="Employee_location" aria-selected="false">{{__('Employee Location')}}</a>
-                        </li>
+                        </li> -->
                         <li class="nav-item">
                             <a class="nav-link" id="remainingLeaveType-tab" data-toggle="tab" href="#remainingLeaveType"
                                role="tab" aria-controls="remainingLeaveType"
@@ -775,6 +775,12 @@
                                 </div>
                             </div>
                             <div id="employee-location-summary" class="employee-location-summary alert alert-light" role="status">{{__('Choose a date or refresh to load location history.')}}</div>
+                            <div id="employee-location-distance" class="d-none mb-2">
+                                <span class="badge" style="background:linear-gradient(135deg,#1565c0,#1976d2);color:#fff;font-size:0.85rem;padding:6px 14px;border-radius:20px;box-shadow:0 2px 6px rgba(21,101,192,0.3);">
+                                    <i class="fa fa-road" style="margin-right:6px;"></i>
+                                    {{__('Total Distance')}}:&nbsp;<span id="employee-distance-value">0 m</span>
+                                </span>
+                            </div>
                             <div id="employee-location-map" aria-label="{{__('Employee location route map')}}"></div>
                             <small class="d-block text-muted mt-2">{{__('Route line connects the GPS points received during attendance.')}}</small>
                         </div>
@@ -823,30 +829,47 @@
             let employeeLocationMap = null;
             let employeeLocationLayers = null;
             let employeeLocationRefreshTimer = null;
+            let employeeLocationRequestId = 0;
+            let employeeLocationHasLoaded = false;
+            let employeeLocationLoadedDate = null;
+            const employeeLocationNameCache = {};
             const employeeLocationUrl = @json(route('employees.location', $employee));
+
+            const tileUrl = @json(config('services.maps.tile_url')) || 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+            const tileAttribution = @json(config('services.maps.tile_attribution')) || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
             function initializeEmployeeLocationMap() {
                 if (employeeLocationMap) {
-                    employeeLocationMap.invalidateSize();
+                    setTimeout(function () {
+                        employeeLocationMap.invalidateSize();
+                    }, 200);
                     return;
                 }
 
                 employeeLocationMap = L.map('employee-location-map').setView([20.5937, 78.9629], 5);
-                L.tileLayer(@json(config('services.maps.tile_url')), {
+                L.tileLayer(tileUrl, {
                     maxZoom: 19,
-                    attribution: @json(config('services.maps.tile_attribution'))
+                    attribution: tileAttribution
                 }).addTo(employeeLocationMap);
                 employeeLocationLayers = L.layerGroup().addTo(employeeLocationMap);
+
+                setTimeout(function () {
+                    if (employeeLocationMap) employeeLocationMap.invalidateSize();
+                }, 200);
             }
 
             function loadEmployeeLocationHistory() {
                 const selectedDate = $('#employee-location-date').val();
                 if (!selectedDate) return;
+                const requestId = ++employeeLocationRequestId;
 
-                $('#employee-location-summary').removeClass('alert-danger alert-success alert-warning').addClass('alert-light').text('{{__('Loading location history...')}}');
+                if (!employeeLocationHasLoaded || employeeLocationLoadedDate !== selectedDate) {
+                    $('#employee-location-summary').removeClass('alert-danger alert-success alert-warning').addClass('alert-light').text('{{__('Loading location history...')}}');
+                }
 
                 $.getJSON(employeeLocationUrl, {date: selectedDate})
                     .done(function (response) {
+                        if (requestId !== employeeLocationRequestId) return;
                         const data = response.data || {};
                         const points = Array.isArray(data.points) ? data.points : [];
                         const labels = {
@@ -857,43 +880,156 @@
                             no_attendance: '{{__('No attendance record for this date')}}'
                         };
                         const latest = data.latest_location;
-                        let message = labels[data.tracking_status] || '{{__('Location status unavailable')}}';
+                        const statusMessage = labels[data.tracking_status] || '{{__('Location status unavailable')}}';
+                        let latestCoordinates = '';
 
                         if (latest) {
-                            const reportedAt = new Date(latest.recorded_at).toLocaleString();
-                            message += ' | {{__('Last update')}}: ' + reportedAt +
-                                ' | ' + Number(latest.latitude).toFixed(6) + ', ' + Number(latest.longitude).toFixed(6);
+                            latestCoordinates = Number(latest.latitude).toFixed(6) + ', ' + Number(latest.longitude).toFixed(6);
                         }
-                        message += ' | ' + points.length + ' {{__('location points')}}';
                         const summaryClass = data.tracking_status === 'live'
                             ? 'alert-success'
                             : (['location_stale', 'waiting_for_location'].includes(data.tracking_status) ? 'alert-warning' : 'alert-light');
-                        $('#employee-location-summary')
-                            .removeClass('alert-light alert-danger alert-success alert-warning')
-                            .addClass(summaryClass)
-                            .text(message);
+                        const cacheKey = latestCoordinates;
+                        const renderLocationSummary = function (locationName) {
+                            let message = statusMessage;
+                            if (latest) {
+                                const reportedAt = new Date(latest.recorded_at).toLocaleString();
+                                message += ' | {{__('Last update')}}: ' + reportedAt + ' | ' +
+                                    (locationName ? locationName + ' (' + latestCoordinates + ')' : latestCoordinates);
+                            }
+                            message += ' | ' + points.length + ' {{__('location points')}}';
+                            $('#employee-location-summary')
+                                .removeClass('alert-light alert-danger alert-success alert-warning')
+                                .addClass(summaryClass)
+                                .text(message);
+                        };
 
+                        employeeLocationHasLoaded = true;
+                        employeeLocationLoadedDate = selectedDate;
+
+                        if (latest) {
+                            const updateLocationName = function (locationName) {
+                                if (requestId !== employeeLocationRequestId || selectedDate !== $('#employee-location-date').val()) return;
+                                renderLocationSummary(locationName);
+                            };
+
+                            if (employeeLocationNameCache[cacheKey]) {
+                                updateLocationName(employeeLocationNameCache[cacheKey]);
+                            } else {
+                                renderLocationSummary(null);
+                                $.ajax({
+                                    url: 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+                                        encodeURIComponent(latest.latitude) + '&lon=' + encodeURIComponent(latest.longitude),
+                                    type: 'GET',
+                                    dataType: 'json',
+                                    timeout: 5000,
+                                    headers: {'Accept-Language': 'en'}
+                                }).done(function (geocodedLocation) {
+                                    if (geocodedLocation && geocodedLocation.display_name) {
+                                        employeeLocationNameCache[cacheKey] = geocodedLocation.display_name;
+                                        updateLocationName(geocodedLocation.display_name);
+                                    }
+                                });
+                            }
+                        } else {
+                            renderLocationSummary(null);
+                        }
+
+                        if (!employeeLocationLayers) {
+                            initializeEmployeeLocationMap();
+                        }
                         employeeLocationLayers.clearLayers();
-                        if (!points.length) return;
+                        $('#employee-location-distance').addClass('d-none');
+                        if (!points.length) {
+                            if (employeeLocationMap) employeeLocationMap.invalidateSize();
+                            return;
+                        }
 
                         const latLngs = points.map(point => [Number(point.latitude), Number(point.longitude)]);
-                        if (latLngs.length > 1) {
-                            L.polyline(latLngs, {color: '#1976d2', weight: 4, opacity: 0.85}).addTo(employeeLocationLayers);
+                        const roadCoords = (Array.isArray(data.route_coordinates) && data.route_coordinates.length > 1)
+                            ? data.route_coordinates
+                            : latLngs;
+
+                        // Draw road-following polyline directly from server response (No CORS)
+                        if (roadCoords.length > 1) {
+                            L.polyline(roadCoords, {
+                                color: '#1565c0',
+                                weight: 5,
+                                opacity: 0.9,
+                                lineJoin: 'round'
+                            }).addTo(employeeLocationLayers);
                         }
 
-                        const firstPoint = points[0];
-                        const lastPoint = points[points.length - 1];
-                        L.marker(latLngs[0]).bindPopup('{{__('First location point')}}<br>' + new Date(firstPoint.recorded_at).toLocaleString()).addTo(employeeLocationLayers);
-                        if (points.length > 1) {
-                            L.marker(latLngs[latLngs.length - 1]).bindPopup('{{__('Latest route point')}}<br>' + new Date(lastPoint.recorded_at).toLocaleString()).addTo(employeeLocationLayers);
+                        // Add circle markers for all intermediate points so they are visible
+                        points.forEach(function (pt, idx) {
+                            const coord = [Number(pt.latitude), Number(pt.longitude)];
+                            const timeText = new Date(pt.recorded_at).toLocaleTimeString();
+                            if (idx > 0 && idx < points.length - 1) {
+                                L.circleMarker(coord, {
+                                    radius: 5,
+                                    fillColor: '#1976d2',
+                                    color: '#fff',
+                                    weight: 1,
+                                    fillOpacity: 0.8
+                                }).bindPopup('<b>{{__('Point')}} #' + (idx + 1) + '</b><br>' + timeText).addTo(employeeLocationLayers);
+                            }
+                        });
+
+                        // Sort points chronologically for markers so First and Latest are accurate
+                        const chronological = [...points].sort((a, b) => a.id - b.id);
+                        const firstPoint = chronological[0];
+                        const lastPoint = chronological[chronological.length - 1];
+                        L.marker([Number(firstPoint.latitude), Number(firstPoint.longitude)])
+                            .bindPopup('<b>{{__('First location point')}}</b><br>' + new Date(firstPoint.recorded_at).toLocaleString())
+                            .addTo(employeeLocationLayers);
+
+                        if (chronological.length > 1) {
+                            L.marker([Number(lastPoint.latitude), Number(lastPoint.longitude)])
+                                .bindPopup('<b>{{__('Latest route point')}}</b><br>' + new Date(lastPoint.recorded_at).toLocaleString())
+                                .addTo(employeeLocationLayers);
                         }
-                        if (latLngs.length === 1) {
-                            employeeLocationMap.setView(latLngs[0], 16);
-                        } else {
-                            employeeLocationMap.fitBounds(L.latLngBounds(latLngs).pad(0.15), {maxZoom: 16});
-                        }
+
+                        // ── Total distance covered (Haversine) ──────────────────
+                        (function () {
+                            function haversineKm(lat1, lon1, lat2, lon2) {
+                                const R = 6371;
+                                const dLat = (lat2 - lat1) * Math.PI / 180;
+                                const dLon = (lon2 - lon1) * Math.PI / 180;
+                                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                                    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+                                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                            }
+
+                            let totalKm = 0;
+                            for (let i = 1; i < chronological.length; i++) {
+                                totalKm += haversineKm(
+                                    Number(chronological[i - 1].latitude), Number(chronological[i - 1].longitude),
+                                    Number(chronological[i].latitude),     Number(chronological[i].longitude)
+                                );
+                            }
+
+                            const distText = totalKm >= 1
+                                ? totalKm.toFixed(2) + ' km'
+                                : Math.round(totalKm * 1000) + ' m';
+
+                            $('#employee-distance-value').text(distText);
+                            $('#employee-location-distance').removeClass('d-none');
+                        })();
+
+                        setTimeout(function () {
+                            if (!employeeLocationMap) return;
+                            employeeLocationMap.invalidateSize();
+                            if (latLngs.length === 1) {
+                                employeeLocationMap.setView(latLngs[0], 16);
+                            } else {
+                                employeeLocationMap.fitBounds(L.latLngBounds(latLngs).pad(0.15), {maxZoom: 16});
+                            }
+                        }, 150);
                     })
                     .fail(function (xhr) {
+                        if (requestId !== employeeLocationRequestId) return;
+                        if (employeeLocationHasLoaded && employeeLocationLoadedDate === selectedDate) return;
                         const message = (xhr.responseJSON && xhr.responseJSON.message) || '{{__('Could not load location history.')}}';
                         $('#employee-location-summary').removeClass('alert-light alert-success').addClass('alert-danger').text(message);
                     });
