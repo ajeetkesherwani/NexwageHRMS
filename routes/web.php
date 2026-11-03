@@ -572,6 +572,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('attendances', [AttendanceController::class, 'index'])->name('attendances.index');
         Route::get('date_wise_attendances', [AttendanceController::class, 'dateWiseAttendance'])->name('date_wise_attendances.index');
         Route::match(['get', 'post'], 'monthly_attendances', [AttendanceController::class, 'monthlyAttendance'])->name('monthly_attendances.index');
+        Route::get('attendance/photo/{attendance}/{type}', [AttendanceController::class, 'servePhoto'])->name('attendance.photo');
         //New Added
 
         Route::get('payslip', [ReportController::class, 'payslip'])->name('report.payslip');

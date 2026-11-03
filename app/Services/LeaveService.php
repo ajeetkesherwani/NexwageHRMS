@@ -52,17 +52,18 @@ class LeaveService
                 throw new Exception("For half-day leave, start date and end date must be the same.");
             }
 
-            // 3. Calculate requested days (excluding weekends and holidays)
-            // Existing logic in Leave model handles Sunday/Holiday exclusions
+            // 3. Calculate requested workdays using the employee's shift and company holidays.
+            $employee->loadMissing(['officeShift.weekdays', 'officeShift.weekRules']);
             $totalDays = Leave::calculateLeaveDays(
                 $startDate->toDateString(),
                 $endDate->toDateString(),
                 $isHalfDay,
-                $employee->company_id
+                $employee->company_id,
+                $employee->officeShift
             );
 
             if ($totalDays <= 0) {
-                throw new Exception("The selected dates contain only weekends or holidays.");
+                throw new Exception("The selected dates contain only shift off-days or holidays.");
             }
 
             // 4. Check for overlapping leave
@@ -78,26 +79,46 @@ class LeaveService
 
             // 6. Validate Max Per Month
             if ($leaveType->max_per_month > 0) {
-                $monthStart = $startDate->copy()->startOfMonth()->toDateString();
-                $monthEnd = $startDate->copy()->endOfMonth()->toDateString();
+                $month = $startDate->copy()->startOfMonth();
+                while ($month->lte($endDate)) {
+                    $monthStart = $month->copy()->startOfMonth();
+                    $monthEnd = $month->copy()->endOfMonth();
+                    $periodStart = $startDate->greaterThan($monthStart) ? $startDate->copy() : $monthStart;
+                    $periodEnd = $endDate->lessThan($monthEnd) ? $endDate->copy() : $monthEnd;
+                    $requestedDaysThisMonth = Leave::calculateLeaveDays(
+                        $periodStart,
+                        $periodEnd,
+                        $isHalfDay,
+                        $employee->company_id,
+                        $employee->officeShift
+                    );
+                    $leavesThisMonth = Leave::sumLeaveDaysForPeriod(
+                        $employee->id,
+                        $leaveTypeId,
+                        $monthStart,
+                        $monthEnd,
+                        $employee->company_id,
+                        $employee->officeShift
+                    );
 
-                $leavesThisMonth = Leave::where('employee_id', $employee->id)
-                    ->where('leave_type_id', $leaveTypeId)
-                    ->whereIn('status', ['pending', 'approved'])
-                    ->where(function ($query) use ($monthStart, $monthEnd) {
-                        $query->whereBetween('start_date', [$monthStart, $monthEnd])
-                            ->orWhereBetween('end_date', [$monthStart, $monthEnd]);
-                    })
-                    ->sum('total_days');
+                    if (($leavesThisMonth + $requestedDaysThisMonth) > $leaveType->max_per_month) {
+                        throw new Exception("You have exceeded the maximum of " . $leaveType->max_per_month . " days allowed per month for this leave type.");
+                    }
 
-                if (($leavesThisMonth + $totalDays) > $leaveType->max_per_month) {
-                    throw new Exception("You have exceeded the maximum of " . $leaveType->max_per_month . " days allowed per month for this leave type.");
+                    $month->addMonth()->startOfMonth();
                 }
             }
 
             // 7. Balance Check
-            // Recalculate credits (accrual / carry forward) for the leave year of this request
-            $balanceRecord = app(LeaveBalanceService::class)->refresh($leaveType, $employee, $startDate);
+            $year = $startDate->year;
+            $balanceRecord = EmployeeLeaveBalance::where('employee_id', $employee->id)
+                ->where('leave_type_id', $leaveTypeId)
+                ->where('year', $year)
+                ->first();
+
+            if (!$balanceRecord) {
+                throw new Exception("Leave balance not initialized for this type in $year.");
+            }
 
             // Check if account is allowed to exceed balance
             if (!$leaveType->allow_exceed && $balanceRecord->remaining < $totalDays) {
@@ -163,9 +184,8 @@ class LeaveService
         return DB::transaction(function () use ($leaveRequest, $employee) {
             // 1. Revert Balance
             $startDate = Carbon::parse($leaveRequest->getRawOriginal('start_date'));
+            $year = $startDate->year;
             $leaveTypeId = $leaveRequest->leave_type_id;
-            $leaveType = LeaveType::find($leaveTypeId);
-            $year = $leaveType ? app(LeaveBalanceService::class)->leaveYear($leaveType, $startDate) : $startDate->year;
             $totalDays = $leaveRequest->total_days;
 
             $balanceRecord = EmployeeLeaveBalance::where('employee_id', $employee->id)

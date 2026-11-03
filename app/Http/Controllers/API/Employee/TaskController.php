@@ -14,10 +14,26 @@ class TaskController extends Controller
     public function index(Request $request)
     {
         $perPage = min(max((int) $request->query('per_page', 25), 1), 100);
-        $tasks = Task::query()
-            ->whereHas('assignedEmployees', function ($query) use ($request) {
-                $query->where('employees.id', $request->user()->id);
-            })
+        $query = Task::query()
+            ->whereHas('assignedEmployees', function ($q) use ($request) {
+                $q->where('employees.id', $request->user()->id);
+            });
+
+        if ($request->filled('status')) {
+            $statusInput = strtolower(trim($request->query('status')));
+            $statusMap = [
+                'pending'     => 'not started',
+                'not started' => 'not started',
+                'inprogress'  => 'ongoing',
+                'in_progress' => 'ongoing',
+                'ongoing'     => 'ongoing',
+                'completed'   => 'completed',
+            ];
+            $mappedStatus = $statusMap[$statusInput] ?? $statusInput;
+            $query->where('tasks.task_status', $mappedStatus);
+        }
+
+        $tasks = $query
             ->with([
                 'project:id,title',
                 'assignedEmployees' => function ($query) use ($request) {

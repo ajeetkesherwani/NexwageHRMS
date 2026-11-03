@@ -104,6 +104,23 @@ class OfficeShift extends Model
         return $weekdays->keyBy('day_of_week');
     }
 
+    public function isOffOn(Carbon $date): bool
+    {
+        $weekday = $this->daysByWeek()->get($date->dayOfWeek);
+        if (! $weekday || $weekday->is_off) {
+            return true;
+        }
+
+        $weekOfMonth = (int) ceil($date->day / 7);
+        $rules = $this->relationLoaded('weekRules') ? $this->weekRules : $this->weekRules()->get();
+
+        return $rules->contains(function ($rule) use ($date, $weekOfMonth) {
+            return (int) $rule->day_of_week === $date->dayOfWeek
+                && (int) $rule->week_of_month === $weekOfMonth
+                && (bool) $rule->is_off;
+        });
+    }
+
     public function formattedWeekdays()
     {
         $weekdays = $this->daysByWeek();

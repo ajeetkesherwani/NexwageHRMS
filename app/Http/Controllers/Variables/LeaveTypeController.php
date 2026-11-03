@@ -141,7 +141,7 @@ class LeaveTypeController extends Controller
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
         $validated['year_type'] = $request->year_type;
-        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? (int) $request->financial_year_start_month : 1; // calendar year always starts in January (column is NOT NULL)
+        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
 
         DB::beginTransaction();
         try {
@@ -270,7 +270,7 @@ class LeaveTypeController extends Controller
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
         $validated['year_type'] = $request->year_type;
-        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? (int) $request->financial_year_start_month : 1; // calendar year always starts in January (column is NOT NULL)
+        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
 
         $leaveType->update($validated);
         $this->syncLeaveBalancesForLeaveType($leaveType->fresh());
@@ -342,20 +342,82 @@ class LeaveTypeController extends Controller
 
     protected function syncLeaveBalancesForLeaveType(LeaveType $leaveType): void
     {
-        $balanceService = app(\App\Services\LeaveBalanceService::class);
+        $currentYear = Carbon::now()->year;
 
         $employeesQuery = Employee::query()->where('is_active', 1);
         if ($leaveType->company_id) {
             $employeesQuery->where('company_id', $leaveType->company_id);
         }
 
-        $employeesQuery->chunkById(100, function ($employees) use ($leaveType, $balanceService) {
+        $employeesQuery->chunkById(100, function ($employees) use ($leaveType, $currentYear) {
             foreach ($employees as $employee) {
-                $balanceService->refresh($leaveType, $employee);
+                $openingBalance = $this->calculateOpeningBalance($leaveType, $employee, $currentYear);
+
+                $existing = EmployeeLeaveBalance::where('employee_id', $employee->id)
+                    ->where('leave_type_id', $leaveType->id)
+                    ->where('year', $currentYear)
+                    ->first();
+
+                $used = (float) ($existing->used ?? 0);
+
+                EmployeeLeaveBalance::updateOrCreate(
+                    [
+                        'employee_id' => $employee->id,
+                        'leave_type_id' => $leaveType->id,
+                        'year' => $currentYear,
+                    ],
+                    [
+                        'opening_balance' => $openingBalance,
+                        'used' => $used,
+                        'remaining' => max($openingBalance - $used, 0),
+                    ]
+                );
 
                 $this->syncEmployeeLeaveTypeDetail($employee);
             }
         });
+    }
+
+    protected function calculateOpeningBalance(LeaveType $leaveType, Employee $employee, int $currentYear): float
+    {
+        if ($leaveType->is_accrual_based) {
+            return 0;
+        }
+
+        $allocationValue = (float) ($leaveType->allocation_value ?: $leaveType->allocated_day);
+        $joiningDate = $this->employeeJoiningDate($employee);
+        $isNewJoinerThisYear = $joiningDate->year === $currentYear;
+
+        $yearEnd = Carbon::create($currentYear, 12, 31);
+        $daysInYear = $joiningDate->isLeapYear() ? 366 : 365;
+        $remainingDays = $joiningDate->greaterThan($yearEnd) ? 0 : $joiningDate->diffInDays($yearEnd) + 1;
+        $proRataFactor = min($remainingDays / $daysInYear, 1);
+
+        $remainingQuarters = 4 - (int) ceil($joiningDate->month / 3) + 1;
+
+        $openingBalance = match ($leaveType->allocation_frequency) {
+            'onboarding' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? $allocationValue * $proRataFactor
+                : $allocationValue,
+            'quarterly' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? ($allocationValue / 4) * $remainingQuarters
+                : $allocationValue,
+            'monthly', 'yearly' => $leaveType->pro_rata_applicable && $isNewJoinerThisYear
+                ? $allocationValue * $proRataFactor
+                : $allocationValue,
+            default => $allocationValue,
+        };
+
+        return round(max($openingBalance, 0), 2);
+    }
+
+    protected function employeeJoiningDate(Employee $employee): Carbon
+    {
+        try {
+            return $employee->joining_date ? Carbon::parse($employee->joining_date) : Carbon::now();
+        } catch (\Throwable) {
+            return Carbon::now();
+        }
     }
 
     protected function syncEmployeeLeaveTypeDetail(Employee $employee): void

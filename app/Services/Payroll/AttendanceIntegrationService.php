@@ -24,9 +24,14 @@ class AttendanceIntegrationService
         $startDate = $date->copy()->startOfMonth();
         $endDate = $date->copy()->endOfMonth();
 
-        $lopDays = $this->unpaidLeaveDays($employee_id, $startDate, $endDate);
+        $employee = Employee::with(['officeShift.weekdays', 'officeShift.weekRules'])->find($employee_id);
+        $lopDays = $this->unpaidLeaveDays(
+            $employee_id,
+            $startDate,
+            $endDate,
+            $employee ? $employee->officeShift : null
+        );
 
-        $employee = Employee::find($employee_id);
         if ($employee) {
             $policyLop = $this->policyService->policyLopDaysForPayroll($employee_id, $month_year, true);
             $lopDays += $policyLop;
@@ -39,7 +44,7 @@ class AttendanceIntegrationService
         return round($lopDays, 2);
     }
 
-    protected function unpaidLeaveDays(int $employeeId, Carbon $startDate, Carbon $endDate): float
+    protected function unpaidLeaveDays(int $employeeId, Carbon $startDate, Carbon $endDate, $officeShift = null): float
     {
         $lopDays = 0;
         $unpaidLeaves = leave::where('employee_id', $employeeId)
@@ -64,7 +69,8 @@ class AttendanceIntegrationService
                 $effectiveStart,
                 $effectiveEnd,
                 $leaveRecord->is_half_day,
-                $leaveRecord->company_id
+                $leaveRecord->company_id,
+                $officeShift
             );
         }
 

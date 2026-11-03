@@ -151,15 +151,11 @@ class LeaveController extends Controller
 
             try {
                 $employee = Employee::findOrFail($request->employee_id);
+                $employee->loadMissing(['officeShift.weekdays', 'officeShift.weekRules']);
                 $leaveType = LeaveType::findOrFail($request->leave_type);
                 $startDate = Carbon::parse($request->start_date);
                 $endDate = Carbon::parse($request->end_date);
                 $isHalfDay = $request->has('is_half_day');
-
-                // Employee status restriction (Inactive / Blocked / Terminated / Resigned)
-                if ($employee->isLeaveBlockedByStatus()) {
-                    return response()->json(['errors' => [__('Leave cannot be applied for an employee with status: :status', ['status' => $employee->status->status_title])]]);
-                }
 
                 // 1. Future Date Only (optional, but good practice)
                 if ($startDate->isPast() && !$startDate->isToday()) {
@@ -184,9 +180,15 @@ class LeaveController extends Controller
                 }
 
                 // 5. Calculate Total Days
-                $totalDays = leave::calculateLeaveDays($request->start_date, $request->end_date, $isHalfDay, $request->company_id);
+                $totalDays = leave::calculateLeaveDays(
+                    $request->start_date,
+                    $request->end_date,
+                    $isHalfDay,
+                    $request->company_id,
+                    $employee->officeShift
+                );
                 if ($totalDays <= 0) {
-                     return response()->json(['errors' => [__('Selected dates are all weekends or holidays')]]);
+                     return response()->json(['errors' => [__('Selected dates are all shift off-days or holidays')]]);
                 }
 
                 // 6. Max Consecutive Days
@@ -196,20 +198,38 @@ class LeaveController extends Controller
 
                 // 7. Max Per Month
                 if ($leaveType->max_per_month > 0) {
-                    $monthUsed = leave::where('employee_id', $request->employee_id)
-                        ->where('leave_type_id', $request->leave_type)
-                        ->whereIn('status', ['pending', 'approved'])
-                        ->whereMonth('start_date', $startDate->month)
-                        ->whereYear('start_date', $startDate->year)
-                        ->sum('total_days');
-                    
-                    if (($monthUsed + $totalDays) > $leaveType->max_per_month) {
-                        return response()->json(['errors' => [__('You have exceeded the monthly limit for this leave type. Remaining this month: :remaining', ['remaining' => $leaveType->max_per_month - $monthUsed])]]);
+                    $month = $startDate->copy()->startOfMonth();
+                    while ($month->lte($endDate)) {
+                        $monthStart = $month->copy()->startOfMonth();
+                        $monthEnd = $month->copy()->endOfMonth();
+                        $periodStart = $startDate->greaterThan($monthStart) ? $startDate->copy() : $monthStart;
+                        $periodEnd = $endDate->lessThan($monthEnd) ? $endDate->copy() : $monthEnd;
+                        $requestedDaysThisMonth = leave::calculateLeaveDays(
+                            $periodStart,
+                            $periodEnd,
+                            $isHalfDay,
+                            $request->company_id,
+                            $employee->officeShift
+                        );
+                        $monthUsed = leave::sumLeaveDaysForPeriod(
+                            $request->employee_id,
+                            $request->leave_type,
+                            $monthStart,
+                            $monthEnd,
+                            $request->company_id,
+                            $employee->officeShift
+                        );
+
+                        if (($monthUsed + $requestedDaysThisMonth) > $leaveType->max_per_month) {
+                            return response()->json(['errors' => [__('You have exceeded the monthly limit for this leave type. Remaining this month: :remaining', ['remaining' => $leaveType->max_per_month - $monthUsed])]]);
+                        }
+
+                        $month->addMonth()->startOfMonth();
                     }
                 }
 
                 // 8. Leave Balance Check
-                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type, $startDate);
+                $balance = leave::getLeaveBalance($request->employee_id, $request->leave_type);
                 if (!$leaveType->allow_exceed && $totalDays > $balance) {
                     return response()->json(['errors' => [__('Insufficient leave balance. Available: :balance, Requested: :requested', ['balance' => $balance, 'requested' => $totalDays])]]);
                 }
@@ -243,7 +263,7 @@ class LeaveController extends Controller
                 if ($finalStatus == 'approved') {
                     $balanceModel = EmployeeLeaveBalance::where('employee_id', $request->employee_id)
                         ->where('leave_type_id', $request->leave_type)
-                        ->where('year', app(\App\Services\LeaveBalanceService::class)->leaveYear($leaveType, $startDate))
+                        ->where('year', $startDate->year)
                         ->first();
                     
                     if ($balanceModel) {
