@@ -49,7 +49,7 @@
                         <th>{{trans('file.status')}}</th>
                         <th>{{__('Clock In')}}</th>
                         <th>{{__('Clock Out')}}</th>
-                        <th>{{trans('file.Late')}}</th>
+                        <th>{{trans('file.Late')}}</th> 
                         <th>{{__('Early Leaving')}}</th>
                         <th>{{trans('file.Overtime')}}</th>
                         <th>{{__('Total Work')}}</th>
