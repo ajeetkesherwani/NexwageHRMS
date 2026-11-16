@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CompanyPerquisiteDefinition;
 use App\Services\Payroll\ComponentAmountResolver;
 use App\Services\Payroll\PayrollOrganizationScope;
+use App\Services\Payroll\PerquisiteRuleCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -29,7 +30,7 @@ class PerquisiteDefinitionController extends Controller
                     'id', 'company_id', 'code', 'name', 'category', 'valuation_method',
                     'fixed_amount', 'percentage_value', 'percentage_base',
                     'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period',
-                    'taxable_new_regime', 'taxable_old_regime', 'is_active', 'deleted_at'
+                    'taxable_new_regime', 'taxable_old_regime', 'is_active', 'deleted_at', 'meta'
                 );
 
             return datatables()->of($query->with('company:id,company_name')->get())
@@ -37,6 +38,9 @@ class PerquisiteDefinitionController extends Controller
                 ->addColumn('company', fn ($data) => $data->company->company_name ?? '')
                 ->addColumn('payment_frequency', fn ($data) => ComponentAmountResolver::paymentFrequencyLabel($data->payment_frequency ?? 'monthly'))
                 ->addColumn('basis', function ($data) {
+                    if (PerquisiteRuleCalculator::isRuleBased($data)) {
+                        return __('As per IT rule chart');
+                    }
                     if ($data->valuation_method === 'per_unit') {
                         $label = ComponentAmountResolver::unitTypeLabel($data->unit_type ?? 'none');
                         $rate = (float) ($data->unit_rate ?? 0);
@@ -53,7 +57,9 @@ class PerquisiteDefinitionController extends Controller
 
                     return __('Fixed');
                 })
-                ->addColumn('default_amount', fn ($data) => ComponentAmountResolver::formatDefaultColumn($data))
+                ->addColumn('default_amount', fn ($data) => PerquisiteRuleCalculator::isRuleBased($data)
+                    ? __('Calculated per employee')
+                    : ComponentAmountResolver::formatDefaultColumn($data))
                 ->addColumn('status', function ($data) {
                     if ($data->trashed()) {
                         return '<span class="badge badge-danger">'.__('Deleted').'</span>';
@@ -194,6 +200,7 @@ class PerquisiteDefinitionController extends Controller
             'units_per_period' => $request->input('units_per_period') ?? $request->input('units_per_period_edit'),
             'exempt_limit' => $request->input('exempt_limit') ?? $request->input('exempt_limit_edit'),
             'taxable' => $request->input('taxable') ?? $request->input('taxable_edit'),
+            'meta' => $request->input('meta') ?? $request->input('meta_edit'),
         ]);
     }
 
@@ -222,7 +229,17 @@ class PerquisiteDefinitionController extends Controller
             ],
             'name' => 'required|max:191',
             'category' => 'required|max:50',
-            'valuation_method' => 'required|in:fixed,percentage,per_unit',
+            'valuation_method' => [
+                'required',
+                'in:fixed,percentage,per_unit,'.PerquisiteRuleCalculator::METHOD,
+                function ($attribute, $value, $fail) use ($request) {
+                    if ($value === PerquisiteRuleCalculator::METHOD
+                        && ! in_array($request->input('category'), PerquisiteRuleCalculator::CATEGORIES, true)) {
+                        $fail(__('"As per IT rule chart" is available only for Accommodation and Vehicle.'));
+                    }
+                },
+            ],
+            'meta' => 'nullable|array',
             'payment_frequency' => 'required|in:monthly,quarterly,half_yearly,annual,one_time',
             'unit_type' => 'nullable|in:none,per_meal,per_day,per_km,per_unit',
             'unit_rate' => 'nullable|numeric|min:0',
@@ -267,6 +284,13 @@ class PerquisiteDefinitionController extends Controller
             'units_per_period' => $request->input('units_per_period'),
             'exempt_limit' => $request->input('exempt_limit'),
             'fixed_amount' => $this->resolvedFixedAmount($request),
+            'meta' => $request->input('valuation_method') === PerquisiteRuleCalculator::METHOD
+                ? PerquisiteRuleCalculator::sanitize(
+                    (string) $request->input('category'),
+                    (array) $request->input('meta', []),
+                    PerquisiteRuleCalculator::masterKeys((string) $request->input('category'))
+                )
+                : null,
         ];
     }
 

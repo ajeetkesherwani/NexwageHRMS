@@ -16,6 +16,7 @@ class CompanyPerquisiteDefinition extends Model
         'show_on_payslip', 'payslip_label', 'is_active',
         'effective_from', 'effective_to',
         'payment_frequency', 'unit_type', 'unit_rate', 'units_per_period', 'exempt_limit',
+        'meta',
     ];
 
     protected $casts = [
@@ -24,6 +25,7 @@ class CompanyPerquisiteDefinition extends Model
         'unit_rate' => 'decimal:2',
         'units_per_period' => 'decimal:2',
         'exempt_limit' => 'decimal:2',
+        'meta' => 'array',
         'taxable_new_regime' => 'boolean',
         'taxable_old_regime' => 'boolean',
         'show_on_payslip' => 'boolean',

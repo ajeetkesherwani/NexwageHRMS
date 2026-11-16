@@ -32,7 +32,9 @@
                                 <option value="fixed">{{ __('Fixed') }}</option>
                                 <option value="percentage">{{ __('Percentage') }}</option>
                                 <option value="per_unit">{{ __('Per unit') }}</option>
+                                <option value="rule_based">{{ __('As per IT rule chart') }}</option>
                             </select>
+                            <small class="text-muted d-block perq-rule-hint" style="display:none;">{{ __('Only for Accommodation / Vehicle') }}</small>
                         </div>
                         <div class="col-md-2">
                             <select name="payment_frequency" class="form-control">
@@ -66,6 +68,7 @@
                         <div class="col-md-2"><input type="number" step="0.01" min="0" name="units_per_period" class="form-control" placeholder="{{ __('Units / month') }}"></div>
                         <div class="col-md-2"><input type="number" step="0.01" min="0" name="exempt_limit" class="form-control" placeholder="{{ __('Exempt limit') }}"></div>
                     </div>
+                    @include('settings.payroll.perquisites._rule_fields', ['field' => 'meta', 'idPrefix' => 'perq_rule_'])
                     <div class="row px-3 mb-2">
                         <div class="col-md-3">
                             <label class="d-block"><input type="checkbox" name="taxable" value="1" checked> {{ __('Taxable') }}</label>
@@ -124,6 +127,7 @@
                                 <option value="fixed">Fixed</option>
                                 <option value="percentage">Percentage</option>
                                 <option value="per_unit">Per unit</option>
+                                <option value="rule_based">{{ __('As per IT rule chart') }}</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -156,6 +160,8 @@
                             <label class="d-block"><input type="checkbox" name="is_active_edit" id="perq_active_edit" value="1"> {{ __('Active') }}</label>
                         </div>
                     </div>
+                    @include('settings.payroll.perquisites._rule_fields', ['field' => 'meta_edit', 'idPrefix' => 'perq_rule_edit_'])
+                    <div class="perquisite_result_edit"></div>
                     <input type="submit" class="btn btn-success mt-2" value="{{ trans('file.Edit') }}">
                 </form>
             </div>
@@ -179,9 +185,17 @@
     });
     function togglePerqFields(form) {
         var method = form.find('select[name="valuation_method"], select[name="valuation_method_edit"]').val();
+        var category = form.find('input[name="category"], input[name="category_edit"]').val();
+        var isRule = method === 'rule_based';
+        var ruleOk = isRule && (category === 'accommodation' || category === 'vehicle');
         form.find('.perq-pct').toggle(method === 'percentage');
         form.find('.perq-unit').toggle(method === 'per_unit');
         form.find('.perq-fixed').toggle(method === 'fixed');
+        form.find('.perq-rule').hide();
+        if (ruleOk) {
+            form.find('.perq-rule-' + category).show();
+        }
+        form.find('.perq-rule-hint').toggle(isRule && !ruleOk);
     }
 
     togglePerqFields($('#perquisite_form'));
@@ -198,6 +212,7 @@
     });
     $(document).on('change', '.js-perq-type', function () {
         syncPerqType($(this));
+        togglePerqFields($(this).closest('form'));
     });
     $(document).on('input', '.js-uppercase-code', function () {
         this.value = this.value.toUpperCase();
@@ -230,6 +245,15 @@
             $('#perq_unit_type_edit').val(d.unit_type || 'per_meal');
             $('#perq_unit_rate_edit').val(d.unit_rate);
             $('#perq_units_edit').val(d.units_per_period);
+            $('#perquisite_form_edit .perq-rule select').each(function () {
+                this.selectedIndex = 0;
+            });
+            if (d.meta && typeof d.meta === 'object') {
+                $.each(d.meta, function (key, value) {
+                    $('#perq_rule_edit_' + key).val(String(value));
+                });
+            }
+            $('.perquisite_result_edit').empty();
             togglePerqFields($('#perquisite_form_edit'));
             $('#perq_taxable_edit').prop('checked', !!(d.taxable_new_regime || d.taxable_old_regime));
             $('#perq_active_edit').prop('checked',!!d.is_active); $('#PerquisiteEditModal').modal('show');
@@ -237,6 +261,7 @@
     });
     $('#perquisite_form_edit').on('submit',function(e){e.preventDefault();
         $.post("{{ route('perquisite_definitions.update') }}",$(this).serialize(),function(r){
+            if(r.errors)$('.perquisite_result_edit').html('<div class="alert alert-danger mt-2">'+r.errors.join('<br>')+'</div>');
             if(r.success){$('#PerquisiteEditModal').modal('hide');table.ajax.reload();}
         });
     });

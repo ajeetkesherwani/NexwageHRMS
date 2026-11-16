@@ -16,6 +16,7 @@ use App\Services\Payroll\ComponentAmountResolver;
 use App\Services\Payroll\EmployeePayrollContextService;
 use App\Services\Payroll\PayrollMonthYearHelper;
 use App\Services\Payroll\PayrollOrganizationScope;
+use App\Services\Payroll\PerquisiteRuleCalculator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -176,12 +177,25 @@ class EmployeePayrollSetupController extends Controller
                     }
                 }
 
+                $rule = null;
+                if (PerquisiteRuleCalculator::isRuleBased($master)) {
+                    $inputs = PerquisiteRuleCalculator::resolveInputs($master, $current->meta['rule_inputs'] ?? null);
+                    $calc = PerquisiteRuleCalculator::calculate($master->category, $inputs, $basicForHra);
+                    $rule = ['inputs' => $inputs, 'formula' => $calc['formula']];
+                    $max = $calc['amount'];
+                    $assigned = $calc['amount'];
+                    $pctNote = __('As per IT rule chart');
+                }
+
                 return [
                     'perquisite_definition_id' => $master->id,
                     'code' => $master->code,
                     'name' => $master->name,
                     'category' => $master->category,
                     'valuation_method' => $master->valuation_method,
+                    'rule_based' => $rule !== null,
+                    'rule' => $rule,
+                    'basic_salary' => round($basicForHra, 2),
                     'payment_frequency' => ComponentAmountResolver::paymentFrequencyLabel($master->payment_frequency ?? 'monthly'),
                     'unit_type' => $master->unit_type,
                     'unit_label' => $this->basisLabel($master),
@@ -224,6 +238,7 @@ class EmployeePayrollSetupController extends Controller
             'perquisites.*.enabled' => 'nullable',
             'perquisites.*.duration_from_month' => 'nullable|string',
             'perquisites.*.duration_to_month' => 'nullable|string',
+            'perquisites.*.rule_inputs' => 'nullable|array',
         ]);
 
         $masterCompanyId = PayrollOrganizationScope::masterCompanyIdForBranch($employee->company_id)
@@ -325,6 +340,22 @@ class EmployeePayrollSetupController extends Controller
                 }
 
                 $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
+
+                if (PerquisiteRuleCalculator::isRuleBased($def)) {
+                    $inputs = PerquisiteRuleCalculator::resolveInputs($def, $row['rule_inputs'] ?? null);
+                    if ($def->category === 'accommodation'
+                        && $inputs['accommodation_type'] !== 'central_govt'
+                        && $basic <= 0) {
+                        $errors[] = __(':name: set employee basic salary first (accommodation value is a % of salary).', ['name' => $def->name]);
+
+                        continue;
+                    }
+
+                    $errors = array_merge($errors, $this->validateDurationFields($row, $def->name));
+
+                    continue;
+                }
+
                 $max = $this->perquisiteBranchMax($def, $basic);
                 $amount = round((float) ($row['amount'] ?? 0), 2);
 
@@ -444,15 +475,33 @@ class EmployeePayrollSetupController extends Controller
             ->update(['is_active' => false, 'effective_to' => now()->subDay()]);
 
         foreach ($request->input('perquisites', []) as $row) {
-            if (!$this->isRowEnabled($row) || (float) ($row['amount'] ?? 0) <= 0) {
+            if (!$this->isRowEnabled($row)) {
                 continue;
             }
 
             $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
                 ->findOrFail($row['perquisite_definition_id']);
             $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
-            $max = $this->perquisiteBranchMax($def, $basic);
-            $amount = round((float) $row['amount'], 2);
+            $meta = null;
+
+            if (PerquisiteRuleCalculator::isRuleBased($def)) {
+                // Value is always recalculated on the server from the chart; the posted amount is ignored.
+                $inputs = PerquisiteRuleCalculator::resolveInputs($def, $row['rule_inputs'] ?? null);
+                $calc = PerquisiteRuleCalculator::calculate($def->category, $inputs, $basic);
+                $max = $calc['amount'];
+                $amount = $calc['amount'];
+                $meta = [
+                    'rule_inputs' => $inputs,
+                    'formula' => $calc['formula'],
+                    'salary_used' => round($basic, 2),
+                ];
+            } else {
+                if ((float) ($row['amount'] ?? 0) <= 0) {
+                    continue;
+                }
+                $max = $this->perquisiteBranchMax($def, $basic);
+                $amount = round((float) $row['amount'], 2);
+            }
             $fromMonth = trim($row['duration_from_month'] ?? '');
             $toMonth = trim($row['duration_to_month'] ?? '');
 
@@ -462,6 +511,7 @@ class EmployeePayrollSetupController extends Controller
                 'perquisite_definition_id' => $row['perquisite_definition_id'],
                 'assigned_amount' => $amount,
                 'designation_max_amount' => $max,
+                'meta' => $meta,
                 'effective_from' => PayrollMonthYearHelper::toFirstDate($fromMonth),
                 'effective_to' => PayrollMonthYearHelper::toLastDateOfMonth($toMonth),
                 'is_active' => true,
