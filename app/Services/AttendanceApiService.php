@@ -48,7 +48,10 @@ class AttendanceApiService
         $existing = Attendance::where('employee_id', $employee->id)
             ->whereDate('attendance_date', $dateStr)
             ->where('clock_in_out', 1)
-            ->whereNull('clock_out')
+            ->where(function ($query) {
+                $query->whereNull('clock_out')
+                    ->orWhere('clock_out', '');
+            })
             ->first();
 
         if ($existing) {
@@ -92,72 +95,84 @@ class AttendanceApiService
         // ── 6. Off-day / holiday check ───────────────────────────────────────
         $offDayFlags = $this->checkOffDay($employee, $company, $dateStr, $now);
 
-        // ── 7. Policy + shift timing ─────────────────────────────────────────
-        $policyResult = $this->policyService->evaluatePunchIn(
+        [$policyResult, $attendance] = DB::transaction(function () use (
             $employee,
+            $company,
+            $shift,
             $now,
-            $offDayFlags['is_off_day'],
-            $shift
-        );
+            $dateStr,
+            $timeStr,
+            $data,
+            $locationFlags,
+            $leaveFlags,
+            $offDayFlags
+        ) {
+            $policyResult = $this->policyService->evaluatePunchIn(
+                $employee,
+                $now,
+                $offDayFlags['is_off_day'],
+                $shift
+            );
 
-        // ── 8. Build attendance record ───────────────────────────────────────
-        $attendance = Attendance::create([
-            'employee_id' => $employee->id,
-            'attendance_date' => $dateStr,
-            'clock_in' => $timeStr,
-            'clock_in_out' => 1,
-            'clock_in_ip' => $data['ip'] ?? null,
-            'attendance_status' => $policyResult['attendance_status'],
-            'time_late' => $policyResult['time_late'] ?? '00:00',
-            'latitude_in' => $data['latitude'] ?? null,
-            'longitude_in' => $data['longitude'] ?? null,
-            'is_outside_location' => $locationFlags['is_outside_location'],
-            'is_leave_override' => $leaveFlags['is_leave_override'],
-            'worked_on_leave' => $leaveFlags['worked_on_leave'],
-            'is_off_day' => $offDayFlags['is_off_day'],
-            'device_id' => $data['device_id'] ?? null,
-            'punch_in_image_path' => $data['image_path'] ?? null,
-        ]);
+            $attendance = Attendance::create([
+                'employee_id' => $employee->id,
+                'attendance_date' => $dateStr,
+                'clock_in' => $timeStr,
+                'clock_in_out' => 1,
+                'clock_in_ip' => $data['ip'] ?? null,
+                'attendance_status' => $policyResult['attendance_status'],
+                'time_late' => $policyResult['time_late'] ?? '00:00',
+                'latitude_in' => $data['latitude'] ?? null,
+                'longitude_in' => $data['longitude'] ?? null,
+                'is_outside_location' => $locationFlags['is_outside_location'],
+                'is_leave_override' => $leaveFlags['is_leave_override'],
+                'worked_on_leave' => $leaveFlags['worked_on_leave'],
+                'is_off_day' => $offDayFlags['is_off_day'],
+                'device_id' => $data['device_id'] ?? null,
+                'punch_in_image_path' => $data['image_path'] ?? null,
+            ]);
 
-        \App\Models\AttendancePolicyLog::where('employee_id', $employee->id)
-            ->whereDate('action_date', $dateStr)
-            ->whereNull('attendance_id')
-            ->update(['attendance_id' => $attendance->id]);
+            \App\Models\AttendancePolicyLog::where('employee_id', $employee->id)
+                ->whereDate('action_date', $dateStr)
+                ->whereNull('attendance_id')
+                ->update(['attendance_id' => $attendance->id]);
 
-        $lopDays = (float) ($policyResult['actions']['lop_days'] ?? 0);
-        if ($lopDays > 0) {
-            $monthYear = $now->format('M-Y');
-            $firstDate = $now->copy()->startOfMonth()->format('Y-m-d');
+            $lopDays = (float) ($policyResult['actions']['lop_days'] ?? 0);
+            if ($lopDays > 0) {
+                $monthYear = $now->format('M-Y');
+                $firstDate = $now->copy()->startOfMonth()->format('Y-m-d');
 
-            $basicSalary = (float) (optional($employee->salaryBasic()->orderByDesc('first_date')->first())->lop_basic ?? 0);
-            $salaryVariable = \App\Models\SalaryVariable::where('company_id', $company->id)
-                ->where('variable_type', 'deduction')
-                ->first();
+                $basicSalary = (float) (optional($employee->salaryBasic()->orderByDesc('first_date')->first())->lop_basic ?? 0);
+                $salaryVariable = \App\Models\SalaryVariable::where('company_id', $company->id)
+                    ->where('variable_type', 'deduction')
+                    ->first();
 
-            if ($salaryVariable && is_numeric($salaryVariable->variable_value) && $salaryVariable->variable_value > 0) {
-                $divisor = (float) $salaryVariable->variable_value;
-            } else {
-                $basis = (string) ($company->lop_days_basis ?? 'month_days');
-                $divisor = match ($basis) {
-                    'working_26' => 26,
-                    'working_22' => 22,
-                    default => (int) $now->daysInMonth,
-                };
+                if ($salaryVariable && is_numeric($salaryVariable->variable_value) && $salaryVariable->variable_value > 0) {
+                    $divisor = (float) $salaryVariable->variable_value;
+                } else {
+                    $basis = (string) ($company->lop_days_basis ?? 'month_days');
+                    $divisor = match ($basis) {
+                        'working_26' => 26,
+                        'working_22' => 22,
+                        default => (int) $now->daysInMonth,
+                    };
+                }
+
+                $deductionAmount = round((max($basicSalary, 0) / max($divisor, 1)) * $lopDays, 2);
+                $statusLabel = $policyResult['attendance_status'] === 'half_day' ? 'Half Day' : 'Absent';
+
+                \App\Models\SalaryDeduction::create([
+                    'employee_id' => $employee->id,
+                    'month_year' => $monthYear,
+                    'first_date' => $firstDate,
+                    'deduction_title' => "Late Punch-in ($statusLabel LOP) - {$lopDays} day(s)",
+                    'deduction_amount' => $deductionAmount,
+                    'deduction_type' => 'Late Attendance',
+                ]);
             }
 
-            $deductionAmount = round((max($basicSalary, 0) / max($divisor, 1)) * $lopDays, 2);
-            // dd($basicSalary, $divisor, $lopDays, $deductionAmount);
-            $statusLabel = $policyResult['attendance_status'] === 'half_day' ? 'Half Day' : 'Absent';
-
-            \App\Models\SalaryDeduction::create([
-                'employee_id' => $employee->id,
-                'month_year' => $monthYear,
-                'first_date' => $firstDate,
-                'deduction_title' => "Late Punch-in ($statusLabel LOP) - {$lopDays} day(s)",
-                'deduction_amount' => $deductionAmount,
-                'deduction_type' => 'Late Attendance',
-            ]);
-        }
+            return [$policyResult, $attendance];
+        });
 
         // ── 9. Determine response status label ───────────────────────────────
         $status = 'normal';
@@ -229,49 +244,66 @@ class AttendanceApiService
         $company = $employee->company;
         $locationFlags = $this->validateLocation($data, $company);
 
-        // ── 3. Policy-based punch-out metrics ────────────────────────────────
         $shift = $employee->officeShift;
         $clockIn = Carbon::parse($dateStr . ' ' . $attendance->clock_in);
-        $policyResult = $this->policyService->evaluatePunchOut(
+        $policyResult = DB::transaction(function () use (
+            $attendance,
             $employee,
             $clockIn,
             $now,
-            (bool) $attendance->is_off_day,
             $shift,
-            $company
-        );
+            $company,
+            $timeStr,
+            $data,
+            $locationFlags
+        ) {
+            $policyResult = $this->policyService->evaluatePunchOut(
+                $employee,
+                $clockIn,
+                $now,
+                (bool) $attendance->is_off_day,
+                $shift,
+                $company,
+                null,
+                (int) $attendance->id
+            );
+            $overtimeHours = $policyResult['overtime_hours'];
+            $overtimeStatus = $overtimeHours > 0 ? 'pending' : null;
+            $totalWork = $policyResult['total_work'];
+            $earlyLeaving = $policyResult['early_leaving'];
+
+            $attendance->update([
+                'clock_out' => $timeStr,
+                'clock_in_out' => 0,
+                'clock_out_ip' => $data['ip'] ?? null,
+                'latitude_out' => $data['latitude'] ?? null,
+                'longitude_out' => $data['longitude'] ?? null,
+                'punch_out_image_path' => $data['image_path'] ?? null,
+                'total_work' => $totalWork,
+                'early_leaving' => $earlyLeaving ?? '00:00',
+                'overtime' => $policyResult['overtime'],
+                'overtime_hours' => $overtimeHours,
+                'overtime_status' => $overtimeStatus,
+                'is_outside_location' => $attendance->is_outside_location || $locationFlags['is_outside_location'],
+            ]);
+
+            if ($overtimeHours > 0) {
+                OvertimeRequest::updateOrCreate(
+                    ['employee_id' => $employee->id, 'attendance_id' => $attendance->id],
+                    ['hours' => $overtimeHours, 'status' => 'pending', 'reason' => 'Attendance policy overtime']
+                );
+            }
+
+            return $policyResult;
+        });
 
         $totalWork = $policyResult['total_work'];
         $totalHours = $policyResult['total_hours'];
         $earlyLeaving = $policyResult['early_leaving'];
         $overtimeHours = $policyResult['overtime_hours'];
-        $overtimeStatus = $policyResult['overtime_status'];
+        $overtimeStatus = $overtimeHours > 0 ? 'pending' : null;
         $shiftInTime = $policyResult['shift_in'];
         $shiftOutTime = $policyResult['shift_out'];
-
-        // ── 4. Update attendance record ──────────────────────────────────────
-        $attendance->update([
-            'clock_out' => $timeStr,
-            'clock_in_out' => 0,
-            'clock_out_ip' => $data['ip'] ?? null,
-            'latitude_out' => $data['latitude'] ?? null,
-            'longitude_out' => $data['longitude'] ?? null,
-            'punch_out_image_path' => $data['image_path'] ?? null,
-            'total_work' => $totalWork,
-            'early_leaving' => $earlyLeaving ?? '00:00',
-            'overtime' => $policyResult['overtime'],
-            'overtime_hours' => $overtimeHours,
-            'overtime_status' => $overtimeStatus,
-            'is_outside_location' => $attendance->is_outside_location || $locationFlags['is_outside_location'],
-        ]);
-
-        // ── 7. Create overtime request ───────────────────────────────────────
-        if ($overtimeHours > 0) {
-            OvertimeRequest::updateOrCreate(
-                ['employee_id' => $employee->id, 'attendance_id' => $attendance->id],
-                ['hours' => $overtimeHours, 'status' => $overtimeStatus ?? 'pending', 'reason' => 'Mobile API auto-generated']
-            );
-        }
 
         // ── 8. Build response ────────────────────────────────────────────────
         return $this->success('Punch-out recorded successfully.', [
@@ -364,9 +396,8 @@ class AttendanceApiService
 
     private function checkOffDay(Employee $employee, $company, string $date, Carbon $now): array
     {
-        $dayKey = strtolower($now->format('l')) . '_in';
         $shift = $employee->officeShift;
-        $isShiftOff = $shift && empty($shift->$dayKey);
+        $isShiftOff = $shift && $shift->isOffOn($now);
 
         $isHoliday = false;
         if ($company && $company->companyHolidays) {

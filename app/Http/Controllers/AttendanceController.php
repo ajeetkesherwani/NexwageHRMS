@@ -22,6 +22,7 @@ use App\Http\traits\MonthlyWorkedHours;
 use App\Services\AttendanceDayStatusService;
 use App\Services\AttendancePolicyService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class AttendanceController extends Controller {
 
@@ -52,7 +53,7 @@ class AttendanceController extends Controller {
 				if(!($logged_user->can('daily-attendances'))){ //Correction
 					$employee = Employee::with(['officeShift', 'employeeAttendance' => function ($query) use ($selected_date)
 					{
-						$query->where('attendance_date', $selected_date);
+						$query->where('attendance_date', $selected_date)->orderBy('id');
 					},
 						'officeShift',
 						'company:id,company_name',
@@ -72,7 +73,7 @@ class AttendanceController extends Controller {
 				else{
 					$employee = Employee::with(['officeShift', 'employeeAttendance' => function ($query) use ($selected_date)
 					{
-						$query->where('attendance_date', $selected_date);
+						$query->where('attendance_date', $selected_date)->orderBy('id');
 					},
 						'officeShift',
 						'company:id,company_name',
@@ -250,6 +251,83 @@ class AttendanceController extends Controller {
 							return sprintf('%02d:%02d', $h, $total);
 						}
 					})
+					->addColumn('is_off_day', function ($employee)
+					{
+						return $employee->employeeAttendance->contains(function ($attendance)
+						{
+							return (bool) $attendance->is_off_day;
+						});
+					})
+					->addColumn('punch_in_image', function ($employee)
+					{
+						if ($employee->employeeAttendance->isEmpty()) {
+							return null;
+						}
+						$attendance_row = $employee->employeeAttendance->first();
+						return $attendance_row->punch_in_image_path
+							? route('attendance.photo', ['attendance' => $attendance_row->id, 'type' => 'in'])
+							: null;
+					})
+					->addColumn('punch_out_image', function ($employee)
+					{
+						if ($employee->employeeAttendance->isEmpty()) {
+							return null;
+						}
+						$attendance_row = $employee->employeeAttendance->last();
+						return $attendance_row->punch_out_image_path
+							? route('attendance.photo', ['attendance' => $attendance_row->id, 'type' => 'out'])
+							: null;
+					})
+					->addColumn('punch_in_location', function ($employee)
+					{
+						if ($employee->employeeAttendance->isEmpty()) {
+							return null;
+						}
+						$attendance_row = $employee->employeeAttendance->first();
+						$locationUpdate = DB::table('attendance_location_updates')
+							->where('attendance_id', $attendance_row->id)
+							->orderBy('recorded_at')
+							->orderBy('id')
+							->first(['latitude', 'longitude']);
+
+						$lat = $locationUpdate->latitude ?? $attendance_row->latitude_in;
+						$lng = $locationUpdate->longitude ?? $attendance_row->longitude_in;
+
+						if ($lat !== null && $lng !== null && is_numeric($lat) && is_numeric($lng)) {
+							return [
+								'latitude' => (float) $lat,
+								'longitude' => (float) $lng,
+							];
+						}
+						return null;
+					})
+					->addColumn('punch_out_location', function ($employee)
+					{
+						if ($employee->employeeAttendance->isEmpty()) {
+							return null;
+						}
+						$attendance_row = $employee->employeeAttendance->last();
+						if (empty($attendance_row->clock_out)) {
+							return null;
+						}
+						$locationUpdate = DB::table('attendance_location_updates')
+							->where('attendance_id', $attendance_row->id)
+							->orderByDesc('recorded_at')
+							->orderByDesc('id')
+							->first(['latitude', 'longitude']);
+
+						$lat = $locationUpdate->latitude ?? $attendance_row->latitude_out;
+						$lng = $locationUpdate->longitude ?? $attendance_row->longitude_out;
+
+						if ($lat !== null && $lng !== null && is_numeric($lat) && is_numeric($lng)) {
+							return [
+								'latitude' => (float) $lat,
+								'longitude' => (float) $lng,
+							];
+						}
+						return null;
+					})
+
 					->rawColumns(['action'])
 					->make(true);
 			}
@@ -270,7 +348,7 @@ class AttendanceController extends Controller {
 		$current_day = now()->format(env('Date_Format'));
 		$current_date_db = now()->format('Y-m-d');
 
-		$employee = Employee::with('officeShift', 'company.companyHolidays')->find($id);
+		$employee = Employee::with(['officeShift.weekRules', 'company.companyHolidays'])->find($id);
 
 		// Check for active leave today
 		$leave = \App\Models\leave::where('employee_id', $id)
@@ -289,11 +367,7 @@ class AttendanceController extends Controller {
 			}
 		}
 
-		$dayNameStr = strtolower(now()->format('l')) . '_in';
-		$isShiftOff = false;
-		if (empty($employee->officeShift->$dayNameStr)) {
-			$isShiftOff = true;
-		}
+		$isShiftOff = $employee->officeShift && $employee->officeShift->isOffOn(Carbon::now());
 
 		$isOffDay = $isHoliday || $isShiftOff;
 
@@ -329,32 +403,45 @@ class AttendanceController extends Controller {
 		// FOR CLOCK IN
 		if (!$employee_attendance_last)
 		{
-			$punchInEval = $policyService->evaluatePunchIn(
+			[$punchInEval, $attendance] = DB::transaction(function () use (
 				$employee,
-				Carbon::now(),
+				$policyService,
 				$isOffDay,
-				$employee->officeShift
-			);
+				$current_date_db,
+				$current_time,
+				$shift_in,
+				$request,
+				$data,
+				$id
+			) {
+				$punchInEval = $policyService->evaluatePunchIn(
+					$employee,
+					Carbon::now(),
+					$isOffDay,
+					$employee->officeShift
+				);
 
-			if ($punchInEval['is_late'] && !$isOffDay) {
-				$data['clock_in'] = $current_time->format('H:i');
-				$data['time_late'] = $punchInEval['time_late'] ?? '00:00';
-			} else {
-                if(env('ENABLE_EARLY_CLOCKIN')!=NULL || $isOffDay) {
-                    $data['clock_in'] = $current_time->format('H:i');
-                }
-                else {
-				    $data['clock_in'] = $shift_in->format('H:i');
-                }
-				$data['time_late'] = '00:00';
-			}
+				if ($punchInEval['is_late'] && !$isOffDay) {
+					$data['clock_in'] = $current_time->format('H:i');
+					$data['time_late'] = $punchInEval['time_late'] ?? '00:00';
+				} else {
+					if (env('ENABLE_EARLY_CLOCKIN') != NULL || $isOffDay) {
+						$data['clock_in'] = $current_time->format('H:i');
+					} else {
+						$data['clock_in'] = $shift_in->format('H:i');
+					}
+					$data['time_late'] = '00:00';
+				}
 
-			$data['attendance_status'] = $punchInEval['attendance_status'];
-			$data['clock_in_out'] = 1;
-			$data['clock_in_ip'] = $request->ip();
+				$data['attendance_status'] = $punchInEval['attendance_status'];
+				$data['clock_in_out'] = 1;
+				$data['clock_in_ip'] = $request->ip();
 
-			$attendance = Attendance::create($data);
-			$this->linkPolicyLogsToAttendance((int) $id, $current_date_db, (int) $attendance->id);
+				$attendance = Attendance::create($data);
+				$this->linkPolicyLogsToAttendance((int) $id, $current_date_db, (int) $attendance->id);
+
+				return [$punchInEval, $attendance];
+			});
 			$this->setSuccessMessage(__('Clocked In Successfully'));
 			return redirect()->back();
 		}
@@ -365,47 +452,55 @@ class AttendanceController extends Controller {
 			if ($employee_attendance_last->clock_in_out == 1) {
                 if ($current_time > $shift_in || env('ENABLE_EARLY_CLOCKIN')!=NULL || $isOffDay) {
                     $data['clock_out'] = $current_time->format('H:i');
-
-					$clockInCarbon = Carbon::parse($current_date_db . ' ' . $employee_attendance_last->clock_in);
-					$clockOutCarbon = Carbon::now();
-					$punchOutEval = $policyService->evaluatePunchOut(
-						$employee,
-						$clockInCarbon,
-						$clockOutCarbon,
-						$isOffDay,
-						$employee->officeShift,
-						$employee->company
-					);
-
-					$data['early_leaving'] = $punchOutEval['early_leaving'] ?? '00:00';
-					$data['total_work'] = $punchOutEval['total_work'];
-					if ($punchOutEval['overtime_hours'] > 0) {
-						$data['overtime'] = $punchOutEval['overtime'];
-						$data['overtime_hours'] = $punchOutEval['overtime_hours'];
-						$data['overtime_status'] = $punchOutEval['overtime_status'];
-					}
-
                     $data['clock_out_ip'] = $request->ip();
                     $data['clock_in_out'] = 0;
-                    
-					//updating record
-                    $attendance = Attendance::findOrFail($employee_attendance_last->id);
-                    $attendance->update($data);
 
-					// Create Overtime Request if exists
-					if (isset($data['overtime_hours']) && $data['overtime_hours'] > 0) {
-						\App\Models\OvertimeRequest::updateOrCreate(
-							[
-								'employee_id' => $id,
-								'attendance_id' => $attendance->id,
-							],
-							[
-								'hours' => $data['overtime_hours'],
-								'status' => 'pending',
-								'reason' => 'Automated Overtime Generation',
-							]
+					DB::transaction(function () use (
+						$data,
+						$id,
+						$employee,
+						$employee_attendance_last,
+						$policyService,
+						$isOffDay,
+						$current_date_db
+					) {
+						$attendance = Attendance::findOrFail($employee_attendance_last->id);
+						$clockInCarbon = Carbon::parse($current_date_db . ' ' . $attendance->clock_in);
+						$punchOutEval = $policyService->evaluatePunchOut(
+							$employee,
+							$clockInCarbon,
+							Carbon::now(),
+							$isOffDay,
+							$employee->officeShift,
+							$employee->company,
+							null,
+							(int) $attendance->id
 						);
-					}
+
+						$attendanceData = $data;
+						$attendanceData['early_leaving'] = $punchOutEval['early_leaving'] ?? '00:00';
+						$attendanceData['total_work'] = $punchOutEval['total_work'];
+						if ($punchOutEval['overtime_hours'] > 0) {
+							$attendanceData['overtime'] = $punchOutEval['overtime'];
+							$attendanceData['overtime_hours'] = $punchOutEval['overtime_hours'];
+							$attendanceData['overtime_status'] = 'pending';
+						}
+						$attendance->update($attendanceData);
+
+						if ($punchOutEval['overtime_hours'] > 0) {
+							\App\Models\OvertimeRequest::updateOrCreate(
+								[
+									'employee_id' => $id,
+									'attendance_id' => $attendance->id,
+								],
+								[
+									'hours' => $punchOutEval['overtime_hours'],
+									'status' => 'pending',
+									'reason' => 'Attendance policy overtime',
+								]
+							);
+						}
+					});
                 }
                 else {
                     Attendance::whereId($employee_attendance_last->id)->delete();
@@ -416,26 +511,30 @@ class AttendanceController extends Controller {
 			}
 			// if employee is both clocked in + out
             else {
-				$punchInEval = $policyService->evaluatePunchIn(
-					$employee,
-					Carbon::now(),
-					$isOffDay,
-					$employee->officeShift
-				);
 				$data['clock_in'] = $current_time->format('H:i');
-				$data['time_late'] = $punchInEval['time_late'] ?? '00:00';
-				$data['attendance_status'] = $punchInEval['attendance_status'];
 				// last clock out (needed for calculation rest time)
 				$employee_last_clock_out = new DateTime($employee_attendance_last->clock_out);
 				$data['total_rest'] = $employee_last_clock_out->diff(new DateTime($data['clock_in']))->format('%H:%I');
 				$data['total_work'] = $employee_attendance_last->total_work;
 				$data['overtime'] = $employee_attendance_last->overtime;
 				$data['clock_in_out'] = 1;
-                $data['clock_in_ip'] = $request->ip();
+			    $data['clock_in_ip'] = $request->ip();
 
-				Attendance::whereId($employee_attendance_last->id)->update(['total_work'=> '00:00', 'overtime'=> '00:00']);
-				// creating new attendance
-				Attendance::create($data);
+				DB::transaction(function () use ($data, $id, $employee, $isOffDay, $policyService, $current_date_db, $employee_attendance_last) {
+					$punchInEval = $policyService->evaluatePunchIn(
+						$employee,
+						Carbon::now(),
+						$isOffDay,
+						$employee->officeShift
+					);
+					$attendanceData = $data;
+					$attendanceData['time_late'] = $punchInEval['time_late'] ?? '00:00';
+					$attendanceData['attendance_status'] = $punchInEval['attendance_status'];
+
+					Attendance::whereId($employee_attendance_last->id)->update(['total_work' => '00:00', 'overtime' => '00:00']);
+					$attendance = Attendance::create($attendanceData);
+					$this->linkPolicyLogsToAttendance((int) $id, $current_date_db, (int) $attendance->id);
+				});
 				$this->setSuccessMessage(__('Clocked In Successfully'));
 				return redirect()->back();
 			}
@@ -1274,6 +1373,29 @@ class AttendanceController extends Controller {
 							return '';
 						}
 					})
+					->addColumn('punch_in_location', function ($employee)
+					{
+						if ($employee->employeeAttendance->isEmpty()) {
+							return null;
+						}
+						$attendance_row = $employee->employeeAttendance->first();
+						$locationUpdate = DB::table('attendance_location_updates')
+							->where('attendance_id', $attendance_row->id)
+							->orderBy('id', 'asc')
+							->first(['latitude', 'longitude']);
+
+						$lat = $locationUpdate->latitude ?? $attendance_row->latitude_in;
+						$lng = $locationUpdate->longitude ?? $attendance_row->longitude_in;
+
+						if ($lat !== null && $lng !== null && (float)$lat != 0 && (float)$lng != 0) {
+							return [
+								'latitude' => (float) $lat,
+								'longitude' => (float) $lng,
+							];
+						}
+						return null;
+					})
+
 					->rawColumns(['action'])
 					->make(true);
 			}
@@ -1756,6 +1878,28 @@ class AttendanceController extends Controller {
 			->whereDate('action_date', $date)
 			->whereNull('attendance_id')
 			->update(['attendance_id' => $attendanceId]);
+	}
+
+	/**
+	 * Serve a private punch-in / punch-out photo from local storage.
+	 * Route: GET /attendance/photo/{attendance}/{type}  (type = 'in' | 'out')
+	 */
+	public function servePhoto(Request $request, int $attendance, string $type)
+	{
+		$record = \App\Models\Attendance::findOrFail($attendance);
+
+		$path = $type === 'in'
+			? $record->punch_in_image_path
+			: $record->punch_out_image_path;
+
+		if (!$path || !Storage::disk('local')->exists($path)) {
+			abort(404, 'Photo not found.');
+		}
+
+		$fullPath = Storage::disk('local')->path($path);
+		$mimeType = mime_content_type($fullPath) ?: 'image/jpeg';
+
+		return response()->file($fullPath, ['Content-Type' => $mimeType]);
 	}
 
 }

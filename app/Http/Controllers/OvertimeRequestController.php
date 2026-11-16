@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\OvertimeRequest;
 use App\Models\Attendance;
+use App\Models\Company;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,15 +21,15 @@ class OvertimeRequestController extends Controller
     public function index(Request $request)
     {
         $loggedUser = auth()->user();
+        $companyIds = $this->visibleCompanyIds($loggedUser);
 
         if (request()->ajax()) {
             $query = OvertimeRequest::with(['employee:id,first_name,last_name,company_id', 'attendance', 'approver:id,username'])
                 ->whereHas('employee');
 
-            // Company-scoped for non-admins
-            if ($loggedUser->company_id) {
+            if ($companyIds !== null) {
                 $query->whereHas('employee', function ($q) use ($loggedUser) {
-                    $q->where('company_id', $loggedUser->company_id);
+                    $this->applyCompanyScope($q, $loggedUser);
                 });
             }
 
@@ -68,6 +69,9 @@ class OvertimeRequestController extends Controller
         $employees = Employee::select('id', 'first_name', 'last_name')
             ->where('is_active', 1)
             ->whereNull('exit_date')
+            ->when($companyIds !== null, function ($query) use ($loggedUser) {
+                $this->applyCompanyScope($query, $loggedUser);
+            })
             ->get();
 
         return view('timesheet.overtime.index', compact('employees'));
@@ -80,7 +84,7 @@ class OvertimeRequestController extends Controller
     {
         $this->authorize('approve-overtime');
 
-        $overtime = OvertimeRequest::findOrFail($id);
+        $overtime = $this->scopedOvertimeRequests(auth()->user())->findOrFail($id);
 
         if ($overtime->status !== 'pending') {
             return response()->json(['error' => 'Already processed.'], 422);
@@ -114,7 +118,7 @@ class OvertimeRequestController extends Controller
     {
         $this->authorize('approve-overtime');
 
-        $overtime = OvertimeRequest::findOrFail($id);
+        $overtime = $this->scopedOvertimeRequests(auth()->user())->findOrFail($id);
 
         if ($overtime->status !== 'pending') {
             return response()->json(['error' => 'Already processed.'], 422);
@@ -144,23 +148,67 @@ class OvertimeRequestController extends Controller
     {
         $this->authorize('approve-overtime');
 
-        $ids = $request->ids ?? [];
-        if (empty($ids)) {
-            return response()->json(['error' => 'No items selected.'], 422);
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['required', 'integer', 'distinct'],
+        ]);
+
+        $approvedCount = DB::transaction(function () use ($validated) {
+            $requests = $this->scopedOvertimeRequests(auth()->user())
+                ->whereIn('id', $validated['ids'])
+                ->where('status', 'pending')
+                ->get(['id', 'attendance_id']);
+
+            if ($requests->isEmpty()) {
+                return 0;
+            }
+
+            OvertimeRequest::whereIn('id', $requests->pluck('id'))
+                ->update([
+                    'status' => 'approved',
+                    'approved_by' => auth()->id(),
+                    'updated_at' => now(),
+                ]);
+            Attendance::whereIn('id', $requests->pluck('attendance_id')->filter())
+                ->update(['overtime_status' => 'approved']);
+
+            return $requests->count();
+        });
+
+        return response()->json(['success' => $approvedCount . ' overtime request(s) approved.']);
+    }
+
+    private function scopedOvertimeRequests($query, $user)
+    {
+        $companyIds = $this->visibleCompanyIds($user);
+
+        if ($companyIds === null) {
+            return $query;
         }
 
-        OvertimeRequest::whereIn('id', $ids)
-            ->where('status', 'pending')
-            ->update([
-                'status'      => 'approved',
-                'approved_by' => auth()->id(),
-                'updated_at'  => now(),
-            ]);
+        return $query->whereHas('employee', function ($employeeQuery) use ($companyIds) {
+            $employeeQuery->whereIn('company_id', $companyIds);
+        });
+    }
 
-        // Update attendance records too
-        $attendanceIds = OvertimeRequest::whereIn('id', $ids)->pluck('attendance_id');
-        Attendance::whereIn('id', $attendanceIds)->update(['overtime_status' => 'approved']);
+    private function visibleCompanyIds($user): ?array
+    {
+        if ((int) $user->role_users_id === 1) {
+            return null;
+        }
 
-        return response()->json(['success' => count($ids) . ' overtime request(s) approved.']);
+        if ($user->company_id) {
+            return [(int) $user->company_id];
+        }
+
+        return Company::where('user_id', $user->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    private function applyCompanyScope($query, $user): void
+    {
+        $companyIds = $this->visibleCompanyIds($user);
+        if ($companyIds !== null) {
+            $query->whereIn('company_id', $companyIds);
+        }
     }
 }

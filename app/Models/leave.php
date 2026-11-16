@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Holiday;
 use App\Models\EmployeeLeaveBalance;
+use App\Models\OfficeShift;
 
 class leave extends Model
 {
@@ -59,52 +60,81 @@ class leave extends Model
 		return Carbon::parse($value)->format(env('Date_Format'). '-- H:i');
 	}
 
-    public static function calculateLeaveDays($startDate, $endDate, $isHalfDay = false, $companyId = null)
+    public static function calculateLeaveDays($startDate, $endDate, $isHalfDay = false, $companyId = null, ?OfficeShift $officeShift = null)
     {
         $start = Carbon::parse($startDate);
         $end = Carbon::parse($endDate);
-        
-        if ($isHalfDay) {
-            return 0.5;
-        }
 
-        $totalDays = 0;
-        $current = $start->copy();
-        
-        // Fetch holidays once for performance
         $holidays = [];
         if ($companyId) {
             $holidays = Holiday::where('company_id', $companyId)
-                ->where(function($query) use ($start, $end) {
-                    $query->whereBetween('start_date', [$start->format('Y-m-d'), $end->format('Y-m-d')])
-                        ->orWhereBetween('end_date', [$start->format('Y-m-d'), $end->format('Y-m-d')]);
+                ->where(function ($query) use ($start, $end) {
+                    $query->where('start_date', '<=', $end->format('Y-m-d'))
+                        ->where('end_date', '>=', $start->format('Y-m-d'));
                 })
                 ->get();
         }
 
-        while ($current->lte($end)) {
-            // Check weekend (Sun)
-            if ($current->isSunday()) {
-                $current->addDay();
-                continue;
+        $isWorkingDay = function (Carbon $date) use ($officeShift, $holidays) {
+            if ($officeShift) {
+                if ($officeShift->isOffOn($date)) {
+                    return false;
+                }
+            } elseif ($date->isSunday()) {
+                return false;
             }
 
-            // Check holidays
-            $isHoliday = false;
             foreach ($holidays as $holiday) {
-                if ($current->between(Carbon::parse($holiday->start_date), Carbon::parse($holiday->end_date))) {
-                    $isHoliday = true;
-                    break;
+                if ($date->between(Carbon::parse($holiday->start_date), Carbon::parse($holiday->end_date))) {
+                    return false;
                 }
             }
 
-            if (!$isHoliday) {
+            return true;
+        };
+
+        if ($isHalfDay) {
+            return $isWorkingDay($start) ? 0.5 : 0;
+        }
+
+        $totalDays = 0;
+        $current = $start->copy();
+
+        while ($current->lte($end)) {
+            if ($isWorkingDay($current)) {
                 $totalDays++;
             }
             $current->addDay();
         }
 
         return $totalDays;
+    }
+
+    public static function sumLeaveDaysForPeriod($employeeId, $leaveTypeId, $startDate, $endDate, $companyId, ?OfficeShift $officeShift = null): float
+    {
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end = Carbon::parse($endDate)->startOfDay();
+
+        return (float) self::where('employee_id', $employeeId)
+            ->where('leave_type_id', $leaveTypeId)
+            ->whereIn('status', ['pending', 'approved'])
+            ->where('start_date', '<=', $end->toDateString())
+            ->where('end_date', '>=', $start->toDateString())
+            ->get()
+            ->sum(function (self $leave) use ($start, $end, $companyId, $officeShift) {
+                $leaveStart = Carbon::parse($leave->getRawOriginal('start_date'));
+                $leaveEnd = Carbon::parse($leave->getRawOriginal('end_date'));
+                $effectiveStart = $leaveStart->greaterThan($start) ? $leaveStart : $start;
+                $effectiveEnd = $leaveEnd->lessThan($end) ? $leaveEnd : $end;
+
+                return self::calculateLeaveDays(
+                    $effectiveStart,
+                    $effectiveEnd,
+                    (bool) $leave->is_half_day,
+                    $companyId,
+                    $officeShift
+                );
+            });
     }
 
     public static function hasOverlappingLeave($employeeId, $startDate, $endDate, $excludeId = null)
@@ -128,22 +158,15 @@ class leave extends Model
             ->exists();
     }
 
-    /**
-     * Remaining balance for the leave year that contains $date (default: today).
-     * Recalculates credits first so accrual / carry forward is always up to date.
-     */
-    public static function getLeaveBalance($employeeId, $leaveTypeId, $date = null)
+    public static function getLeaveBalance($employeeId, $leaveTypeId)
     {
-        $employee = Employee::find($employeeId);
-        $leaveType = LeaveType::find($leaveTypeId);
+        $year = Carbon::now()->year;
+        $balance = EmployeeLeaveBalance::where('employee_id', $employeeId)
+            ->where('leave_type_id', $leaveTypeId)
+            ->where('year', $year)
+            ->first();
 
-        if (! $employee || ! $leaveType) {
-            return 0;
-        }
-
-        return app(\App\Services\LeaveBalanceService::class)
-            ->refresh($leaveType, $employee, $date)
-            ->remaining;
+        return $balance ? $balance->remaining : 0;
     }
 
 }

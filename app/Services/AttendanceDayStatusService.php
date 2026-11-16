@@ -8,6 +8,7 @@ use App\Models\Employee;
 use App\Models\leave as Leave;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -94,7 +95,7 @@ class AttendanceDayStatusService
 
         $dayInKey = strtolower($date->format('l')) . '_in';
         $shift = $employee->officeShift;
-        $isShiftOff = !$shift || empty($shift->{$dayInKey});
+        $isShiftOff = !$shift || empty($shift->{$dayInKey}) || $shift->isOffOn($date);
 
         if ($isShiftOff) {
             return $this->result('O', __('Off Day'), false, false, false, false, false);
@@ -174,7 +175,11 @@ class AttendanceDayStatusService
      *
      * @return array{marked: int, skipped: int}
      */
-    public function markMissedAbsencesForDate(string $dateYmd, ?int $companyId = null): array
+    public function markMissedAbsencesForDate(
+        string $dateYmd,
+        ?int $companyId = null,
+        bool $includeTodayAfterShift = false
+    ): array
     {
         $dateYmd = $this->toStorageDate($dateYmd);
         $date = Carbon::parse($dateYmd);
@@ -186,7 +191,7 @@ class AttendanceDayStatusService
         $marked = 0;
         $skipped = 0;
 
-        $query = Employee::with(['officeShift', 'company.companyHolidays'])
+        $query = Employee::with(['officeShift.weekdays', 'officeShift.weekRules', 'company.companyHolidays'])
             ->where('is_active', 1)
             ->whereNull('exit_date');
 
@@ -194,59 +199,85 @@ class AttendanceDayStatusService
             $query->where('company_id', $companyId);
         }
 
-        $query->chunkById(100, function ($employees) use ($dateYmd, &$marked, &$skipped) {
+        $query->chunkById(100, function ($employees) use ($dateYmd, $date, $includeTodayAfterShift, &$marked, &$skipped) {
             foreach ($employees as $employee) {
-                $dayAttendances = Attendance::where('employee_id', $employee->id)
-                    ->whereDate('attendance_date', $dateYmd)
-                    ->get();
+                if ($includeTodayAfterShift && $dateYmd === Carbon::today(config('app.timezone'))->toDateString()) {
+                    $shift = $employee->officeShift;
+                    $shiftTimes = $this->policyService->getShiftTimes($shift, $date);
+                    if (
+                        !$shift
+                        || $shift->isOffOn($date)
+                        || !$shiftTimes['in']
+                        || !$shiftTimes['out']
+                        || Carbon::now(config('app.timezone'))->lt(Carbon::parse($dateYmd . ' ' . $shiftTimes['out'], config('app.timezone')))
+                    ) {
+                        $skipped++;
 
-                $resolved = $this->resolveDay($employee, $dateYmd, $dayAttendances);
-
-                if ($resolved['is_pending'] || $resolved['code'] !== 'A') {
-                    $skipped++;
-
-                    continue;
+                        continue;
+                    }
                 }
 
-                $attendance = $dayAttendances->sortByDesc('id')->first();
-                if (!$attendance) {
-                    $attendance = Attendance::create([
-                        'employee_id' => $employee->id,
-                        'attendance_date' => $dateYmd,
-                        'clock_in' => '00:00',
-                        'clock_out' => '00:00',
-                        'clock_in_ip' => '',
-                        'clock_out_ip' => '',
-                        'clock_in_out' => 0,
-                        'time_late' => '00:00',
-                        'early_leaving' => '00:00',
-                        'overtime' => '00:00',
-                        'total_work' => '00:00',
-                        'total_rest' => '00:00',
-                        'attendance_status' => 'absent',
-                    ]);
-                } else {
-                    // Some legacy/manual flows create a placeholder without a punch.
-                    // Keep its metadata but normalize it to absent for payroll/reporting.
-                    $attendance->attendance_status = 'absent';
-                    $attendance->save();
-                }
+                DB::transaction(function () use ($employee, $dateYmd, $includeTodayAfterShift, &$marked, &$skipped) {
+                    Employee::whereKey($employee->id)->lockForUpdate()->first();
+                    $dayAttendances = Attendance::where('employee_id', $employee->id)
+                        ->whereDate('attendance_date', $dateYmd)
+                        ->lockForUpdate()
+                        ->get();
 
-                $actionDate = Carbon::parse($dateYmd);
-                $policy = $this->policyService->resolvePolicy($employee, $actionDate);
-                $actionsAlreadyApplied = AttendancePolicyLog::where('attendance_id', $attendance->id)->exists();
-                if ($policy && !$actionsAlreadyApplied) {
-                    $this->policyService->applyStatusActions(
-                        $employee,
-                        $policy,
-                        'absent',
-                        $actionDate,
-                        (int) $attendance->id
-                    );
-                }
+                    $resolved = $this->resolveDay($employee, $dateYmd, $dayAttendances);
+                    if (
+                        $includeTodayAfterShift
+                        && $dateYmd === Carbon::today(config('app.timezone'))->toDateString()
+                        && $resolved['is_pending']
+                    ) {
+                        $resolved['is_pending'] = false;
+                        $resolved['code'] = 'A';
+                    }
 
-                $marked++;
-                Log::info("Marked missed absent: employee #{$employee->id} on {$dateYmd}");
+                    if ($resolved['is_pending'] || $resolved['code'] !== 'A') {
+                        $skipped++;
+
+                        return;
+                    }
+
+                    $attendance = $dayAttendances->sortByDesc('id')->first();
+                    if (!$attendance) {
+                        $attendance = Attendance::create([
+                            'employee_id' => $employee->id,
+                            'attendance_date' => $dateYmd,
+                            'clock_in' => '00:00',
+                            'clock_out' => '00:00',
+                            'clock_in_ip' => '',
+                            'clock_out_ip' => '',
+                            'clock_in_out' => 0,
+                            'time_late' => '00:00',
+                            'early_leaving' => '00:00',
+                            'overtime' => '00:00',
+                            'total_work' => '00:00',
+                            'total_rest' => '00:00',
+                            'attendance_status' => 'absent',
+                        ]);
+                    } else {
+                        $attendance->attendance_status = 'absent';
+                        $attendance->save();
+                    }
+
+                    $actionDate = Carbon::parse($dateYmd);
+                    $policy = $this->policyService->resolvePolicy($employee, $actionDate);
+                    $actionsAlreadyApplied = AttendancePolicyLog::where('attendance_id', $attendance->id)->exists();
+                    if ($policy && !$actionsAlreadyApplied) {
+                        $this->policyService->applyStatusActions(
+                            $employee,
+                            $policy,
+                            'absent',
+                            $actionDate,
+                            (int) $attendance->id
+                        );
+                    }
+
+                    $marked++;
+                    Log::info("Marked missed absent: employee #{$employee->id} on {$dateYmd}");
+                });
             }
         });
 
