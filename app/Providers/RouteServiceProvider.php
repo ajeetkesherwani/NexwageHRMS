@@ -55,6 +55,9 @@ class RouteServiceProvider extends ServiceProvider
         Route::middleware('web')
              // ->namespace($this->namespace)
              ->group(base_path('routes/general.php'));
+
+        Route::middleware('web')
+             ->group(base_path('routes/hrms_modules.php'));
     }
 
     /**
