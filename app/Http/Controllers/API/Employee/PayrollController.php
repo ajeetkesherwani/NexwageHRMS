@@ -22,7 +22,7 @@ class PayrollController extends Controller
      */
     public function salaryPreview(Request $request)
     {
-        $employeeId = $request->user()->emp_id;
+        $employeeId = ($request->user()->emp_id ?: $request->user()->id);
         if (!$employeeId) {
             return response()->json(['success' => false, 'message' => __('Employee profile not linked.')], 422);
         }
@@ -55,7 +55,7 @@ class PayrollController extends Controller
      */
     public function index(Request $request)
     {
-        $employeeId = $request->user()->emp_id; // Mapping from User to Employee
+        $employeeId = ($request->user()->emp_id ?: $request->user()->id); // Mapping from User to Employee
 
         $payslips = PayrollBatchItem::with('batch')
             ->where('employee_id', $employeeId)
@@ -85,7 +85,7 @@ class PayrollController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $employeeId = $request->user()->emp_id;
+        $employeeId = ($request->user()->emp_id ?: $request->user()->id);
 
         $item = PayrollBatchItem::with('batch', 'employee.designation', 'employee.company')
             ->where('id', $id)
@@ -108,7 +108,7 @@ class PayrollController extends Controller
      */
     public function download(Request $request, $id)
     {
-        $employeeId = $request->user()->emp_id;
+        $employeeId = ($request->user()->emp_id ?: $request->user()->id);
         $companyId = $request->user()->company_id;
 
         $item = PayrollBatchItem::with('batch')

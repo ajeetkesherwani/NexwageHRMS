@@ -207,25 +207,26 @@ class AttendancePolicyService
                     $calculableMinutes = floor($calculableMinutes / $roundOff) * $roundOff;
                 }
 
+                // Both limits are stored in minutes (see OT rule form + migration).
                 $maxOtDay = (int) ($otRule->max_ot_per_day ?? 0);
-                if ($maxOtDay > 0) {
-                    $calculableMinutes = min($calculableMinutes, $maxOtDay);
+                if ($maxOtDay > 0 && $calculableMinutes > $maxOtDay) {
+                    $calculableMinutes = $maxOtDay;
                 }
 
                 $maxOtMonth = (int) ($otRule->max_ot_per_month ?? 0);
-                if ($maxOtMonth > 0) {
-                    $monthStart = $clockOut->copy()->startOfMonth()->toDateString();
-                    $monthEnd = $clockOut->copy()->endOfMonth()->toDateString();
-                    $usedMonthMinutes = (int) round(
-                        OvertimeRequest::where('employee_id', $employee->id)
-                            ->whereIn('status', ['pending', 'approved'])
-                            ->whereHas('attendance', function ($query) use ($monthStart, $monthEnd) {
-                                $query->whereBetween('attendance_date', [$monthStart, $monthEnd]);
-                            })
-                            ->sum('hours') * 60
-                    );
-                    $calculableMinutes = min($calculableMinutes, max(0, $maxOtMonth - $usedMonthMinutes));
+                if ($maxOtMonth > 0 && $calculableMinutes > 0) {
+                    $usedHours = (float) \App\Models\Attendance::where('employee_id', $employee->id)
+                        ->whereBetween('attendance_date', [
+                            $clockOut->copy()->startOfMonth()->format('Y-m-d'),
+                            $clockOut->copy()->endOfMonth()->format('Y-m-d'),
+                        ])
+                        ->whereDate('attendance_date', '!=', $dateStr)
+                        ->sum('overtime_hours');
+                    $remaining = max(0, $maxOtMonth - (int) round($usedHours * 60));
+                    $calculableMinutes = min($calculableMinutes, $remaining);
                 }
+
+                $calculableMinutes = (int) $calculableMinutes;
 
                 if ($calculableMinutes > 0) {
                     $overtimeHours = round($calculableMinutes / 60, 2);

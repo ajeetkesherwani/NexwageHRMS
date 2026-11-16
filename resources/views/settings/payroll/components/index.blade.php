@@ -50,6 +50,15 @@
                             <input type="number" step="0.01" min="0" name="default_value" class="form-control" placeholder="{{ __('Default value') }}">
                         </div>
                         <div class="col-md-2">
+                            <select name="payment_frequency" class="form-control selectpicker" title="{{ __('Payment frequency') }}">
+                                <option value="monthly" selected>{{ __('Monthly') }}</option>
+                                <option value="quarterly">{{ __('Quarterly') }}</option>
+                                <option value="half_yearly">{{ __('Half yearly') }}</option>
+                                <option value="annual">{{ __('Annual') }}</option>
+                                <option value="one_time">{{ __('One time') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
                             <input type="number" min="0" name="payslip_order" class="form-control" placeholder="{{ __('Payslip order') }}" value="0">
                         </div>
                         <div class="col-md-2">

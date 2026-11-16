@@ -18,7 +18,7 @@ class ExtendedPayrollController extends Controller
         $user = $request->user();
 
         $settlement = FinalSettlement::where('company_id', $user->company_id)
-            ->where('employee_id', $user->emp_id)
+            ->where('employee_id', $user->emp_id ?: $user->id)
             ->first();
 
         if (!$settlement) {
@@ -34,7 +34,7 @@ class ExtendedPayrollController extends Controller
 
         $records = Form16Record::with('financialYear')
             ->where('company_id', $user->company_id)
-            ->where('employee_id', $user->emp_id)
+            ->where('employee_id', $user->emp_id ?: $user->id)
             ->latest()
             ->paginate(20);
 
@@ -73,7 +73,7 @@ class ExtendedPayrollController extends Controller
         $user = $request->user();
 
         $loans = \App\Models\EmployeeLoan::where('company_id', $user->company_id)
-            ->where('employee_id', $user->emp_id)
+            ->where('employee_id', $user->emp_id ?: $user->id)
             ->whereIn('status', ['active', 'paused'])
             ->get();
 

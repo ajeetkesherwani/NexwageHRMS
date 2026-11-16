@@ -116,7 +116,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         }
         var $row = $input.closest('tr');
         var checked = $row.find('input[type=checkbox]').first().is(':checked');
-        if (!checked) {
+        if (!checked || $input.attr('data-rule') === '1') {
             $input.removeClass('is-invalid');
             $err.text('');
             return true;
@@ -137,7 +137,7 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
     function validateAll(requireChecked) {
         var ok = true;
         var $table = psSection === 'allowances' ? $('#ps_allowance_table') : $('#ps_perquisite_table');
-        $table.find('tbody tr').each(function () {
+        $table.find('tbody tr').not('.ps-perq-rule-row').each(function () {
             if (!validateDurationRow($(this))) ok = false;
         });
         $table.find('.ps-allow-amt, .ps-perq-amt').each(function () {
@@ -164,6 +164,129 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         var amt = row.amount != null ? parseFloat(row.amount) : max;
         if (isNaN(amt)) amt = '';
         return '<td><input type="number" step="0.01" min="0" class="form-control form-control-sm '+cssClass+'" data-idx="'+idx+'" data-name="'+escHtml(row.name)+'" value="'+(amt !== '' ? amt : '')+'"></td>';
+    }
+
+    // ---- "As per IT rule chart" perquisites. Keep in sync with App\Services\Payroll\PerquisiteRuleCalculator
+    // (server recalculates on save, this is only the live preview). ----
+    var RULE_FIELDS = {
+        accommodation: [
+            { key: 'accommodation_type', label: @json(__('Accommodation type')), options: [
+                ['employer_owned', @json(__('Owned by employer'))],
+                ['leased', @json(__('Taken on lease / rent by employer'))],
+                ['hotel', @json(__('Hotel (15 days and above)'))],
+                ['central_govt', @json(__('Provided by Central Government'))]
+            ] },
+            { key: 'city_population', label: @json(__('City population (2011 Census)')), options: [
+                ['above_40_lakh', @json(__('Above 40 lakh — 10%'))],
+                ['15_to_40_lakh', @json(__('15–40 lakh — 7.5%'))],
+                ['upto_15_lakh', @json(__('Up to 15 lakh — 5%'))]
+            ] },
+            { key: 'rent_recovered', label: @json(__('Rent recovered from employee / month (₹)')) },
+            { key: 'actual_rent', label: @json(__('Actual rent paid by employer / month (₹) — lease / hotel')) },
+            { key: 'license_fee', label: @json(__('License fee / month (₹) — Govt.')) },
+            { key: 'furniture_cost', label: @json(__('Cost of furniture owned by employer (₹)')) },
+            { key: 'furniture_rent', label: @json(__('Furniture hire charges / month (₹)')) }
+        ],
+        vehicle: [
+            { key: 'engine_capacity', label: @json(__('Engine capacity')), options: [
+                ['upto_1600', @json(__('Up to 1.6 litre'))], ['above_1600', @json(__('Above 1.6 litre'))]
+            ] },
+            { key: 'owned_by', label: @json(__('Car owned by')), options: [
+                ['employer', @json(__('Employer (owned / hired)'))], ['employee', @json(__('Employee'))]
+            ] },
+            { key: 'driver_provided', label: @json(__('Driver provided')), options: [
+                ['0', @json(__('No'))], ['1', @json(__('Yes'))]
+            ] },
+            { key: 'usage', label: @json(__('Used for')), options: [
+                ['both', @json(__('Both official and personal'))],
+                ['official', @json(__('Only official duties'))],
+                ['personal', @json(__('Only personal use'))],
+                ['other_conveyance', @json(__('Other conveyance owned by employee'))]
+            ] },
+            { key: 'expense_borne_by', label: @json(__('Running expense')), options: [
+                ['employer', @json(__('Reimbursed / paid by employer'))], ['employee', @json(__('Met directly by employee'))]
+            ] },
+            { key: 'actual_expense', label: @json(__('Actual expense / month (₹) — personal / other conveyance')) }
+        ]
+    };
+
+    function ruleNum(v) {
+        var n = parseFloat(v);
+        return isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function round2(n) {
+        return Math.round(n * 100) / 100;
+    }
+
+    function calcRulePerquisite(category, inp, salary) {
+        salary = ruleNum(salary);
+        if (category === 'accommodation') {
+            var recovered = ruleNum(inp.rent_recovered);
+            var furniture = round2(ruleNum(inp.furniture_cost) * 0.10 / 12) + ruleNum(inp.furniture_rent);
+            var base;
+            if (inp.accommodation_type === 'central_govt') {
+                base = ruleNum(inp.license_fee);
+                furniture = 0;
+            } else if (inp.accommodation_type === 'leased') {
+                base = Math.min(ruleNum(inp.actual_rent), round2(salary * 0.10));
+            } else if (inp.accommodation_type === 'hotel') {
+                base = Math.min(ruleNum(inp.actual_rent), round2(salary * 0.24));
+                furniture = 0;
+            } else {
+                var rates = { above_40_lakh: 10, '15_to_40_lakh': 7.5, upto_15_lakh: 5 };
+                base = round2(salary * (rates[inp.city_population] || 10) / 100);
+            }
+            return Math.max(0, round2(base + furniture - recovered));
+        }
+        if (category === 'vehicle') {
+            if (inp.usage === 'official') return 0;
+            if (inp.usage === 'personal') return round2(ruleNum(inp.actual_expense));
+            if (inp.usage === 'other_conveyance') return Math.max(0, round2(ruleNum(inp.actual_expense) - 900));
+            var payer = inp.owned_by === 'employee' ? 'employer' : inp.expense_borne_by;
+            var big = inp.engine_capacity === 'above_1600';
+            var amt = payer === 'employee' ? (big ? 900 : 600) : (big ? 2400 : 1800);
+            if (String(inp.driver_provided) === '1') amt += 900;
+            return amt;
+        }
+        return 0;
+    }
+
+    function ruleInputsFor(idx) {
+        var inp = {};
+        $('.ps-rule-input[data-idx="'+idx+'"]').each(function () {
+            inp[$(this).data('key')] = $(this).val();
+        });
+        return inp;
+    }
+
+    function ruleRowHtml(row, idx) {
+        var fields = RULE_FIELDS[row.category] || [];
+        var inputs = (row.rule && row.rule.inputs) || {};
+        var html = '<tr class="ps-perq-rule-row bg-light" data-idx="'+idx+'"><td></td><td colspan="6"><div class="row">';
+        fields.forEach(function (f) {
+            var val = inputs[f.key] != null ? String(inputs[f.key]) : '';
+            html += '<div class="col-md-3 mb-1"><label class="small mb-0">'+escHtml(f.label)+'</label>';
+            if (f.options) {
+                html += '<select class="form-control form-control-sm ps-rule-input" data-idx="'+idx+'" data-key="'+f.key+'">';
+                f.options.forEach(function (o) {
+                    html += '<option value="'+escHtml(o[0])+'"'+(o[0] === val ? ' selected' : '')+'>'+escHtml(o[1])+'</option>';
+                });
+                html += '</select>';
+            } else {
+                html += '<input type="number" step="0.01" min="0" class="form-control form-control-sm ps-rule-input" data-idx="'+idx+'" data-key="'+f.key+'" value="'+escHtml(val)+'">';
+            }
+            html += '</div>';
+        });
+        html += '</div><small class="text-muted">' + escHtml(@json(__('Value as per IT rule chart. Salary (basic) used:'))) + ' ₹' + escHtml(row.basic_salary) +
+            (row.is_assigned && row.rule && row.rule.formula ? ' &nbsp;|&nbsp; ' + escHtml(row.rule.formula) : '') + '</small></td></tr>';
+        return html;
+    }
+
+    function recalcRuleRow(idx) {
+        var $amt = $('.ps-perq-amt[data-idx="'+idx+'"]');
+        var amount = calcRulePerquisite($amt.attr('data-category'), ruleInputsFor(idx), $amt.attr('data-salary'));
+        $amt.val(amount.toFixed(2));
     }
 
     function loadSetup(clearResult) {
@@ -210,15 +333,29 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
                 }
                 r.perquisites.forEach(function(row, i) {
                     var checked = row.is_assigned ? 'checked' : '';
+                    var amountCell = amountCellHtml(row, i, 'ps-perq-amt');
+                    if (row.rule_based) {
+                        amountCell = '<td><input type="number" step="0.01" min="0" readonly class="form-control form-control-sm ps-perq-amt" data-rule="1"'+
+                            ' data-idx="'+i+'" data-name="'+escHtml(row.name)+'" data-category="'+escHtml(row.category)+'" data-salary="'+escHtml(row.basic_salary)+'"'+
+                            ' value="'+escHtml(row.amount)+'"><small class="text-muted">'+escHtml(@json(__('Auto-calculated')))+'</small></td>';
+                    }
                     pBody.append('<tr>'+
                         '<td><input type="checkbox" class="ps-perq-check" data-idx="'+i+'" '+checked+'></td>'+
                         '<td><strong>'+escHtml(row.name)+'</strong><br><small class="text-muted">'+escHtml(row.code)+'</small></td>'+
                         '<td>'+escHtml(row.category)+'</td>'+
                         '<td class="text-nowrap"><strong>'+escHtml(row.branch_max_formatted)+'</strong></td>'+
                         durationCells(row, i, 'perq') +
-                        amountCellHtml(row, i, 'ps-perq-amt') +
+                        amountCell +
                         '<input type="hidden" class="ps-perq-id" data-idx="'+i+'" value="'+row.perquisite_definition_id+'">'+
                     '</tr>');
+                    if (row.rule_based) {
+                        pBody.append(ruleRowHtml(row, i));
+                        recalcRuleRow(i);
+                    }
+                });
+                $(document).off('change.psRule input.psRule', '.ps-rule-input');
+                $(document).on('change.psRule input.psRule', '.ps-rule-input', function () {
+                    recalcRuleRow($(this).data('idx'));
                 });
                 initMonthPickers($('#ps_perquisite_table'));
             }
@@ -288,13 +425,17 @@ window.initEmployeePayroll{{ $psSection === 'allowances' ? 'Allowances' : 'Perqu
         } else {
             $('.ps-perq-check').each(function(){
                 var idx = $(this).data('idx');
-                payload.perquisites.push({
+                var perqRow = {
                     perquisite_definition_id: $('.ps-perq-id[data-idx="'+idx+'"]').val(),
                     amount: $('.ps-perq-amt[data-idx="'+idx+'"]').val(),
                     duration_from_month: $('.ps-duration-from[data-idx="'+idx+'"]').val(),
                     duration_to_month: $('.ps-duration-to[data-idx="'+idx+'"]').val(),
                     enabled: $(this).is(':checked') ? 1 : 0
-                });
+                };
+                if ($('.ps-perq-amt[data-idx="'+idx+'"]').attr('data-rule') === '1') {
+                    perqRow.rule_inputs = ruleInputsFor(idx);
+                }
+                payload.perquisites.push(perqRow);
             });
         }
 

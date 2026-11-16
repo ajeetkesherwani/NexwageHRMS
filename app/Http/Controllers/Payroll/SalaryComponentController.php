@@ -115,6 +115,7 @@ class SalaryComponentController extends Controller
 
         $this->applyMasterCompanyId($request);
         $this->normalizeCode($request);
+        $this->defaultPaymentFrequency($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -164,6 +165,7 @@ class SalaryComponentController extends Controller
         $this->normalizeEditRequest($request);
         $this->applyMasterCompanyId($request);
         $this->normalizeCode($request);
+        $this->defaultPaymentFrequency($request);
 
         $category = $request->input('category', 'other');
         if ($request->boolean('is_allowance_form')) {
@@ -239,6 +241,13 @@ class SalaryComponentController extends Controller
             'units_per_period' => $request->input('units_per_period') ?? $request->input('units_per_period_edit'),
             'exempt_limit' => $request->input('exempt_limit') ?? $request->input('exempt_limit_edit'),
         ]);
+    }
+
+    protected function defaultPaymentFrequency(Request $request): void
+    {
+        if (! $request->filled('payment_frequency')) {
+            $request->merge(['payment_frequency' => 'monthly']);
+        }
     }
 
     protected function normalizeCode(Request $request): void
