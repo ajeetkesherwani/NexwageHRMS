@@ -387,6 +387,116 @@ $general_settings = \App\Models\GeneralSetting::where('id', '1')->first();
         </li>
         @endcan
 
+        {{-- ===== Onboarding / Performance / Documents & Assets / Compliance / Admin (hrms_modules) ===== --}}
+        @if(auth()->user()->canAny(['manage-onboarding', 'view-form16']))
+        <li class="has-dropdown {{ (request()->is('hr/onboarding*') || request()->is('hr/form16*')) ? 'active' : '' }}">
+            <a href="#Onboarding_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-user-id"></i><span>{{ __('Onboarding') }}</span></a>
+            <ul id="Onboarding_menu" class="collapse list-unstyled">
+                @can('manage-onboarding')
+                <li><a href="{{ route('hrms.offers.index') }}">{{ __('Offer Letters') }}</a></li>
+                <li><a href="{{ route('hrms.onboarding.index') }}">{{ __('Onboarding & Documents') }}</a></li>
+                <li><a href="{{ route('hrms.checklist.index') }}">{{ __('Pre-boarding Checklist') }}</a></li>
+                <li><a href="{{ route('hrms.idcards.index') }}">{{ __('Digital ID Cards') }}</a></li>
+                <li><a href="{{ route('hrms.probation.index') }}">{{ __('Probation & Confirmation') }}</a></li>
+                @endcan
+                @can('view-form16')
+                <li><a href="{{ route('hrms.form16.index') }}">{{ __('Form 16 (Part B) & 12BA') }}</a></li>
+                @endcan
+            </ul>
+        </li>
+        @endif
+
+        <li class="has-dropdown {{ request()->is('hr/performance*') ? 'active' : '' }}">
+            <a href="#Performance_mgmt" aria-expanded="false" data-toggle="collapse">
+                <i class="fa fa-bar-chart"></i><span>{{ __('Performance') }}</span></a>
+            <ul id="Performance_mgmt" class="collapse list-unstyled">
+                @can('manage-performance-reviews')
+                <li><a href="{{ route('hrms.performance.dashboard') }}">{{ __('Rating Dashboard') }}</a></li>
+                <li><a href="{{ route('hrms.performance.cycles') }}">{{ __('Appraisal Workflows') }}</a></li>
+                @endcan
+                @can('view-goal-tracking')
+                <li><a href="{{ route('performance.goal-tracking.index') }}">{{ __('Goal Setting & Tracking') }}</a></li>
+                @endcan
+                @if(auth()->user()->canAny(['manage-performance-reviews', 'approve-increments']))
+                <li><a href="{{ route('hrms.performance.increments') }}">{{ __('Promotions & Increments') }}</a></li>
+                @endif
+                <li><a href="{{ route('hrms.performance.my') }}">{{ __('Self & Peer Reviews') }}</a></li>
+            </ul>
+        </li>
+
+        @if(auth()->user()->canAny(['manage-document-templates', 'manage-document-library', 'manage-asset-assignments', 'view-expiry-tracker']))
+        <li class="has-dropdown {{ (request()->is('hr/document*') || request()->is('hr/asset*') || request()->is('hr/expiry*')) ? 'active' : '' }}">
+            <a href="#Docs_assets_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-archive"></i><span>{{ __('Documents & Assets') }}</span></a>
+            <ul id="Docs_assets_menu" class="collapse list-unstyled">
+                @can('manage-document-templates')
+                <li><a href="{{ route('hrms.templates.index') }}">{{ __('Document Templates') }}</a></li>
+                @endcan
+                @can('manage-document-library')
+                <li><a href="{{ route('hrms.library.index') }}">{{ __('Document Library (Versions)') }}</a></li>
+                @endcan
+                @can('manage-asset-assignments')
+                <li><a href="{{ route('hrms.asset_assignments.index') }}">{{ __('Asset Assignment & Return') }}</a></li>
+                @endcan
+                @can('assets')
+                <li><a href="{{ route('assets.index') }}">{{ __('Assets') }}</a></li>
+                @endcan
+                @can('view-expiry-tracker')
+                <li><a href="{{ route('hrms.expiry.index') }}">{{ __('Expiry & Renewal Reminders') }}</a></li>
+                @endcan
+            </ul>
+        </li>
+        @endif
+
+        @can('manage-compliance')
+        <li class="has-dropdown {{ (request()->is('hr/compliance*') || request()->is('hr/policy*')) ? 'active' : '' }}">
+            <a href="#Compliance_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-shield"></i><span>{{ __('Compliance & Security') }}</span></a>
+            <ul id="Compliance_menu" class="collapse list-unstyled">
+                <li><a href="{{ route('hrms.compliance.index') }}">{{ __('Compliance Calendar') }}</a></li>
+                <li><a href="{{ route('hrms.policies.index') }}">{{ __('Policy Management') }}</a></li>
+            </ul>
+        </li>
+        @endcan
+
+        @if(auth()->user()->canAny(['manage-custom-fields', 'manage-approval-workflows', 'manage-notification-templates', 'manage-subscriptions', 'manage-api-access']))
+        <li class="has-dropdown {{ request()->is('hr/settings*') ? 'active' : '' }}">
+            <a href="#Admin_config_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-gear"></i><span>{{ __('Admin & Configuration') }}</span></a>
+            <ul id="Admin_config_menu" class="collapse list-unstyled">
+                <li><a href="{{ route('hrms.masters.index') }}">{{ __('Master Settings') }}</a></li>
+                @can('manage-custom-fields')
+                <li><a href="{{ route('hrms.custom_fields.index') }}">{{ __('Custom Fields') }}</a></li>
+                @endcan
+                @can('manage-approval-workflows')
+                <li><a href="{{ route('hrms.workflows.index') }}">{{ __('Approval Workflow Designer') }}</a></li>
+                @endcan
+                @can('manage-notification-templates')
+                <li><a href="{{ route('hrms.notification_templates.index') }}">{{ __('Notification Templates') }}</a></li>
+                @endcan
+                @can('manage-subscriptions')
+                <li><a href="{{ route('hrms.subscriptions.index') }}">{{ __('Subscription & Billing') }}</a></li>
+                @endcan
+                @can('manage-api-access')
+                <li><a href="{{ route('hrms.api.index') }}">{{ __('API Access & Integrations') }}</a></li>
+                @endcan
+            </ul>
+        </li>
+        @endif
+
+        <li class="has-dropdown {{ request()->is('hr/my*') ? 'active' : '' }}">
+            <a href="#My_workspace_menu" aria-expanded="false" data-toggle="collapse">
+                <i class="dripicons-user"></i><span>{{ __('My Workspace') }}</span></a>
+            <ul id="My_workspace_menu" class="collapse list-unstyled">
+                <li><a href="{{ route('hrms.performance.my') }}">{{ __('My Reviews') }}</a></li>
+                <li><a href="{{ route('hrms.my.idcard') }}" target="_blank">{{ __('My ID Card') }}</a></li>
+                <li><a href="{{ route('hrms.my.form16') }}">{{ __('My Form 16 / 12BA') }}</a></li>
+                <li><a href="{{ route('hrms.my.policies') }}">{{ __('Policies & Handbook') }}</a></li>
+            </ul>
+        </li>
+        {{-- ===== end hrms_modules ===== --}}
+
 
         <!-- @can('performance')
                         <li class="has-dropdown {{ (request()->is('performance*')) ? 'active' : '' }}">
