@@ -221,6 +221,58 @@
                                 },
                                 {
                                     id: "view-ticket", text: "{{__('Support Tickets')}}", checked: ($.inArray("view-ticket", result) >= 0)
+                                },
+                                {
+                                    id: "hrms-onboarding-group", text: "{{__('Onboarding')}}", expanded: true,
+                                    items: [
+                                        { id: "manage-onboarding", text: {{ \Illuminate\Support\Js::from(__('Offer letters, Onboarding, Probation & ID cards')) }}, checked: ($.inArray("manage-onboarding", result) >= 0) },
+                                        { id: "view-form16", text: {{ \Illuminate\Support\Js::from(__('Form 16 Part B & 12BA')) }}, checked: ($.inArray("view-form16", result) >= 0) }
+                                    ]
+                                },
+                                {
+                                    id: "hrms-performance-group", text: "{{__('Performance')}}", expanded: true,
+                                    items: [
+                                        { id: "manage-performance-reviews", text: {{ \Illuminate\Support\Js::from(__('Appraisal workflows, reviews & dashboard')) }}, checked: ($.inArray("manage-performance-reviews", result) >= 0) },
+                                        { id: "approve-increments", text: {{ \Illuminate\Support\Js::from(__('Approve promotions & increments')) }}, checked: ($.inArray("approve-increments", result) >= 0) },
+                                        { id: "performance", text: "{{__('Performance (legacy)')}}", checked: ($.inArray("performance", result) >= 0) },
+                                        { id: "goal-tracking", text: "{{__('Goal Tracking')}}", checked: ($.inArray("goal-tracking", result) >= 0) },
+                                        { id: "view-goal-tracking", text: "{{__('View Goal Tracking')}}", checked: ($.inArray("view-goal-tracking", result) >= 0) },
+                                        { id: "store-goal-tracking", text: "{{__('Add Goal')}}", checked: ($.inArray("store-goal-tracking", result) >= 0) },
+                                        { id: "edit-goal-tracking", text: "{{__('Edit Goal')}}", checked: ($.inArray("edit-goal-tracking", result) >= 0) },
+                                        { id: "delete-goal-tracking", text: "{{__('Delete Goal')}}", checked: ($.inArray("delete-goal-tracking", result) >= 0) },
+                                        { id: "goal-type", text: "{{__('Goal Type')}}", checked: ($.inArray("goal-type", result) >= 0) },
+                                        { id: "view-goal-type", text: "{{__('View Goal Type')}}", checked: ($.inArray("view-goal-type", result) >= 0) },
+                                        { id: "store-goal-type", text: "{{__('Add Goal Type')}}", checked: ($.inArray("store-goal-type", result) >= 0) },
+                                        { id: "edit-goal-type", text: "{{__('Edit Goal Type')}}", checked: ($.inArray("edit-goal-type", result) >= 0) },
+                                        { id: "delete-goal-type", text: "{{__('Delete Goal Type')}}", checked: ($.inArray("delete-goal-type", result) >= 0) }
+                                    ]
+                                },
+                                {
+                                    id: "hrms-docs-group", text: {{ \Illuminate\Support\Js::from(__('Documents & Assets')) }}, expanded: true,
+                                    items: [
+                                        { id: "manage-document-templates", text: "{{__('Document Templates')}}", checked: ($.inArray("manage-document-templates", result) >= 0) },
+                                        { id: "manage-document-library", text: "{{__('Document Library & Versions')}}", checked: ($.inArray("manage-document-library", result) >= 0) },
+                                        { id: "manage-asset-assignments", text: {{ \Illuminate\Support\Js::from(__('Asset Assignment & Return')) }}, checked: ($.inArray("manage-asset-assignments", result) >= 0) },
+                                        { id: "assets", text: "{{__('Assets')}}", checked: ($.inArray("assets", result) >= 0) },
+                                        { id: "category", text: "{{__('Asset Category')}}", checked: ($.inArray("category", result) >= 0) },
+                                        { id: "view-expiry-tracker", text: {{ \Illuminate\Support\Js::from(__('Expiry & Renewal Reminders')) }}, checked: ($.inArray("view-expiry-tracker", result) >= 0) }
+                                    ]
+                                },
+                                {
+                                    id: "hrms-compliance-group", text: {{ \Illuminate\Support\Js::from(__('Compliance & Security')) }}, expanded: true,
+                                    items: [
+                                        { id: "manage-compliance", text: {{ \Illuminate\Support\Js::from(__('Compliance Calendar & Policy Management')) }}, checked: ($.inArray("manage-compliance", result) >= 0) }
+                                    ]
+                                },
+                                {
+                                    id: "hrms-admin-group", text: {{ \Illuminate\Support\Js::from(__('Admin & Configuration')) }}, expanded: true,
+                                    items: [
+                                        { id: "manage-custom-fields", text: "{{__('Custom Fields')}}", checked: ($.inArray("manage-custom-fields", result) >= 0) },
+                                        { id: "manage-approval-workflows", text: "{{__('Approval Workflow Designer')}}", checked: ($.inArray("manage-approval-workflows", result) >= 0) },
+                                        { id: "manage-notification-templates", text: "{{__('Notification Templates')}}", checked: ($.inArray("manage-notification-templates", result) >= 0) },
+                                        { id: "manage-subscriptions", text: {{ \Illuminate\Support\Js::from(__('Subscription & Billing')) }}, checked: ($.inArray("manage-subscriptions", result) >= 0) },
+                                        { id: "manage-api-access", text: {{ \Illuminate\Support\Js::from(__('API Access & Integrations')) }}, checked: ($.inArray("manage-api-access", result) >= 0) }
+                                    ]
                                 }
                             ]
                         });

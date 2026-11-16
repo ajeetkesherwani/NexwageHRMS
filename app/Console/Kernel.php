@@ -42,6 +42,9 @@ class Kernel extends ConsoleKernel
         // with no punch-in receive an absent record and the configured policy action.
         $schedule->command('hrms:mark-missed-absent')->dailyAt('00:10');
 
+        // Expiry / renewal / probation / compliance due reminders (in-app)
+        $schedule->command('hrms:expiry-renewal-reminders')->dailyAt('09:00');
+
         // Production Hardening: Daily Backups
         $schedule->call(function () {
             (new \App\Services\BackupService())->createDatabaseBackup();
