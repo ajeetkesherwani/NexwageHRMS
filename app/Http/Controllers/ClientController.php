@@ -89,7 +89,7 @@ class ClientController extends Controller {
 			$user_data['contact_no'] = $request->contact_no;
 			$user_data['email'] = strtolower(trim($request->email));
 			$user_data['password'] = bcrypt($request->password);
-			$user_data['is_active'] = 1;
+			$user_data['is_active'] = $request->filled('is_active') ? $request->is_active : 1;
 			$user_data['role_users_id'] = 3;
 
 			$photo = $request->profile_photo;
@@ -122,7 +122,7 @@ class ClientController extends Controller {
 			$data ['username'] = $user_data['username'];
 			$data ['contact_no'] = $user_data['contact_no'];
 			$data ['email'] = $user_data['email'];
-			$data['is_active'] = 1;
+			$data['is_active'] = $request->filled('is_active') ? $request->is_active : 1;
 
 			$user = User::create($user_data);
 			$user->syncRoles(3);

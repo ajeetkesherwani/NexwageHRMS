@@ -16,11 +16,11 @@
 
     <div class="col-md-4 form-group">
         <label>{{__('Image')}} *</label>
-        <div>({{trans('file.gif,jpg,png,jpeg')}})</div>
         <input type="hidden" name="employee_username" value="{{$employee->user->username}}">
         <input type="file"
                required class="form-control @error('photo') is-invalid @enderror"
                name="profile_photo" placeholder="{{__('Upload',['key'=>trans('file.Photo')])}}">
+        <small class="text-muted d-block mt-1">({{trans('file.gif,jpg,png,jpeg')}})</small>
     </div>
     <div class="form-group">
         <input type="submit" name="action_button" id="action_button" class="btn btn-warning" value={{trans('file.Add')}}>

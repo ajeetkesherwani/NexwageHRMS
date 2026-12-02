@@ -12,6 +12,7 @@
                 box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
                 position: relative;
                 overflow: hidden;
+                /* margin-left: 30px; */
             }
 
             .dashboard-hero::after {
@@ -154,13 +155,13 @@
                 box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
                 margin-bottom: 24px;
                 overflow: hidden;
-                min-height: 360px;
                 display: flex;
                 flex-direction: column;
+                height: 100%;
             }
 
             .chart-box .chart-header {
-                padding: 16px 20px;
+                padding: 14px 18px;
                 border-bottom: 1px solid #f1f5f9;
                 display: flex;
                 align-items: center;
@@ -168,29 +169,50 @@
             }
 
             .chart-box .chart-title {
-                font-size: 1rem;
+                font-size: 0.95rem;
                 font-weight: 700;
                 color: #1e293b;
                 margin: 0;
                 display: flex;
                 align-items: center;
                 gap: 8px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             .chart-box .chart-body {
-                padding: 20px;
+                padding: 16px;
                 flex: 1;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 position: relative;
-                min-height: 340px;
+                min-height: 260px;
             }
 
             .chart-box canvas {
-                max-height: 320px !important;
-                height: 320px !important;
+                max-height: 250px !important;
                 width: 100% !important;
+            }
+
+            @media (max-width: 1400px) {
+                .chart-box .chart-body {
+                    min-height: 230px;
+                    padding: 12px;
+                }
+                .chart-box canvas {
+                    max-height: 220px !important;
+                }
+            }
+
+            @media (max-width: 991.98px) {
+                .chart-box .chart-body {
+                    min-height: 250px;
+                }
+                .chart-box canvas {
+                    max-height: 240px !important;
+                }
             }
 
             /* Modern Calendar & Quick Action Options Styling */
@@ -706,7 +728,7 @@
             <!-- Charts Section -->
             <div class="row">
                 <!-- Attendance Visibility Chart -->
-                <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-4">
                     <div class="chart-box">
                         <div class="chart-header">
                             <h4 class="chart-title">
@@ -724,7 +746,7 @@
                 </div>
 
                 <!-- Designation Distribution -->
-                <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-4">
                     <div class="chart-box">
                         <div class="chart-header">
                             <h4 class="chart-title">
@@ -742,7 +764,7 @@
                 </div>
 
                 <!-- Department Distribution -->
-                <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-4">
                     <div class="chart-box">
                         <div class="chart-header">
                             <h4 class="chart-title">
@@ -760,7 +782,7 @@
                 </div>
 
                 <!-- Project Status -->
-                <div class="col-xl-3 col-lg-6 col-md-6">
+                <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 mb-4">
                     <div class="chart-box">
                         <div class="chart-header">
                             <h4 class="chart-title">

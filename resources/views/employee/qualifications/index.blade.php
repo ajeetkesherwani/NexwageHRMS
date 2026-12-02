@@ -77,7 +77,7 @@
 
                             <div class="col-md-6 form-group">
                                 <label>{{trans('file.Language')}}</label>
-                                <select name="language_skill_id" id="language_skill_id" required
+                                <select name="language_skill_id" id="language_skill_id"
                                         class="form-control selectpicker"
                                         data-live-search="true" data-live-search-style="contains"
                                         title='{{__('Selecting',['key'=>trans('file.Language')])}}...'>
@@ -89,7 +89,7 @@
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Professional Skills')}}</label>
-                                <select name="general_skill_id" id="general_skill_id" required
+                                <select name="general_skill_id" id="general_skill_id"
                                         class="form-control selectpicker"
                                         data-live-search="true" data-live-search-style="contains"
                                         title='{{__('Selecting',['key'=>__('Professional Skills')])}}...'>

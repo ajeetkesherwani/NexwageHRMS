@@ -131,6 +131,20 @@
                                                 result) >= 0)
                                         },
                                         {
+                                            id: "store-details-employee",
+                                            text: "{{ __('Add Employee') }}",
+                                            checked: ($.inArray(
+                                                "store-details-employee",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "modify-details-employee",
+                                            text: "{{ __('Edit / Delete Employee') }}",
+                                            checked: ($.inArray(
+                                                "modify-details-employee",
+                                                result) >= 0)
+                                        },
+                                        {
                                             id: "import-employee",
                                             text: "{{ __('Import Employee') }}",
                                             checked: ($.inArray("import-employee",
@@ -149,10 +163,41 @@
                                                 result) >= 0)
                                         },
                                         {
+                                            id: "store-role",
+                                            text: "{{ __('Add Role') }}",
+                                            checked: ($.inArray("store-role",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "edit-role",
+                                            text: "{{ __('Edit Role') }}",
+                                            checked: ($.inArray("edit-role",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "delete-role",
+                                            text: "{{ __('Delete Role') }}",
+                                            checked: ($.inArray("delete-role",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "set-permission",
+                                            text: "{{ __('Set Permission') }}",
+                                            checked: ($.inArray("set-permission",
+                                                result) >= 0)
+                                        },
+                                        {
                                             id: "view-general-setting",
                                             text: "{{ __('General Settings') }}",
                                             checked: ($.inArray(
                                                 "view-general-setting",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "access-language",
+                                            text: "{{ __('Language Settings') }}",
+                                            checked: ($.inArray(
+                                                "access-language",
                                                 result) >= 0)
                                         },
                                         {
@@ -408,6 +453,24 @@
                                                 result) >= 0)
                                         },
                                         {
+                                            id: "store-company",
+                                            text: "{{ __('Add Branch') }}",
+                                            checked: ($.inArray("store-company",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "edit-company",
+                                            text: "{{ __('Edit Branch') }}",
+                                            checked: ($.inArray("edit-company",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "delete-company",
+                                            text: "{{ __('Delete Branch') }}",
+                                            checked: ($.inArray("delete-company",
+                                                result) >= 0)
+                                        },
+                                        {
                                             id: "view-department",
                                             text: "{{ __('Department') }}",
                                             checked: ($.inArray("view-department",
@@ -426,16 +489,52 @@
                                                 result) >= 0)
                                         },
                                         {
-                                            id: "view-announcement",
+                                            id: "announcement",
                                             text: "{{ __('Announcements') }}",
-                                            checked: ($.inArray("view-announcement",
+                                            checked: ($.inArray("announcement",
                                                 result) >= 0)
                                         },
                                         {
-                                            id: "view-company_policy",
+                                            id: "store-announcement",
+                                            text: "{{ __('Add Announcement') }}",
+                                            checked: ($.inArray("store-announcement",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "edit-announcement",
+                                            text: "{{ __('Edit Announcement') }}",
+                                            checked: ($.inArray("edit-announcement",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "delete-announcement",
+                                            text: "{{ __('Delete Announcement') }}",
+                                            checked: ($.inArray("delete-announcement",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "policy",
                                             text: "{{ __('Company Policy') }}",
                                             checked: ($.inArray(
-                                                "view-company_policy",
+                                                "policy",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "store-policy",
+                                            text: "{{ __('Add Company Policy') }}",
+                                            checked: ($.inArray("store-policy",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "edit-policy",
+                                            text: "{{ __('Edit Company Policy') }}",
+                                            checked: ($.inArray("edit-policy",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "delete-policy",
+                                            text: "{{ __('Delete Company Policy') }}",
+                                            checked: ($.inArray("delete-policy",
                                                 result) >= 0)
                                         }
                                     ]
@@ -587,6 +686,11 @@
                                     checked: ($.inArray("view-ticket", result) >= 0)
                                 },
                                 {
+                                    id: "view-calendar",
+                                    text: "{{ __('HR Calendar') }}",
+                                    checked: ($.inArray("view-calendar", result) >= 0)
+                                },
+                                {
                                     id: "hrms-onboarding-group",
                                     text: "{{ __('Onboarding') }}",
                                     expanded: true,
@@ -691,6 +795,18 @@
                                             text: "{{ __('Delete Goal Type') }}",
                                             checked: ($.inArray("delete-goal-type",
                                                 result) >= 0)
+                                        },
+                                        {
+                                            id: "view-indicator",
+                                            text: "{{ __('Indicator') }}",
+                                            checked: ($.inArray("view-indicator",
+                                                result) >= 0)
+                                        },
+                                        {
+                                            id: "view-appraisal",
+                                            text: "{{ __('Appraisal') }}",
+                                            checked: ($.inArray("view-appraisal",
+                                                result) >= 0)
                                         }
                                     ]
                                 },
@@ -756,7 +872,13 @@
                                     text: {{ \Illuminate\Support\Js::from(__('Admin & Configuration')) }},
                                     expanded: true,
                                     items: [
-                                        // { id: "manage-custom-fields", text: "{{ __('Custom Fields') }}", checked: ($.inArray("manage-custom-fields", result) >= 0) },
+                                        {
+                                            id: "manage-custom-fields",
+                                            text: "{{ __('Custom Fields') }}",
+                                            checked: ($.inArray(
+                                                "manage-custom-fields",
+                                                result) >= 0)
+                                        },
                                         {
                                             id: "manage-approval-workflows",
                                             text: "{{ __('Approval Workflow Designer') }}",
@@ -846,7 +968,7 @@
                     if (checkedNodes) {
                         $.ajaxSetup({
                             headers: {
-                                'X-CSRF-T{{ trans('file.OK') }}EN': $(
+                                'X-CSRF-TOKEN': $(
                                     'meta[name="csrf-token"]').attr('content')
                             }
                         });

@@ -602,6 +602,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
         Route::post('companies', [CompanyController::class, 'store'])->name('companies.store');
+        Route::post('companies/{id}/toggle-status', [CompanyController::class, 'toggleStatus'])->name('companies.toggle_status');
         Route::get('companies/{id}', [CompanyController::class, 'show'])->name('companies.show');
         Route::get('companies/edit/{id}', [CompanyController::class, 'edit'])->name('companies.edit');
         Route::post('companies/update', [CompanyController::class, 'update'])->name('companies.update');

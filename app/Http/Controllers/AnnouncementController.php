@@ -51,6 +51,16 @@ class AnnouncementController extends Controller {
 					// return empty($row->department->department_name) ? 'All Department' : $row->department->department_name;
 					return empty($row->department->department_name) ? __(trans('file.All_Department')) : $row->department->department_name;
 				})
+				->filterColumn('company', function ($query, $keyword) {
+					$query->whereHas('company', function ($q) use ($keyword) {
+						$q->where('company_name', 'like', "%{$keyword}%");
+					});
+				})
+				->filterColumn('department', function ($query, $keyword) {
+					$query->whereHas('department', function ($q) use ($keyword) {
+						$q->where('department_name', 'like', "%{$keyword}%");
+					});
+				})
 				->addColumn('action', function ($data)
 				{
 					$button = '<button type="button" name="show" id="' . $data->id . '" class="show_new btn btn-success btn-sm"><i class="dripicons-preview"></i></button>';

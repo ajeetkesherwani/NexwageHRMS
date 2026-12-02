@@ -99,7 +99,7 @@
                                 </li>
                             @endif
                             <li>
-                                <form id="logout-form" action="{{ route('logout') }}" method="POST">
+                                <form id="logout-form" action="{{ route('logout') }}" method="POST" onsubmit="return confirm('{{ __('Are you sure you want to log out?') }}');">
                                     @csrf
                                     <button class="btn btn-link" type="submit"><i
                                                 class="dripicons-exit"></i> {{trans('file.logout')}}</button>

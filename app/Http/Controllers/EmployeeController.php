@@ -245,7 +245,26 @@ class EmployeeController extends Controller
                         $query->where(function ($q) use ($keyword) {
                             $q->where('first_name', 'like', "%{$keyword}%")
                                 ->orWhere('last_name', 'like', "%{$keyword}%")
-                                ->orWhereRaw("CONCAT(first_name,' ',last_name) like ?", ["%{$keyword}%"]);
+                                ->orWhereRaw("CONCAT(first_name,' ',last_name) like ?", ["%{$keyword}%"])
+                                ->orWhere('contact_no', 'like', "%{$keyword}%")
+                                ->orWhere('email', 'like', "%{$keyword}%");
+                        });
+                    })
+                    ->filterColumn('contacts', function ($query, $keyword) {
+                        $query->where(function ($q) use ($keyword) {
+                            $q->where('contact_no', 'like', "%{$keyword}%")
+                                ->orWhere('email', 'like', "%{$keyword}%");
+                        });
+                    })
+                    ->filterColumn('company', function ($query, $keyword) {
+                        $query->where(function ($q) use ($keyword) {
+                            $q->whereHas('company', function ($sub) use ($keyword) {
+                                $sub->where('company_name', 'like', "%{$keyword}%");
+                            })->orWhereHas('department', function ($sub) use ($keyword) {
+                                $sub->where('department_name', 'like', "%{$keyword}%");
+                            })->orWhereHas('designation', function ($sub) use ($keyword) {
+                                $sub->where('designation_name', 'like', "%{$keyword}%");
+                            });
                         });
                     })
                     ->orderColumn('name', function ($query, $order) {
@@ -314,7 +333,7 @@ class EmployeeController extends Controller
                         'last_name' => 'required',
                         'staff_id' => 'required|alpha_num|unique:employees',
                         'email' => 'nullable|email|unique:users',
-                        'contact_no' => 'required|numeric|unique:users',
+                        'contact_no' => 'required|numeric|digits:10|unique:users',
                         'date_of_birth' => 'required',
                         'company_id' => 'required',
                         'department_id' => 'required',
@@ -339,10 +358,10 @@ class EmployeeController extends Controller
                         'esi_deduct_lop' => 'nullable|boolean',
                         'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
-                        'bank_name' => 'nullable',
-                        'account_number' => 'nullable',
-                        'ifsc_code' => 'nullable',
-                        'branch_name' => 'nullable',
+                        'bank_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
+                        'account_number' => 'nullable|numeric|digits_between:9,18',
+                        'ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+                        'branch_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
                         'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
@@ -370,6 +389,7 @@ class EmployeeController extends Controller
                 $data['department_id'] = $request->department_id;
                 $data['company_id'] = $request->company_id;
                 $data['designation_id'] = $request->designation_id;
+                $data['reporting_to'] = $request->reporting_to ?: $request->reporting_head_id;
                 $data['office_shift_id'] = $request->office_shift_id;
 
                 $data['email'] = strtolower(trim($request->email));
@@ -485,9 +505,15 @@ class EmployeeController extends Controller
             $countries = DB::table('countries')->select('id', 'name')->get();
             $document_types = DocumentType::where('company_id', $employee->company_id)->select('id', 'document_type')->get();
 
-            $education_levels = QualificationEducationLevel::where('company_id', $employee->company_id)->select('id', 'name')->get();
-            $language_skills = QualificationLanguage::where('company_id', $employee->company_id)->select('id', 'name')->get();
-            $general_skills = QualificationSkill::where('company_id', $employee->company_id)->select('id', 'name')->get();
+            $education_levels = QualificationEducationLevel::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
+            $language_skills = QualificationLanguage::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
+            $general_skills = QualificationSkill::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
 
             $roles = $this->getAssignableRoles($employee->company_id); //--new--
 
@@ -749,6 +775,7 @@ class EmployeeController extends Controller
                         'department_id',
                         'designation_id',
                         'office_shift_id',
+                        'reporting_to',
                         'location_id',
                         'status_id',
                         'marital_status',
@@ -761,6 +788,7 @@ class EmployeeController extends Controller
                         'zip_code',
                         'attendance_type',
                         'total_leave',
+                        'reporting_to',
                         'esic_number',
                         'pf_number',
                         'uan_number',
@@ -787,12 +815,13 @@ class EmployeeController extends Controller
                         'username' => 'required|unique:users,username,' . $employee,
                         'staff_id' => 'required|alpha_num|unique:employees,staff_id,' . $employee,
                         'email' => 'nullable|email|unique:users,email,' . $employee,
-                        'contact_no' => 'required|numeric|unique:users,contact_no,' . $employee,
+                        'contact_no' => 'required|numeric|digits:10|unique:users,contact_no,' . $employee,
                         'date_of_birth' => 'required',
                         'company_id' => 'required',
                         'department_id' => 'required',
                         'designation_id' => 'required',
                         'office_shift_id' => 'required',
+                        'reporting_to' => 'nullable|integer|exists:employees,id|not_in:' . $employee,
                         'role_users_id' => 'required',
                         'attendance_type' => 'required',
                         'total_leave' => 'numeric|min:0',
@@ -810,10 +839,10 @@ class EmployeeController extends Controller
                         'esi_deduct_lop' => 'nullable|boolean',
                         'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
-                        'bank_name' => 'nullable',
-                        'account_number' => 'nullable',
-                        'ifsc_code' => 'nullable',
-                        'branch_name' => 'nullable',
+                        'bank_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
+                        'account_number' => 'nullable|numeric|digits_between:9,18',
+                        'ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+                        'branch_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
                         'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
@@ -840,7 +869,9 @@ class EmployeeController extends Controller
                 $data['department_id'] = $request->department_id;
                 $data['company_id'] = $request->company_id;
                 $data['designation_id'] = $request->designation_id;
+                $data['reporting_to'] = $request->reporting_to ?: $request->reporting_head_id;
                 $data['office_shift_id'] = $request->office_shift_id;
+                $data['reporting_to'] = $request->filled('reporting_to') ? (int) $request->reporting_to : null;
                 $data['status_id'] = $request->status_id;
                 $data['marital_status'] = $request->marital_status;
                 if ($request->joining_date) {

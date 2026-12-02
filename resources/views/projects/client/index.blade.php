@@ -155,7 +155,7 @@
                                        placeholder={{trans('file.Upload')}} {{trans('file.Photo')}}>
                             </div>
 
-                            <div class="col-md-6 form-group custom-control custom-checkbox hide-add">
+                            <div class="col-md-6 form-group custom-control custom-checkbox mt-4">
                                 <input type="checkbox" class="custom-control-input" name="is_active" id="is_active"
                                        value="1" checked>
                                 <label class="custom-control-label" for="is_active">{{trans('file.Active')}}</label>
@@ -366,7 +366,7 @@
             $('#store_profile_photo').html('');
             $('#action_button').val('{{trans("file.Add")}}');
             $('#action').val('{{trans("file.Add")}}');
-            $('.hide-add').hide();
+            $('#is_active').prop('checked', true);
             $('.hide-edit').show();
             $('#formModal').modal('show');
         });

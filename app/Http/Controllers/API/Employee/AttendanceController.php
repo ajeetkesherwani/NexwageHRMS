@@ -365,6 +365,21 @@ class AttendanceController extends Controller
             $longitude = $todayRecord->longitude_in ? (float) $todayRecord->longitude_in : null;
         }
 
+        // Fetch active announcements applicable to this employee
+        $announcements = \App\Models\Announcement::where('is_active', 1)
+            ->where(function ($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)
+                    ->orWhereNull('company_id');
+            })
+            ->where(function ($q) use ($employee) {
+                $q->where('department_id', $employee->department_id)
+                    ->orWhereNull('department_id');
+            })
+            ->whereDate('start_date', '<=', $today)
+            ->whereDate('end_date', '>=', $today)
+            ->latest()
+            ->get(['id', 'title', 'summary', 'description', 'start_date', 'end_date', 'is_notify']);
+
         return response()->json([
             'status' => true,
             'message' => 'Home data retrieved successfully.',
@@ -379,6 +394,7 @@ class AttendanceController extends Controller
                 ],
                 'attendance_radius' => $attendanceRadius,
                 'reporting_head' => $reportingHead,
+                'announcements' => $announcements,
             ],
         ]);
     }
@@ -386,6 +402,41 @@ class AttendanceController extends Controller
     // =========================================================================
     // GET /api/employee/attendance/today
     // =========================================================================
+
+    /**
+     * Returns today's attendance summary for the authenticated employee.
+     */
+    public function announcements(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+        $employee = Employee::find($user->id);
+
+        if (!$employee) {
+            return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
+        }
+
+        $today = Carbon::today()->format('Y-m-d');
+        $announcements = \App\Models\Announcement::where('is_active', 1)
+            ->where(function ($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)
+                    ->orWhereNull('company_id');
+            })
+            ->where(function ($q) use ($employee) {
+                $q->where('department_id', $employee->department_id)
+                    ->orWhereNull('department_id');
+            })
+            ->whereDate('start_date', '<=', $today)
+            ->whereDate('end_date', '>=', $today)
+            ->latest()
+            ->get(['id', 'title', 'summary', 'description', 'start_date', 'end_date', 'is_notify']);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Announcements retrieved successfully.',
+            'data' => $announcements,
+        ]);
+    }
 
     /**
      * Returns today's attendance summary for the authenticated employee.

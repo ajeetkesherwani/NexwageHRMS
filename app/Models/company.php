@@ -40,6 +40,9 @@ class Company extends Model
 		'is_active',
 		'payroll_run_date',
 		'financial_year_id',
+		'state',
+		'payroll_run_time',
+		'payroll_run_type',
 	];
 
 	public function companyHolidays()

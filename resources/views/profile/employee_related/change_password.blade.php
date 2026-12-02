@@ -20,17 +20,31 @@
 
                             <div class="row">
 
-                                <div class="form-group">
+                                <div class="col-md-12 form-group">
                                     <label>{{__('New Password')}} *</label>
-                                    <input type="password" name="password" required class="form-control"
-                                           placeholder="{{__('min:4 characters')}}">
+                                    <div class="input-group">
+                                        <input type="password" name="password" id="emp_change_password" required class="form-control"
+                                               placeholder="{{__('min:4 characters')}}">
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-outline-secondary toggle-emp-pass-visibility" data-target="#emp_change_password">
+                                                <i class="fa fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
 
-                                <div class="form-group">
+                                <div class="col-md-12 form-group">
                                     <label>{{__('Confirm Password')}} *</label>
-                                    <input type="password" name="password_confirmation" id="confirm_pass" required
-                                           class="form-control"
-                                           placeholder="{{trans('file.Re-Type')}} {{trans('file.Password')}}">
+                                    <div class="input-group">
+                                        <input type="password" name="password_confirmation" id="confirm_pass" required
+                                               class="form-control"
+                                               placeholder="{{trans('file.Re-Type')}} {{trans('file.Password')}}">
+                                        <div class="input-group-append">
+                                            <button type="button" class="btn btn-outline-secondary toggle-emp-pass-visibility" data-target="#confirm_pass">
+                                                <i class="fa fa-eye"></i>
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -45,5 +59,19 @@
     </div>
 
 </section>
+
+<script type="text/javascript">
+    $(document).on('click', '.toggle-emp-pass-visibility', function() {
+        var targetInput = $($(this).data('target'));
+        var icon = $(this).find('i');
+        if (targetInput.attr('type') === 'password') {
+            targetInput.attr('type', 'text');
+            icon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            targetInput.attr('type', 'password');
+            icon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    });
+</script>
 
 
