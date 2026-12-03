@@ -22,7 +22,7 @@ class TransferController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 
 		if ($logged_user->can('view-transfer'))
 		{

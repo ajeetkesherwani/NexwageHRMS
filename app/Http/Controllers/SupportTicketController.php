@@ -23,13 +23,17 @@ class SupportTicketController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 
 		if ($logged_user->can('view-ticket'))
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(SupportTicket::with('company:id,company_name', 'employee:id,first_name,last_name', 'department:id,department_name')->get())
+				$ticketsQuery = SupportTicket::with('company:id,company_name', 'employee:id,first_name,last_name', 'department:id,department_name');
+				if ($logged_user->company_id) {
+					$ticketsQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+				}
+				return datatables()->of($ticketsQuery->get())
 					->setRowId(function ($ticket)
 					{
 						return $ticket->id;

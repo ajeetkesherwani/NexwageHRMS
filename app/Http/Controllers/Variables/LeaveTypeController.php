@@ -20,9 +20,12 @@ class LeaveTypeController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = LeaveType::with('company:id,company_name')
-                ->select(['id', 'company_id', 'leave_type', 'allocated_day', 'leave_code', 'max_per_month', 'is_paid', 'allow_exceed'])
-                ->get();
+            $query = LeaveType::with('company:id,company_name')
+                ->select(['id', 'company_id', 'leave_type', 'allocated_day', 'leave_code', 'max_per_month', 'is_paid', 'allow_exceed']);
+            if (auth()->check() && auth()->user()->company_id) {
+                $query->where('company_id', auth()->user()->company_id);
+            }
+            $data = $query->get();
 
             return datatables()->of($data)
                 ->setRowId(function ($data) {

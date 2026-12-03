@@ -264,6 +264,15 @@ class SalaryComponentController extends Controller
     protected function validator(Request $request, $id = null, string $category = 'other')
     {
         $companyId = $request->input('company_id');
+        if ($id === null && empty($request->input('code')) && !empty($request->input('name'))) {
+            $baseCode = strtoupper(trim(preg_replace('/[^A-Za-z0-9]+/', '_', $request->input('name')), '_'));
+            $code = substr($baseCode ?: 'COMP', 0, 45);
+            $suffix = 1;
+            while (SalaryComponent::where('company_id', $companyId)->where('code', $code)->exists()) {
+                $code = substr($baseCode ?: 'COMP', 0, 40) . '_' . $suffix++;
+            }
+            $request->merge(['code' => $code]);
+        }
 
         return Validator::make($request->all(), [
             'company_id' => 'required|exists:companies,id',

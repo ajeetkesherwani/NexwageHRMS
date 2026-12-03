@@ -94,10 +94,7 @@ class AttendancePolicyOtRuleController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            $branch = Company::find($user->company_id);
-            if ($branch?->user_id) {
-                return (int) $branch->user_id;
-            }
+            return (int) $user->company_id;
         }
 
         return (int) $user->id;

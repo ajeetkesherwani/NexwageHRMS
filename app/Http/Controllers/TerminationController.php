@@ -17,7 +17,7 @@ class TerminationController extends Controller
     public function index()
     {
         $logged_user = auth()->user();
-        $companies = Company::select('id', 'company_name')->get();
+        $companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
         $termination_types = TerminationType::select('id', 'termination_title')->get();
 
         if ($logged_user->can('view-termination')) {

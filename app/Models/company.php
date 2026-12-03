@@ -6,6 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class Company extends Model
 {
+	public function scopeAccessibleFor($query, $user = null)
+	{
+		$user = $user ?? auth()->user();
+		if ($user && $user->company_id) {
+			$query->where(function ($q) use ($user) {
+				$q->where('id', $user->company_id)
+				  ->orWhere('user_id', $user->id);
+			});
+		}
+		return $query;
+	}
+
+	public static function accessibleIds($user = null): array
+	{
+		return self::accessibleFor($user)->pluck('id')->toArray();
+	}
+
 	protected $fillable = [
 		'user_id',
 		'username',

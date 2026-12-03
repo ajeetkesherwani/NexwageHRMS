@@ -32,7 +32,11 @@ class PolicyController extends Controller {
 
 		if (request()->ajax())
 		{
-			return datatables()->of(Policy::with('company')->get())
+			$policiesQuery = Policy::with('company');
+			if ($logged_user->company_id) {
+				$policiesQuery->where('company_id', $logged_user->company_id);
+			}
+			return datatables()->of($policiesQuery->get())
 				->setRowId(function ($policy)
 				{
 					return $policy->id;

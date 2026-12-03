@@ -15,8 +15,13 @@ class LocationController extends Controller
 	public function index()
 	{
 		$logged_user = auth()->user();
+		// dd($logged_user);
 		$countries = \DB::table('countries')->select('id', 'name')->get();
-		$employees = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL)->get();
+		$employeesQuery = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL);
+		if (auth()->check() && auth()->user()->company_id) {
+			$employeesQuery->where('company_id', auth()->user()->company_id);
+		}
+		$employees = $employeesQuery->get();
 
 		if (request()->ajax()) {
 			return datatables()->of(location::with('Country:id,name', 'LocationHead:id,first_name,last_name')->where('user_id', $logged_user->id)->latest()->get())

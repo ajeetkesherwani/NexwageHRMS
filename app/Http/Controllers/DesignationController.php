@@ -22,7 +22,7 @@ class DesignationController extends Controller
 		$logged_user =  auth()->user();
 
 		if ($logged_user->role_users_id == 11) {
-			$companies = Company::where('id', $logged_user->company_id)->select('id', 'company_name')->get();
+			$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		} else {
 			$companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 		}
@@ -37,7 +37,7 @@ class DesignationController extends Controller
 					$query->where('user_id', $logged_user->id);
 				}
 
-				return datatables()->of($query->get())
+				return datatables()->of($query)
 					->setRowId(function ($designation)
 					{
 						return $designation->id;

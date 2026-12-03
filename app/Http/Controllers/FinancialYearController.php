@@ -13,10 +13,7 @@ class FinancialYearController extends Controller
     {
         $logged_user = auth()->user();
         if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
-                ->where('is_active', 1)
-                ->pluck('id')
-                ->toArray();
+            $companyIds = Company::accessibleIds($logged_user);
         } else {
             $companyIds = Company::where('user_id', $logged_user->id)
                 ->pluck('id')
@@ -29,8 +26,9 @@ class FinancialYearController extends Controller
     public function create()
     {
         $logged_user = auth()->user();
+        // dd($logged_user);
         if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
+            $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
         } else {
@@ -74,7 +72,7 @@ class FinancialYearController extends Controller
     {
         $logged_user = auth()->user();
         if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
+            $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
         } else {

@@ -240,35 +240,55 @@ class AdminConfigController extends HrmsBaseController
 
     public function subscriptions(Request $request)
     {
-        $this->authorizeAny('manage-subscriptions');
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
+
+        $activeSubs = CompanySubscription::with('plan')
+            ->where('status', 'active')
+            ->get()
+            ->keyBy('company_id');
 
         return view('hrms.admin.subscriptions', [
             'plans' => SubscriptionPlan::orderBy('price')->get(),
             'edit' => $request->filled('edit') ? SubscriptionPlan::find($request->edit) : null,
             'companies' => Company::orderBy('company_name')->get(['id', 'company_name', 'plan_id', 'subscription_expiry', 'payroll_enabled', 'is_active']),
             'history' => CompanySubscription::latest()->limit(200)->get(),
+            'availableModules' => \App\Services\SubscriptionService::AVAILABLE_MODULES,
+            'activeSubs' => $activeSubs,
         ]);
     }
 
     public function planSave(Request $request)
     {
-        $this->authorizeAny('manage-subscriptions');
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
         $data = $request->validate([
             'name' => 'required|string|max:191',
             'price' => 'required|numeric|min:0',
             'interval' => 'required|in:monthly,quarterly,yearly',
+            'employee_limit' => 'nullable|integer|min:1',
+            'modules' => 'nullable|array',
             'features_text' => 'nullable|string',
         ]);
         $features = array_values(array_filter(array_map('trim', preg_split('/[\r\n]+/', (string) ($data['features_text'] ?? ''))), 'strlen'));
+        $modules = array_values(array_intersect(
+            (array) ($data['modules'] ?? []),
+            array_keys(\App\Services\SubscriptionService::AVAILABLE_MODULES)
+        ));
         $plan = $request->filled('id') ? SubscriptionPlan::findOrFail($request->id) : new SubscriptionPlan();
-        $plan->fill(['name' => $data['name'], 'price' => $data['price'], 'interval' => $data['interval'], 'features' => $features])->save();
+        $plan->fill([
+            'name' => $data['name'],
+            'price' => $data['price'],
+            'interval' => $data['interval'],
+            'employee_limit' => $data['employee_limit'] ?? null,
+            'modules' => !empty($modules) ? $modules : null,
+            'features' => $features,
+        ])->save();
 
         return redirect()->route('hrms.subscriptions.index')->with('hrms_success', __('Plan saved'));
     }
 
     public function planDelete($id)
     {
-        $this->authorizeAny('manage-subscriptions');
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
         abort_if(CompanySubscription::where('plan_id', $id)->exists(), 422, __('Plan is in use and cannot be deleted.'));
         SubscriptionPlan::findOrFail($id)->delete();
 
@@ -277,7 +297,7 @@ class AdminConfigController extends HrmsBaseController
 
     public function subscribe(Request $request)
     {
-        $this->authorizeAny('manage-subscriptions');
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
         $data = $request->validate([
             'company_id' => 'required|integer|exists:companies,id',
             'plan_id' => 'required|integer|exists:subscription_plans,id',
@@ -306,15 +326,159 @@ class AdminConfigController extends HrmsBaseController
         return back()->with('hrms_success', __('Subscription activated till :d', ['d' => $end->format('d M Y')]));
     }
 
+    public function customizeCompanySubscription(Request $request)
+    {
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
+        $data = $request->validate([
+            'company_id' => 'required|integer|exists:companies,id',
+            'custom_employee_limit' => 'nullable|integer|min:1',
+            'custom_modules' => 'nullable|array',
+        ]);
+
+        $sub = CompanySubscription::where('company_id', $data['company_id'])
+            ->where('status', 'active')
+            ->latest('id')
+            ->first();
+
+        if (!$sub) {
+            return back()->with('hrms_error', __('No active subscription found for this company. Please activate a plan first.'));
+        }
+
+        $modules = array_values(array_intersect(
+            (array) ($data['custom_modules'] ?? []),
+            array_keys(\App\Services\SubscriptionService::AVAILABLE_MODULES)
+        ));
+
+        $sub->update([
+            'custom_employee_limit' => $data['custom_employee_limit'] ?? null,
+            'custom_modules' => !empty($modules) ? $modules : null,
+        ]);
+
+        return back()->with('hrms_success', __('Company subscription customized without changing the master plan.'));
+    }
+
     public function subscriptionInvoice($id)
     {
-        $this->authorizeAny('manage-subscriptions');
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
         $sub = CompanySubscription::findOrFail($id);
 
         return view('hrms.admin.subscription_invoice', [
             'sub' => $sub,
             'plan' => SubscriptionPlan::find($sub->plan_id),
             'company' => Company::find($sub->company_id),
+        ]);
+    }
+
+    // ======================= Company onboarding =======================
+
+    public function companiesIndex()
+    {
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
+
+        return view('hrms.admin.companies', [
+            'companies' => Company::with('Location')->latest('id')->get(),
+            'plans' => SubscriptionPlan::orderBy('price')->get(),
+            'locations' => \App\Models\location::orderBy('location_name')->get(['id', 'location_name', 'city']),
+        ]);
+    }
+
+    public function companyStore(Request $request)
+    {
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
+
+        $data = $request->validate([
+            'company_name' => 'required|string|max:191',
+            'company_type' => 'required|string|max:100',
+            'email' => 'required|email|max:191',
+            'contact_no' => 'required|numeric',
+            'username' => 'required|string|max:191|unique:companies,username|unique:users,username',
+            'password' => 'required|string|min:4',
+            'location_id' => 'nullable|integer|exists:locations,id',
+            'gstin' => 'nullable|string|max:15',
+            'plan_id' => 'nullable|integer|exists:subscription_plans,id',
+            'periods' => 'nullable|integer|min:1|max:36',
+        ]);
+
+        DB::transaction(function () use ($data) {
+            $company = Company::create([
+                'user_id' => auth()->id(),
+                'username' => $data['username'],
+                'password' => $data['password'],
+                'company_name' => $data['company_name'],
+                'company_type' => $data['company_type'],
+                'email' => $data['email'],
+                'contact_no' => $data['contact_no'],
+                'location_id' => $data['location_id'] ?? null,
+                'gstin' => $data['gstin'] ?? null,
+                'is_active' => 1,
+                'attendance_radius' => 100,
+            ]);
+
+            $user = User::create([
+                'first_name' => $data['company_name'],
+                'last_name' => '',
+                'username' => $data['username'],
+                'email' => $data['email'],
+                'password' => \Illuminate\Support\Facades\Hash::make($data['password']),
+                'contact_no' => $data['contact_no'],
+                'is_active' => 1,
+                'role_users_id' => 11,
+                'company_id' => $company->id,
+            ]);
+
+            if ($role11 = \App\Models\Role::find(11)) {
+                $user->assignRole($role11);
+            }
+
+            if (!empty($data['plan_id'])) {
+                $plan = SubscriptionPlan::findOrFail($data['plan_id']);
+                $periods = (int) ($data['periods'] ?? 1);
+                $start = Carbon::today();
+                $end = (match ($plan->interval) {
+                    'yearly' => $start->copy()->addYears($periods),
+                    'quarterly' => $start->copy()->addMonthsNoOverflow(3 * $periods),
+                    default => $start->copy()->addMonthsNoOverflow($periods),
+                })->subDay();
+
+                CompanySubscription::create([
+                    'company_id' => $company->id,
+                    'plan_id' => $plan->id,
+                    'starts_at' => $start->toDateString(),
+                    'ends_at' => $end->toDateString(),
+                    'status' => 'active',
+                ]);
+                $company->update([
+                    'plan_id' => $plan->id,
+                    'subscription_expiry' => $end->toDateString(),
+                    'payroll_enabled' => 1,
+                ]);
+            }
+        });
+
+        return redirect()->route('hrms.companies.index')->with('hrms_success', __('Company created and ready to login.'));
+    }
+
+    public function companyStats($id)
+    {
+        abort_unless((int) auth()->user()->role_users_id === 1, 403);
+        $company = Company::findOrFail($id);
+        $empIds = Employee::where('company_id', $company->id)->pluck('id');
+        $companyUser = User::where('company_id', $company->id)->where('role_users_id', 11)->first();
+
+        return response()->json([
+            'company_name' => $company->company_name,
+            'username' => $company->username,
+            'is_active' => (bool) $company->is_active,
+            'subscription_expiry' => $company->subscription_expiry ? Carbon::parse($company->subscription_expiry)->format('d M Y') : '-',
+            'total_employees' => $empIds->count(),
+            'active_employees' => Employee::where('company_id', $company->id)->where('is_active', 1)->count(),
+            'departments' => \App\Models\department::where('company_id', $company->id)->count(),
+            'designations' => \App\Models\designation::where('company_id', $company->id)->count(),
+            'attendance_today' => $empIds->isEmpty() ? 0 : \App\Models\Attendance::whereIn('employee_id', $empIds)->whereDate('attendance_date', Carbon::today())->count(),
+            'total_leaves' => $empIds->isEmpty() ? 0 : \App\Models\leave::whereIn('employee_id', $empIds)->count(),
+            'total_payslips' => $empIds->isEmpty() ? 0 : \App\Models\Payslip::whereIn('employee_id', $empIds)->count(),
+            'last_login' => $companyUser?->last_login_date ?? __('Never'),
+            'last_login_ip' => $companyUser?->last_login_ip ?? '-',
         ]);
     }
 

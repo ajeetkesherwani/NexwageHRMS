@@ -40,6 +40,9 @@ class RoleController extends Controller
 					->addColumn('company_name', function ($data) {
 						return $data->company->company_name ?? __('N/A'); // Display company name or N/A if not available
 					})
+					->editColumn('created_at', function ($data) {
+						return $data->created_at ? $data->created_at->format('d-M-Y, h:i A') : '-';
+					})
 					->addColumn('action', function ($data) {
 						// Hide all actions for role with ID = 11
 						if ($data->id == 11 || $data->id == 1 || $data->id == 2) {

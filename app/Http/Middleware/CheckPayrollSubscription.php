@@ -25,8 +25,8 @@ class CheckPayrollSubscription
         }
 
         // 1. Check if Payroll feature is enabled for this company
-        if (!$company->payroll_enabled) {
-            return $this->forbiddenResponse($request, 'Payroll module is not enabled for your company.');
+        if (!$company->payroll_enabled || !\App\Services\SubscriptionService::hasModule($company->id, 'payroll')) {
+            return $this->forbiddenResponse($request, 'Payroll module is not enabled for your company subscription.');
         }
 
         // 2. Check Subscription Expiry

@@ -34,7 +34,9 @@ class PayrollController extends Controller {
 	public function index(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = Company::all();
+		$companies = $logged_user->company_id
+			? Company::where('id', $logged_user->company_id)->get()
+			: Company::all();
 
 		$selected_date = empty($request->filter_month_year) ? now()->format('F-Y') : $request->filter_month_year;
 		$first_date = date('Y-m-d', strtotime('first day of ' . $selected_date));
@@ -177,6 +179,9 @@ class PayrollController extends Controller {
 							$query->whereBetween('attendance_date', [$first_date, $last_date]);
 						}])
 						->select('id', 'first_name', 'last_name', 'basic_salary', 'payslip_type','pension_type','pension_amount')
+						->when($logged_user->company_id, function ($q) use ($logged_user) {
+							$q->where('company_id', $logged_user->company_id);
+						})
                         // ->whereIntegerInRaw('id',$salary_basic_employees)
                         // ->whereIntegerNotInRaw('id',$paid_employees)
                         ->whereIntegerInRaw('id',$salary_basic_employees)

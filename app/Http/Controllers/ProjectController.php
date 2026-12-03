@@ -25,13 +25,17 @@ class ProjectController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$clients = Client::select('id', 'first_name', 'last_name')->get(); //Correction
 		if ($logged_user->can('view-project'))
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(Project::with('client:id,first_name,last_name', 'assignedEmployees')->get())
+				$projectsQuery = Project::with('client:id,first_name,last_name', 'assignedEmployees');
+				if ($logged_user->company_id) {
+					$projectsQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+				}
+				return datatables()->of($projectsQuery->get())
 					->setRowId(function ($project)
 					{
 						return $project->id;

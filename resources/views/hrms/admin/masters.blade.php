@@ -57,7 +57,6 @@
                         __('Platform') => [
                             ['roles.index', __('Roles & Access'), 'fa-lock', 'view-role'],
                             ['general_settings.index', __('General Settings'), 'fa-cog', 'view-general-setting'],
-                            // ['hrms.subscriptions.index', __('Subscription & Billing'), 'fa-credit-card', 'manage-subscriptions'],
                             // ['hrms.api.index', __('API Access & Integrations'), 'fa-plug', 'manage-api-access'],
                         ],
                     ];

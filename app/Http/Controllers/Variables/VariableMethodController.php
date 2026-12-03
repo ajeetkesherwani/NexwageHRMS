@@ -15,4 +15,9 @@ class VariableMethodController {
 		return abort('403', __('You are not authorized'));
 	}
 
+	public function store(\Illuminate\Http\Request $request)
+	{
+		return app(PaymentMethodController::class)->store($request);
+	}
+
 }

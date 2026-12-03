@@ -51,7 +51,9 @@ class EmployeeController extends Controller
             });
 
 
-        if ($request->company_id) {
+        if (auth()->check() && auth()->user()->company_id) {
+            $query->whereIn('company_id', Company::accessibleIds(auth()->user()));
+        } elseif ($request->company_id) {
             $query->where('company_id', $request->company_id);
         }
         if ($request->department_id) {
@@ -156,10 +158,12 @@ class EmployeeController extends Controller
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
-                $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+                $companies = Company::where('user_id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
                 $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
             }
+
+            
 
             // $companies = Company::where('is_active', 1)->select('id', 'company_name')->get();
             $roles = $this->getAssignableRoles($logged_user->company_id ?: null);
@@ -379,6 +383,13 @@ class EmployeeController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
+                }
+
                 $data = [];
                 $data['first_name'] = $request->first_name;
                 $data['last_name'] = $request->last_name;
@@ -487,7 +498,7 @@ class EmployeeController extends Controller
                 ->toArray();
         }
         if (auth()->user()->can('view-details-employee')) {
-            $companies = Company::select('id', 'company_name')->get();
+            $companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
             $departments = department::select('id', 'department_name')
                 ->where('company_id', $employee->company_id)
                 ->get();
@@ -860,6 +871,13 @@ class EmployeeController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
+                }
+
                 $data = [];
                 $data['first_name'] = $request->first_name;
                 $data['last_name'] = $request->last_name;
@@ -997,6 +1015,13 @@ class EmployeeController extends Controller
 
                 if ($validator->fails()) {
                     return response()->json(['errors' => $validator->errors()->all()]);
+                }
+
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
                 }
 
                 DB::beginTransaction();

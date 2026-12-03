@@ -22,18 +22,17 @@ class HolidayController extends Controller
 	{
 		$logged_user = auth()->user();
 
-		if ($logged_user->company_id) {
-			$companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
-		} else {
-			$companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
-
-		}
+		$companies = Company::accessibleFor($logged_user)->where('is_active', 1)->select('id', 'company_name')->get();
 
 		// $companies = Company::select('id', 'company_name')->get();
 
 		if ($logged_user->can('view-holiday')) {
 			if (request()->ajax()) {
-				return datatables()->of(Holiday::with('company')->get())
+				$holidaysQuery = Holiday::with('company');
+				if ($logged_user->company_id) {
+					$holidaysQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+				}
+				return datatables()->of($holidaysQuery->get())
 					->setRowId(function ($holiday) {
 						return $holiday->id;
 					})

@@ -19,13 +19,21 @@ class AnnouncementController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = $logged_user->company_id
+			? Company::where('id', $logged_user->company_id)->select('id', 'company_name')->get()
+			: Company::select('id', 'company_name')->get();
 
 		if (request()->ajax())
 		{
 			if ($logged_user->role_users_id == 1)
 			{
 				$announcements = Announcement::with('company', 'department')->latest();
+			}
+			elseif ($logged_user->role_users_id == 11 && $logged_user->company_id)
+			{
+				$announcements = Announcement::with('company', 'department')
+					->where('company_id', $logged_user->company_id)
+					->latest();
 			}
 			else
 			{

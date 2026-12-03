@@ -21,16 +21,21 @@ class AssetController extends Controller {
 	public function index()
 	{
 
-		$companies = Company::select('id', 'company_name')->get();
+		$logged_user = auth()->user();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$asset_categories = AssetCategory::select('id', 'category_name')->get();
 
 		if (request()->ajax())
 		{
-			if(!(auth()->user()->can('view-assets')))
+			if(!($logged_user->can('view-assets')))
 			{
-				$assets = Asset::with('company', 'employee', 'Category')->where('employee_id',auth()->user()->id)->get();
+				$assets = Asset::with('company', 'employee', 'Category')->where('employee_id', $logged_user->id)->get();
 			}else{
-				$assets = Asset::with('company', 'employee', 'Category')->get();
+				$assetsQuery = Asset::with('company', 'employee', 'Category');
+				if ($logged_user->company_id) {
+					$assetsQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+				}
+				$assets = $assetsQuery->get();
 			}
 
 			return datatables()->of($assets)

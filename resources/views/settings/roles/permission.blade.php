@@ -250,11 +250,14 @@
                                         }
                                     ]
                                 },
+                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project') || \App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
                                 {
                                     id: "project-management",
                                     text: "{{ __('Project Management') }}",
                                     expanded: true,
-                                    items: [{
+                                    items: [
+                                        @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project'))
+                                        {
                                             id: "project",
                                             text: "{{ trans('file.Projects') }}",
                                             expanded: true,
@@ -295,6 +298,8 @@
                                                 }
                                             ]
                                         },
+                                        @endif
+                                        @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
                                         {
                                             id: "task",
                                             text: "{{ trans('file.Tasks') }}",
@@ -336,8 +341,10 @@
                                                 }
                                             ]
                                         }
+                                        @endif
                                     ]
                                 }
+                                @endif
                             ]
                         });
 
@@ -597,7 +604,9 @@
                                 checkChildren: true
                             },
                             check: onCheck,
-                            dataSource: [{
+                            dataSource: [
+                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'payroll'))
+                                {
                                     id: "payroll",
                                     text: "{{ trans('Payroll') }}",
                                     expanded: true,
@@ -649,6 +658,8 @@
                                         }
                                     ]
                                 },
+                                @endif
+                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'reports'))
                                 {
                                     id: "hr_report",
                                     text: "{{ trans('HR Reports') }}",
@@ -680,11 +691,14 @@
                                         }
                                     ]
                                 },
+                                @endif
+                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'tickets'))
                                 {
                                     id: "view-ticket",
                                     text: "{{ __('Support Tickets') }}",
                                     checked: ($.inArray("view-ticket", result) >= 0)
                                 },
+                                @endif
                                 {
                                     id: "view-calendar",
                                     text: "{{ __('HR Calendar') }}",
