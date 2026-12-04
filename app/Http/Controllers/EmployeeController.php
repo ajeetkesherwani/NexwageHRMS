@@ -432,6 +432,7 @@ class EmployeeController extends Controller
                 $user['old_emp_id'] = $request->old_emp_id ?? ''; //new
                 $user['on_site_attendance'] = $request->on_site_attendance; //new
                 $user['is_active'] = 1;
+                $user['userType'] = 'employee';
 
                 $photo = $request->profile_photo;
                 $file_name = null;
@@ -953,6 +954,7 @@ class EmployeeController extends Controller
                 $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['is_active'] = 1;
+                $user['userType'] = 'employee';
 
                 $existingEmployee = Employee::find($employee);
                 $previousCompanyId = $existingEmployee?->company_id;
@@ -1235,6 +1237,89 @@ class EmployeeController extends Controller
         $this->setSuccessMessage(__('Imported Successfully'));
 
         return back();
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv|max:2048',
+        ]);
+
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+        $sheetData = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+
+        if (count($sheetData) < 2) {
+            $this->setErrorMessage(__('The uploaded file has no data rows.'));
+            return redirect()->back();
+        }
+
+        $rawHeaders = array_shift($sheetData);
+        $headers = array_map(function ($h) {
+            return strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '_', (string) $h), '_'));
+        }, $rawHeaders);
+
+        $rows = [];
+        foreach ($sheetData as $row) {
+            if (empty(array_filter($row, fn ($v) => $v !== null && $v !== ''))) {
+                continue;
+            }
+            $assoc = [];
+            foreach ($headers as $idx => $key) {
+                if ($key !== '') {
+                    $assoc[$key] = $row[$idx] ?? '';
+                }
+            }
+            $rows[] = $assoc;
+        }
+
+        $headers = array_values(array_filter($headers, fn ($h) => $h !== ''));
+
+        return view('employee.import_preview', compact('rows', 'headers'));
+    }
+
+    public function importConfirm(Request $request)
+    {
+        if (!env('USER_VERIFIED')) {
+            $this->setErrorMessage('This feature is disabled for demo!');
+            return redirect()->route('employees.import');
+        }
+
+        $rows = $request->input('rows', []);
+        if (empty($rows)) {
+            $this->setErrorMessage(__('No rows to import.'));
+            return redirect()->route('employees.import');
+        }
+
+        $importer = new UsersImport();
+        $rules = $importer->rules();
+        $errors = [];
+        $importedCount = 0;
+
+        foreach ($rows as $index => $row) {
+            $validator = Validator::make($row, $rules);
+            if ($validator->fails()) {
+                $errors[] = __('Row :row: :msg', [
+                    'row' => $index + 1,
+                    'msg' => implode(', ', $validator->errors()->all()),
+                ]);
+                continue;
+            }
+
+            $employee = $importer->model($row);
+            if ($employee) {
+                $employee->save();
+                $importedCount++;
+            }
+        }
+
+        if (!empty($errors)) {
+            return redirect()->route('employees.import')
+                ->with('error_message', implode(' | ', $errors))
+                ->with('success_message', $importedCount > 0 ? __(':count employees imported.', ['count' => $importedCount]) : null);
+        }
+
+        $this->setSuccessMessage(__(':count employees imported successfully.', ['count' => $importedCount]));
+        return redirect()->route('employees.import');
     }
 
     public function employeePDF($id)

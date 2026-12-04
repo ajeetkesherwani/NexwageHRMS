@@ -10,10 +10,11 @@ class Company extends Model
 	{
 		$user = $user ?? auth()->user();
 		if ($user && $user->company_id) {
-			$query->where(function ($q) use ($user) {
-				$q->where('id', $user->company_id)
-				  ->orWhere('user_id', $user->id);
-			});
+			if ($user->userType === 'company') {
+				$query->where('user_id', $user->id);
+			} else {
+				$query->where('id', $user->company_id);
+			}
 		}
 		return $query;
 	}

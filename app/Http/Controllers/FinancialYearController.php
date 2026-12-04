@@ -26,7 +26,7 @@ class FinancialYearController extends Controller
     public function create()
     {
         $logged_user = auth()->user();
-        // dd($logged_user);
+        // dump($logged_user);
         if ($logged_user->company_id) {
             $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
@@ -34,6 +34,7 @@ class FinancialYearController extends Controller
         } else {
             $companyIds = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
         }
+        // dd($companyIds);
         return view('financial_years.create', compact('companyIds'));
     }
 

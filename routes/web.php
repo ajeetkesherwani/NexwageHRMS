@@ -281,6 +281,8 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::post('delete/selected', [EmployeeController::class, 'delete_by_selection'])->name('mass_delete_employees');
             Route::get('page/import', [EmployeeController::class, 'import'])->name('employees.import');
             Route::post('page/import', [EmployeeController::class, 'importPost'])->name('employees.importPost');
+            Route::post('page/import/preview', [EmployeeController::class, 'importPreview'])->name('employees.importPreview');
+            Route::post('page/import/confirm', [EmployeeController::class, 'importConfirm'])->name('employees.importConfirm');
             Route::get('filter', [EmployeeController::class, 'employeesFilter'])->name('employees.filter');
             Route::get('pdf/{id}', [EmployeeController::class, 'employeePDF'])->name('employees.pdf');
             Route::post('{employee}/pension_update', [EmployeeController::class, 'employeesPensionUpdate'])->name('employees.pension_update');

@@ -91,6 +91,7 @@ class ClientController extends Controller {
 			$user_data['password'] = bcrypt($request->password);
 			$user_data['is_active'] = $request->filled('is_active') ? $request->is_active : 1;
 			$user_data['role_users_id'] = 3;
+			$user_data['userType'] = 'client';
 
 			$photo = $request->profile_photo;
 			$file_name = null;

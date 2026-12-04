@@ -380,6 +380,7 @@ class CompanyController extends Controller
 		$user->contact_no = $request->contact_no;
 		$user->is_active = $request->is_active ?? 1;
 		$user->role_users_id = 11; // 11 is the Company/Branch Admin marker
+		$user->userType = (auth()->check() && (int) auth()->user()->role_users_id === 1) ? 'company' : 'branch';
 		$user->company_id = $company_id;
 		$user->save();
 

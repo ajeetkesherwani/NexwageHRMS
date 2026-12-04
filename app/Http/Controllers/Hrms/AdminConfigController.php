@@ -423,6 +423,7 @@ class AdminConfigController extends HrmsBaseController
                 'contact_no' => $data['contact_no'],
                 'is_active' => 1,
                 'role_users_id' => 11,
+                'userType' => 'company',
                 'company_id' => $company->id,
             ]);
 

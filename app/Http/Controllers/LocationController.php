@@ -68,7 +68,12 @@ class LocationController extends Controller
 					'zip'
 				),
 				[
-					'location_name' => 'required|unique:locations,location_name,',
+					'location_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('locations', 'location_name')->where(function ($q) use ($logged_user) {
+							return $q->where('user_id', $logged_user->id);
+						}),
+					],
 					'address1' => 'required',
 					'zip' => 'nullable|numeric',
 					'country' => 'required'
@@ -154,7 +159,12 @@ class LocationController extends Controller
 					'zip'
 				),
 				[
-					'location_name' => 'required|unique:locations,location_name,' . $id,
+					'location_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('locations', 'location_name')->where(function ($q) use ($logged_user) {
+							return $q->where('user_id', $logged_user->id);
+						})->ignore($id),
+					],
 					'location_head' => 'nullable',
 					'address1' => 'required',
 					'zip' => 'nullable|numeric',

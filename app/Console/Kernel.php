@@ -36,7 +36,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('officialDocument:expiry')->everyMinute();
         $schedule->command('employeeImmigration:expiry')->everyMinute();
         $schedule->command('payroll:process-scheduled')->everyMinute();
-        $schedule->command('hrms:auto-punch-out')->dailyAt('23:30');
+        $schedule->command('hrms:auto-punch-out')->everyMinute()->withoutOverlapping();
         $schedule->command('hrms:audit-attendance-leave --auto-close-missed')->dailyAt('00:05');
         // Process the previous completed day after the attendance audit so employees
         // with no punch-in receive an absent record and the configured policy action.
