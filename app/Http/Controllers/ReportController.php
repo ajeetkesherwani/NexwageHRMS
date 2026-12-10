@@ -458,51 +458,31 @@ class ReportController extends Controller
 	{
 
 		$logged_user = auth()->user();
-		$companies = Company::all('id', 'company_name');
+		$companies = Company::accessibleFor($logged_user)->get(['id', 'company_name']);
 
 
 		if ($logged_user->can('report-employee')) {
 			if (request()->ajax()) {
-				if (!empty($request->designation_id)) {
-					$employees = Employee::with(
-						'company:id,company_name',
-						'user:id,username',
-						'department:id,department_name',
-						'designation:id,designation_name'
-					)
-						->where('designation_id', $request->designation_id)
-						->where('is_active', 1)->where('exit_date', NULL)
-						->get();
-				} elseif (!empty($request->department_id)) {
-					$employees = Employee::with(
-						'company:id,company_name',
-						'user:id,username',
-						'department:id,department_name',
-						'designation:id,designation_name'
-					)
-						->where('department_id', $request->department_id)
-						->where('is_active', 1)->where('exit_date', NULL)
-						->get();
-				} elseif (!empty($request->company_id)) {
-					$employees = Employee::with(
-						'company:id,company_name',
-						'user:id,username',
-						'department:id,department_name',
-						'designation:id,designation_name'
-					)
-						->where('company_id', $request->company_id)
-						->where('is_active', 1)->where('exit_date', NULL)
-						->get();
-				} else {
-					$employees = Employee::with(
-						'company:id,company_name',
-						'user:id,username',
-						'department:id,department_name',
-						'designation:id,designation_name'
-					)
-						->where('is_active', 1)->where('exit_date', NULL)
-						->get();
+				$employeesQuery = Employee::with(
+					'company:id,company_name',
+					'user:id,username',
+					'department:id,department_name',
+					'designation:id,designation_name'
+				)->where('is_active', 1)->where('exit_date', NULL);
+
+				if ($logged_user->company_id) {
+					$employeesQuery->whereIn('company_id', Company::accessibleIds($logged_user));
 				}
+
+				if (!empty($request->designation_id)) {
+					$employeesQuery->where('designation_id', $request->designation_id);
+				} elseif (!empty($request->department_id)) {
+					$employeesQuery->where('department_id', $request->department_id);
+				} elseif (!empty($request->company_id)) {
+					$employeesQuery->where('company_id', $request->company_id);
+				}
+
+				$employees = $employeesQuery->get();
 
 
 				return datatables()->of($employees)

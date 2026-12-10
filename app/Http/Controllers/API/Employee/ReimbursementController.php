@@ -33,7 +33,19 @@ class ReimbursementController extends Controller
             $employee_id = $request->user()->id; // Fallback if user structure is different
         }
 
-        $reimbursements = Reimbursement::with('category:id,name')->where('employee_id', $employee_id)->orderBy('id', 'desc')->get(['id', 'start_date', 'end_date', 'amount', 'description', 'receipt_file', 'status', 'category_id']);
+        $query = Reimbursement::with('category:id,name')
+            ->where('employee_id', $employee_id);
+
+        if ($request->filled('status')) {
+            $status = strtolower(trim((string) $request->input('status')));
+            if (in_array($status, ['applied', 'pending'], true)) {
+                $query->whereIn('status', ['Applied', 'applied', 'Pending', 'pending']);
+            } else {
+                $query->whereRaw('LOWER(status) = ?', [$status]);
+            }
+        }
+
+        $reimbursements = $query->orderBy('id', 'desc')->get(['id', 'start_date', 'end_date', 'amount', 'description', 'receipt_file', 'status', 'category_id']);
         foreach ($reimbursements as $reimbursement) {
             if ($reimbursement->receipt_file) {
                 $reimbursement->receipt_file = asset('uploads/reimbursements/' . $reimbursement->receipt_file);
@@ -116,8 +128,8 @@ class ReimbursementController extends Controller
             return response()->json(['status' => false, 'message' => 'Reimbursement not found'], 404);
         }
 
-        if ($reimbursement->status !== 'Pending') {
-            return response()->json(['status' => false, 'message' => 'Only pending reimbursements can be edited'], 403);
+        if (!in_array(strtolower((string) $reimbursement->status), ['pending', 'applied'], true)) {
+            return response()->json(['status' => false, 'message' => 'Only pending or applied reimbursements can be edited'], 403);
         }
 
         $validator = Validator::make($request->all(), [
@@ -174,8 +186,8 @@ class ReimbursementController extends Controller
             return response()->json(['status' => false, 'message' => 'Reimbursement not found'], 404);
         }
 
-        if ($reimbursement->status !== 'Pending') {
-            return response()->json(['status' => false, 'message' => 'Only pending reimbursements can be deleted'], 403);
+        if (!in_array(strtolower((string) $reimbursement->status), ['pending', 'applied'], true)) {
+            return response()->json(['status' => false, 'message' => 'Only pending or applied reimbursements can be deleted'], 403);
         }
 
         if ($reimbursement->receipt_file) {

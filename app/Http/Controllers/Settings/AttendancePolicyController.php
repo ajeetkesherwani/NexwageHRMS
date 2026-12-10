@@ -82,10 +82,7 @@ class AttendancePolicyController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            $branch = Company::find($user->company_id);
-            if ($branch?->user_id) {
-                return (int) $branch->user_id;
-            }
+            return (int) $user->company_id;
         }
 
         return (int) $user->id;
@@ -96,7 +93,7 @@ class AttendancePolicyController extends Controller
         $user = auth()->user();
 
         if ($user->role_users_id == 11 && $user->company_id) {
-            return Company::where('id', $user->company_id)
+            return Company::accessibleFor($user)
                 ->select('id', 'user_id', 'company_name')
                 ->orderBy('company_name')
                 ->get();

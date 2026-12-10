@@ -46,7 +46,8 @@ class PermissionController extends Controller {
 
 			try {
 				$role = Role::findOrFail($id);
-				return view('settings.roles.permission',compact('role'));
+				$permissionCompanyId = $role->company_id ?: auth()->user()->company_id;
+				return view('settings.roles.permission', compact('role', 'permissionCompanyId'));
 			} catch (\Exception $e) {
 				return response()->json(['error' => __('Role not found')], 404);
 			}

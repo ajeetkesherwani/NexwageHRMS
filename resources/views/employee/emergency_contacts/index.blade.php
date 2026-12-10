@@ -3,10 +3,10 @@
     <span id="contact_general_result"></span>
 
 
-    <div class="container-fluid">
+    <div class="container-fluid mb-3">
         @if(auth()->user()->can('store-details-employee') || auth()->user()->id == $employee->id)
             <button type="button" class="btn btn-info" name="create_record" id="create_contact_record"><i
-                        class="fa fa-plus"></i>{{__('Add Contact')}}</button>
+                        class="fa fa-plus"></i> {{__('Add Contact')}}</button>
         @endif
     </div>
 
@@ -80,7 +80,7 @@
                                        class="form-control mb-2">
                                 <input type="text" name="personal_phone" id="contact_personal_phone"
                                        placeholder="{{trans('file.Personal')}}"
-                                       required class="form-control mb-2">
+                                       required class="form-control mb-2" maxlength="10" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);">
                                 <input type="text" name="home_phone" id="contact_home_phone"
                                        placeholder="{{trans('file.Home')}}"
                                        class="form-control ">

@@ -34,6 +34,32 @@ class LoginController extends Controller
      // over riding the method for custom redirecting after login
     protected function authenticated(Request $request, $user)
     {
+        if ((int) $user->is_active === 0) {
+            \Illuminate\Support\Facades\Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/login')->withErrors([
+                $this->username() => __('Your account is inactive or resigned. Please contact HR.'),
+            ]);
+        }
+
+        $employee = \App\Models\Employee::with('status')->find($user->id);
+        if ($employee) {
+            $statusTitle = strtolower(trim((string) optional($employee->status)->status_title));
+            if ((int) $employee->is_active === 0 || in_array($statusTitle, ['inactive', 'resigned'], true)) {
+                \Illuminate\Support\Facades\Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect('/login')->withErrors([
+                    $this->username() => __('Your employee account is :status and cannot log in.', [
+                        'status' => $statusTitle ?: 'inactive',
+                    ]),
+                ]);
+            }
+        }
+
         //saving login timestamps and ip after login
         $user->timestamps = false;
         $user->last_login_date = Carbon::now()->toDateTimeString();

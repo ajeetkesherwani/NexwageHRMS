@@ -57,6 +57,12 @@
         (function($) {
             "use strict";
 
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
+
             let travelLoad = 0;
             // $(document).ready(function() {
             //     if (travelLoad == 0) {

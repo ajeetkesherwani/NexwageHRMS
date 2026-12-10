@@ -31,54 +31,61 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 
     public function model(array $row)
 	{
-        $comapny_name     =  $row['company_name'];
-        $department_name  =  $row['department_name'];
-        $designation_name =  $row['designation_name'];
-        $shift_name       =  $row['shift_name'];
-        $role_name        =  $row['role_name'];
-        $country_name     =  $row['country_name'];
+        $branch_name      =  $row['branch'] ?? $row['company_name'] ?? null;
+        $department_name  =  $row['department'] ?? $row['department_name'] ?? null;
+        $designation_name =  $row['designation'] ?? $row['designation_name'] ?? null;
+        $shift_name       =  $row['office_shift'] ?? $row['shift_name'] ?? null;
+        $role_name        =  $row['role'] ?? $row['role_name'] ?? null;
 
-        $company = Company::where('company_name',$comapny_name)->select('id')->first();
-        $department = department::where('department_name',$department_name)->where('company_id',$company->id)->select('id')->first();
-        $designation = designation::where('designation_name',$designation_name)->where('company_id',$company->id)->where('department_id',$department->id)->select('id')->first();
-        $office_shift = office_shift::where('name',$shift_name)->where('company_id',$company->id)->select('id')->first();
-        $role = Role::where('name',$role_name)->select('id')->first();
-        $country = Country::where('name',$country_name)->select('id')->first();
+        $company = Company::where('company_name', $branch_name)->select('id')->first();
+        $department = $company ? department::where('department_name', $department_name)->where('company_id', $company->id)->select('id')->first() : null;
+        $designation = ($company && $department) ? designation::where('designation_name', $designation_name)->where('company_id', $company->id)->where('department_id', $department->id)->select('id')->first() : null;
+        $office_shift = $company ? office_shift::where('name', $shift_name)->where('company_id', $company->id)->select('id')->first() : null;
+        $role = Role::where('name', $role_name)->select('id')->first();
 
+        $phone = $row['phone'] ?? $row['contact_no'] ?? null;
+        $staffId = $row['empl_id'] ?? $row['staff_id'] ?? null;
+        $joiningDate = $row['date_of_joining'] ?? $row['joining_date'] ?? null;
+        $dob = $row['dob'] ?? $row['date_of_birth'] ?? null;
+        $onSite = $row['on_site_attendance'] ?? 0;
+        if (is_string($onSite)) {
+            $onSite = in_array(strtolower(trim($onSite)), ['1', 'yes', 'true', 'y'], true) ? 1 : 0;
+        }
 
 		$user = User::create([
-			'old_emp_id' => $row['old_emp_id'],
 			'first_name' => $row['first_name'],
 			'last_name' => $row['last_name'],
 			'username' => $row['username'],
-			'email' => $row['email'],
+			'email' => $row['email'] ?? null,
 			'password' => Hash::make($row['password']),
-			'contact_no' => $row['contact_no'],
-			'role_users_id'=> $role->id,
+			'contact_no' => $phone,
+			'role_users_id'=> $role?->id ?? 2,
+			'userType' => 'employee',
+			'company_id' => $company?->id,
 			'is_active'=> 1,
-			'on_site_attendance'=> $row['on_site_attendance'],
+			'on_site_attendance'=> (int) $onSite,
 		]);
 
 		return new Employee([
 			'id' => $user->id,
 			'first_name' => $row['first_name'],
 			'last_name' => $row['last_name'],
-            'staff_id' => $row['staff_id'],
-			'email' => $row['email'],
-			'contact_no' => $row['contact_no'],
-			'joining_date' => $row['joining_date'],
-			'date_of_birth' => $row['date_of_birth'],
-			'gender' => $row['gender'],
-			'address' => $row['address'],
-			'city' => $row['city'],
-			'country' => $country->id,
-			'zip_code' => $row['zip'],
-			'attendance_type'=> $row['attendance_type'],
-			'company_id'=> $company->id,
-			'department_id'=> $department->id,
-			'designation_id'=> $designation->id,
-			'office_shift_id'=> $office_shift->id,
-			'role_users_id'=> $role->id,
+            'staff_id' => $staffId,
+			'email' => $row['email'] ?? null,
+			'contact_no' => $phone,
+			'joining_date' => $joiningDate,
+			'date_of_birth' => $dob,
+			'gender' => $row['gender'] ?? null,
+			'company_id'=> $company?->id,
+			'department_id'=> $department?->id,
+			'designation_id'=> $designation?->id,
+			'office_shift_id'=> $office_shift?->id,
+			'role_users_id'=> $role?->id ?? 2,
+			'userType' => 'employee',
+            'pan_number' => $row['pannumber'] ?? $row['pan_number'] ?? null,
+            'uan_number' => $row['uan_number'] ?? null,
+            'esic_number' => $row['esic_number'] ?? null,
+            'tax_regime' => $row['taxregim'] ?? $row['tax_regime'] ?? null,
             'is_active'=> 1,
 		]);
 	}
@@ -88,20 +95,19 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 		return [
 			'first_name' => 'required',
 			'last_name' => 'required',
-            'staff_id' => 'required|numeric|unique:employees',
+            'empl_id' => 'required|unique:employees,staff_id',
             'email'    => 'nullable|email|unique:users',
-            'contact_no' => 'required|unique:users',
-            'joining_date' => 'required|dateformat:'.env('Date_Format'),
-            'date_of_birth' => 'required|dateformat:'.env('Date_Format'),
+            'phone' => 'required|unique:users,contact_no',
+            'date_of_joining' => 'required',
+            'dob' => 'required',
             'gender' => 'nullable|in:Male,Female,Other',
-            'company_name'=> 'required|exists:companies,company_name',
-            'department_name'=> 'required|exists:departments,department_name',
-            'designation_name'=> 'required|exists:designations,designation_name',
-            'shift_name'=> 'required|exists:office_shifts,name',
+            'branch'=> 'required|exists:companies,company_name',
+            'department'=> 'required|exists:departments,department_name',
+            'designation'=> 'required|exists:designations,designation_name',
+            'office_shift'=> 'required|exists:office_shifts,name',
             'username' => 'required|unique:users',
-            'role_name'=> 'required|exists:roles,name',
+            'role'=> 'required|exists:roles,name',
             'password' => 'required|min:4',
-            'attendance_type'=> 'required|in:general,ip_based',
 		];
 	}
 

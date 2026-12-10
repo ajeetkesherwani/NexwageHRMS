@@ -27,6 +27,7 @@ class Employee extends Model
 		'designation_id',
 		'company_id',
 		'department_id',
+		'reporting_to',
 		'is_active',
 		'role_users_id',
 		'permission_role_id',

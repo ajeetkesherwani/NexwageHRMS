@@ -23,13 +23,21 @@ class TaskController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
-		$projects = Project::select('id', 'title')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
+		$projects = $logged_user->company_id
+			? Project::whereIn('company_id', Company::accessibleIds($logged_user))->select('id', 'title')->get()
+			: Project::select('id', 'title')->get();
 		if ($logged_user->can('view-task'))
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(Task::with('project:id,title', 'assignedEmployees', 'addedBy:id,username')->get())
+				$tasksQuery = Task::with('project:id,title', 'assignedEmployees', 'addedBy:id,username');
+				if ($logged_user->company_id) {
+					$tasksQuery->whereHas('project', function ($q) use ($logged_user) {
+						$q->whereIn('company_id', Company::accessibleIds($logged_user));
+					});
+				}
+				return datatables()->of($tasksQuery->get())
 					->setRowId(function ($task)
 					{
 						return $task->id;

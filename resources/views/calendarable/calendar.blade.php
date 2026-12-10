@@ -6,7 +6,7 @@
                 let calendarEl = document.getElementById('calendar');
 
                 let calendar = new FullCalendar.Calendar(calendarEl, {
-                    aspectRatio: 1,
+                    aspectRatio: 1.35,
                     plugins: ['interaction', 'dayGrid', 'timeGrid', 'list'],
                     header: {
                         left: 'prev,next today',
@@ -456,57 +456,140 @@
         })(jQuery);
 
     </script>
-    <section>
-        <div class="container-fluid">
-            <div class="row">
-                <div class="col-md-3 mt-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="card-header with-border">
-                                <h3 class="box-title"> {{trans('file.Options')}} </h3>
-                            </div>
-                            <input type="hidden" id="exact_date" value="">
-                            <div class="list-group" id="list_group">
-                                @can('store-holiday')
-                                    <button class="btn btn-default mb-2 calendar-options text-green" data-record=0 type="button"> <i class="dripicons-brightness-max"></i>  {{trans('file.Holidays')}}
-                                    </button>
-                                @endcan
-                                @can('store-leave')
-                                    <button class="btn btn-default mb-2 calendar-options text-aqua " data-record="1" type="button"><i class="dripicons-mail"></i> {{__('Leave Request')}}
-                                    </button>
-                                @endcan
-                                <!-- @can('store-travel')
-                                    <button class="btn btn-default mb-2 calendar-options text-light-blue" data-record="2" type="button"><i class="fa fa-plane"></i> {{__('Travel Request')}}
-                                    </button>
-                                @endcan
-                                @can('store-training')
-                                    <button class="btn btn-default mb-2 calendar-options text-yellow " data-record="3" type="button"><i class="dripicons-trophy"></i>  {{trans('file.Trainings')}}
-                                    </button>
-                                @endcan
-                                @can('store-project')
-                                    <button class="btn btn-default mb-2 calendar-options text-purple " data-record="4" type="button"><i class="dripicons-to-do"></i> {{trans('file.Projects')}}
-                                    </button>
-                                @endcan
-                                @can('store-task')
-                                    <button class="btn btn-default mb-2 calendar-options text-maroon " data-record="5" type="button"><i class="dripicons-checklist"></i> {{trans('file.Tasks')}}
-                                    </button>
-                                @endcan
-                                @can('store-event')
-                                    <button class="btn btn-default mb-2 calendar-options text-navy " data-record="6" type="button"><i class="dripicons-calendar"></i> {{trans('file.Events')}}
-                                    </button>
-                                @endcan
-                                @can('store-meeting')
-                                    <button class="btn btn-default mb-2 calendar-options text-teal " data-record="7" type="button"><i class="dripicons-clock"></i> {{trans('file.Meetings')}}
-                                    </button>
-                                @endcan -->
-                            </div>
-                        </div>
+    <section class="mt-4">
+        <div class="container-fluid px-0">
+            <div class="calendar-section-card">
+                <div class="calendar-section-header">
+                    <div class="title-area">
+                        <h3>
+                            <i class="dripicons-calendar text-primary"></i>
+                            {{ __('Company Calendar & Schedules') }}
+                        </h3>
+                        <p>{{ __('View organizational events, official holidays, employee leave requests, and deadlines.') }}</p>
                     </div>
                 </div>
 
-                <div class="col-md-9 mt-3">
-                    <div class="card">
-                        <div class="card-body">
+                <div class="row no-gutters">
+                    <!-- Left Options / Quick Action Sidebar -->
+                    <div class="col-lg-3 col-md-4">
+                        <div class="calendar-sidebar-panel">
+                            <div class="sidebar-subheading">{{ trans('file.Options') }} / {{ __('Quick Actions') }}</div>
+                            <input type="hidden" id="exact_date" value="">
+
+                            <div id="list_group" class="d-flex flex-column">
+                                @can('store-holiday')
+                                    <button class="action-tile-btn tile-holiday calendar-options" data-record="0" type="button">
+                                        <div class="tile-icon">
+                                            <i class="dripicons-brightness-max"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ trans('file.Holidays') }}</span>
+                                            <small>{{ __('Add public or company holiday') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+
+                                @can('store-leave')
+                                    <button class="action-tile-btn tile-leave calendar-options" data-record="1" type="button">
+                                        <div class="tile-icon">
+                                            <i class="dripicons-mail"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ __('Leave Request') }}</span>
+                                            <small>{{ __('Apply employee leave request') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+
+                                @can('store-travel')
+                                    <button class="action-tile-btn tile-travel calendar-options" data-record="2" type="button">
+                                        <div class="tile-icon">
+                                            <i class="fa fa-plane"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ __('Travel Request') }}</span>
+                                            <small>{{ __('Log business trip details') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+
+                                @can('store-training')
+                                    <button class="action-tile-btn tile-training calendar-options" data-record="3" type="button">
+                                        <div class="tile-icon">
+                                            <i class="dripicons-trophy"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ trans('file.Trainings') }}</span>
+                                            <small>{{ __('Schedule employee trainings') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+
+                                @can('store-project')
+                                    <button class="action-tile-btn tile-project calendar-options" data-record="4" type="button">
+                                        <div class="tile-icon">
+                                            <i class="dripicons-to-do"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ trans('file.Projects') }}</span>
+                                            <small>{{ __('Create milestones & deadlines') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+
+                                @can('store-task')
+                                    <button class="action-tile-btn tile-task calendar-options" data-record="5" type="button">
+                                        <div class="tile-icon">
+                                            <i class="dripicons-checklist"></i>
+                                        </div>
+                                        <div class="tile-text">
+                                            <span>{{ trans('file.Tasks') }}</span>
+                                            <small>{{ __('Assign calendar task') }}</small>
+                                        </div>
+                                        <div class="tile-arrow">
+                                            <i class="dripicons-chevron-right"></i>
+                                        </div>
+                                    </button>
+                                @endcan
+                            </div>
+
+                            <!-- Visual Legend Guide -->
+                            <div class="calendar-legend-box mt-3">
+                                <div class="sidebar-subheading mb-2">{{ __('Legend') }}</div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-holiday"></span>
+                                    <span>{{ __('Official Holidays') }}</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-leave"></span>
+                                    <span>{{ __('Approved Leaves') }}</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-dot legend-project"></span>
+                                    <span>{{ __('Project Deadlines') }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Calendar Main Pane -->
+                    <div class="col-lg-9 col-md-8">
+                        <div class="calendar-main-pane">
                             <div id='calendar'></div>
                             <div class='container'></div>
                         </div>

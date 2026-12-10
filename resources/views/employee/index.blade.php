@@ -149,7 +149,7 @@
                             <div class="col-md-6 form-group">
                                 <label class="text-bold">{{trans('file.Phone')}} <span class="text-danger">*</span></label>
                                 <input type="text" name="contact_no" id="contact_no" placeholder="{{trans('file.Phone')}}"
-                                    required class="form-control" value="{{ old('contact_no') }}">
+                                    required class="form-control" maxlength="10" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10);" value="{{ old('contact_no') }}">
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -670,8 +670,8 @@
 
         $('#sample_form').on('submit', function (event) {
             event.preventDefault();
-            // var attendance_type = $("#attendance_type").val();
-            // console.log(attendance_type);
+            $('.field-error').remove();
+            $('.form-control, .selectpicker').removeClass('is-invalid');
 
             $.ajax({
                 url: "{{ route('employees.store') }}",
@@ -690,6 +690,21 @@
                             html += '<p>' + data.errors[count] + '</p>';
                         }
                         html += '</div>';
+
+                        // Field-level error display
+                        if (typeof data.errors === 'object') {
+                            $.each(data.errors, function(key, val) {
+                                var errText = Array.isArray(val) ? val[0] : val;
+                                var $field = $('[name="' + key + '"]');
+                                if ($field.length) {
+                                    $field.addClass('is-invalid');
+                                    var $target = $field.closest('.form-group');
+                                    if ($target.length) {
+                                        $target.append('<span class="text-danger field-error d-block mt-1 font-weight-bold" style="font-size:12px;">' + errText + '</span>');
+                                    }
+                                }
+                            });
+                        }
                     }
                     if (data.error) {
                         html = '<div class="alert alert-danger">' + data.error + '</div>';
@@ -697,6 +712,8 @@
                     if (data.success) {
                         html = '<div class="alert alert-success">' + data.success + '</div>';
                         $('#sample_form')[0].reset();
+                        $('.field-error').remove();
+                        $('.is-invalid').removeClass('is-invalid');
                         $('select').selectpicker('refresh');
                         updateRoleOptions('');
                         $('.date').datepicker('update');

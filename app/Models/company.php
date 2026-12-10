@@ -6,6 +6,24 @@ use Illuminate\Database\Eloquent\Model;
 
 class Company extends Model
 {
+	public function scopeAccessibleFor($query, $user = null)
+	{
+		$user = $user ?? auth()->user();
+		if ($user && $user->company_id) {
+			if ($user->userType === 'company') {
+				$query->where('user_id', $user->id);
+			} else {
+				$query->where('id', $user->company_id);
+			}
+		}
+		return $query;
+	}
+
+	public static function accessibleIds($user = null): array
+	{
+		return self::accessibleFor($user)->pluck('id')->toArray();
+	}
+
 	protected $fillable = [
 		'user_id',
 		'username',
@@ -40,6 +58,9 @@ class Company extends Model
 		'is_active',
 		'payroll_run_date',
 		'financial_year_id',
+		'state',
+		'payroll_run_time',
+		'payroll_run_type',
 	];
 
 	public function companyHolidays()

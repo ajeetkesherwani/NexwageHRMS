@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\location;
+use App\Models\Role;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 
 class CompanyController extends Controller
 {
@@ -33,6 +36,17 @@ class CompanyController extends Controller
 				->addColumn('attendance_radius', function ($row) {
 					return $row->attendance_radius ?? "";
 				})
+				->addColumn('status', function ($row) {
+					$checked = ($row->is_active ?? 1) ? 'checked' : '';
+					$statusText = ($row->is_active ?? 1) ? '<span class="badge badge-success">' . __('Active') . '</span>' : '<span class="badge badge-danger">' . __('Inactive') . '</span>';
+					return '<div class="d-flex align-items-center">
+						<label class="switch mr-2 mb-0">
+							<input type="checkbox" class="toggle-company-status" data-id="' . $row->id . '" ' . $checked . '>
+							<span class="slider round"></span>
+						</label>
+						' . $statusText . '
+					</div>';
+				})
 				->addColumn('action', function ($data) {
 					$button = '<button type="button" name="show" id="' . $data->id . '" class="show_new btn btn-success btn-sm"><i class="dripicons-preview"></i></button>';
 					$button .= '&nbsp;&nbsp;';
@@ -49,12 +63,13 @@ class CompanyController extends Controller
 					}
 					return $button;
 				})
-				->rawColumns(['action', 'attendance_radius'])
+				->rawColumns(['action', 'attendance_radius', 'status'])
 				->make(true);
 		}
 
 		$states = \App\Models\State::where('country_id', 99)->orderBy('name')->pluck('name');
-		return view('organization.company.index', compact('locations', 'states'));
+		$permissionGroups = $this->groupedPermissions();
+		return view('organization.company.index', compact('locations', 'states', 'permissionGroups'));
 	}
 
 
@@ -101,11 +116,11 @@ class CompanyController extends Controller
 					'company_logo' => 'nullable|image|max:2048|mimes:jpeg,png,jpg,gif',
 
 					// ✅ Compliance Validation
-					'gstin' => 'nullable|string|size:15',
-					'esi_code' => 'nullable|string',
-					'pf_registration' => 'nullable|string',
-					'tan_number' => 'nullable|string',
-					'attendance_radius' => 'nullable|numeric',
+					'gstin' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
+					'esi_code' => 'required|digits:17',
+					'pf_registration' => 'required|string',
+					'tan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{4}[0-9]{5}[A-Z]{1}$/'],
+					'attendance_radius' => 'required|numeric',
 					'is_active' => 'nullable|boolean',
 					'payroll_run_date' => 'nullable|integer|between:1,31',
 					'state' => 'nullable|string',
@@ -128,6 +143,7 @@ class CompanyController extends Controller
 			$data['company_type'] = $request->company_type;
 			$data['trading_name'] = $request->trading_name;
 			$data['registration_no'] = $request->registration_no;
+			$data['company_id'] = $logged_user->id;
 
 			// Contact Info
 			$data['contact_no'] = $request->contact_no;
@@ -198,9 +214,16 @@ class CompanyController extends Controller
 	{
 
 		if (request()->ajax()) {
-			$data = Company::findOrFail($id);
+			$data = Company::with('location')->findOrFail($id);
+			$branchUser = User::where('company_id', $id)->where('role_users_id', 11)->first();
+			$branchPermissions = $branchUser
+				? $branchUser->getAllPermissions()->pluck('name')->unique()->values()->all()
+				: [];
 
-			return response()->json(['data' => $data]);
+			return response()->json([
+				'data' => $data,
+				'branch_permissions' => $branchPermissions,
+			]);
 		}
 	}
 
@@ -231,11 +254,11 @@ class CompanyController extends Controller
 					'contact_no' => 'required|numeric',
 					'location_id' => 'required',
 					'company_logo' => 'nullable|image|max:2048|mimes:jpeg,png,jpg,gif',
-					'gstin' => 'nullable|string|size:15',
-					'esi_code' => 'nullable|string',
-					'pf_registration' => 'nullable|string',
-					'tan_number' => 'nullable|string',
-					'attendance_radius' => 'nullable|numeric',
+					'gstin' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
+					'esi_code' => 'required|digits:17',
+					'pf_registration' => 'required|string',
+					'tan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{4}[0-9]{5}[A-Z]{1}$/'],
+					'attendance_radius' => 'required|numeric',
 					'is_active' => 'nullable|boolean',
 					'payroll_run_date' => 'nullable|integer|between:1,31',
 					'state' => 'nullable|string',
@@ -298,6 +321,8 @@ class CompanyController extends Controller
 
 			Company::whereId($id)->update($data);
 
+			$this->syncUserAndPermissionsForCompany($request, (int) $id);
+
 			return response()->json(['success' => __('Data is successfully updated')]);
 		}
 
@@ -355,11 +380,172 @@ class CompanyController extends Controller
 		$user->password = Hash::make($request->password);
 		$user->contact_no = $request->contact_no;
 		$user->is_active = $request->is_active ?? 1;
-		$user->role_users_id = 11; // 11 is the Company role
+		$user->role_users_id = 11; // 11 is the Company/Branch Admin marker
+		$user->userType = (auth()->check() && (int) auth()->user()->role_users_id === 1) ? 'company' : 'branch';
 		$user->company_id = $company_id;
 		$user->save();
 
-		\Spatie\Permission\Models\Role::find(11) ? $user->assignRole(11) : null;
+		$selectedPermissions = array_values(array_unique((array) $request->input('permissions', [])));
+		$permissionIds = Permission::where('guard_name', 'web')
+			->whereIn('name', $selectedPermissions)
+			->pluck('id')
+			->unique()
+			->values()
+			->all();
+
+		$branchRole = $this->findOrCreateBranchRole((int) $company_id, $request->company_name, auth()->id() ?? 1);
+		$branchRole->permissions()->sync($permissionIds);
+		$user->syncRoles([$branchRole]);
+		app(PermissionRegistrar::class)->forgetCachedPermissions();
+	}
+
+	protected function syncUserAndPermissionsForCompany(Request $request, int $companyId): void
+	{
+		$branchUser = User::where('company_id', $companyId)->where('role_users_id', 11)->first();
+		if (!$branchUser) {
+			return;
+		}
+
+		$userUpdates = [
+			'first_name' => $request->company_name,
+			'username' => $request->username,
+			'email' => $request->email,
+			'contact_no' => $request->contact_no,
+			'is_active' => $request->is_active ?? 1,
+		];
+		if ($request->filled('password')) {
+			$userUpdates['password'] = Hash::make($request->password);
+		}
+		$branchUser->update($userUpdates);
+
+		if (!$request->boolean('permissions_submitted')) {
+			return;
+		}
+
+		$selectedPermissions = array_values(array_unique((array) $request->input('permissions', [])));
+		$permissionIds = Permission::where('guard_name', 'web')
+			->whereIn('name', $selectedPermissions)
+			->pluck('id')
+			->unique()
+			->values()
+			->all();
+
+		$customRole = $branchUser->roles()->where('roles.id', '!=', 11)->first();
+		if ($customRole) {
+			$customRole->permissions()->sync($permissionIds);
+		} else {
+			// Branch currently shares Role 11; only split into a dedicated role if permissions were customized
+			$companyRole = Role::find(11);
+			$companyRolePermIds = $companyRole ? $companyRole->permissions()->pluck('permissions.id')->unique()->sort()->values()->all() : [];
+			$submittedSorted = collect($permissionIds)->unique()->sort()->values()->all();
+
+			if ($submittedSorted !== $companyRolePermIds) {
+				$branchRole = $this->findOrCreateBranchRole($companyId, $request->company_name, auth()->id() ?? 1);
+				$branchRole->permissions()->sync($permissionIds);
+				$branchUser->syncRoles([$branchRole]);
+			}
+		}
+
+		app(PermissionRegistrar::class)->forgetCachedPermissions();
+	}
+
+	protected function findOrCreateBranchRole(int $companyId, string $companyName, int $ownerId): Role
+	{
+		$guardName = 'web_' . $companyId;
+		$existing = Role::where('company_id', $companyId)
+			->where('guard_name', $guardName)
+			->where('name', 'like', '%Admin%')
+			->first();
+
+		if ($existing) {
+			return $existing;
+		}
+
+		$baseName = trim($companyName) !== '' ? trim($companyName) . ' Admin' : 'Branch ' . $companyId . ' Admin';
+		$name = $baseName;
+		$suffix = 1;
+		while (Role::where('name', $name)->where('guard_name', $guardName)->exists()) {
+			$name = $baseName . ' (' . $suffix++ . ')';
+		}
+
+		return Role::create([
+			'name' => $name,
+			'guard_name' => $guardName,
+			'description' => 'Branch Admin role for ' . $companyName,
+			'is_active' => 1,
+			'user_id' => $ownerId,
+			'company_id' => $companyId,
+		]);
+	}
+
+	protected function groupedPermissions(): array
+	{
+		$all = Permission::where('guard_name', 'web')
+			->orderBy('name')
+			->pluck('name')
+			->unique()
+			->values()
+			->all();
+
+		$rules = [
+			'Users & Roles' => ['user', 'role', 'login-user', 'assign-role', 'set-permission'],
+			'Employees' => ['employee', 'set-salary'],
+			'Organization' => ['company', 'department', 'designation', 'location', 'announcement', 'policy', 'official_document'],
+			'Customize Setting & Payroll Masters' => ['customize-setting', 'general-setting', 'mail-setting', 'language', 'variable_', 'payroll-components', 'allowance-master', 'perquisite-master', 'attendance-policies', 'ot-rules', 'module'],
+			'Timesheets' => ['timesheet', 'attendance', 'office_shift', 'holiday', 'leave', 'overtime'],
+			'Payroll' => ['payroll', 'payslip', 'paylist', 'deduction-preview', 'pt-slabs', 'tax-configuration', 'form16', 'increments'],
+			'Core HR & Reimbursements' => ['core_hr', 'promotion', 'award', 'travel', 'transfer', 'resignation', 'complaint', 'warning', 'termination', 'reimbursements', 'expense_categories', 'view-calendar'],
+			'Onboarding & Performance' => ['onboarding', 'performance', 'appraisal', 'goal-', 'indicator'],
+			'Documents, Assets & Compliance' => ['document-', 'asset', 'expiry-tracker', 'compliance', 'file_', 'file-'],
+			'Projects, Tasks & Support' => ['project', 'task', 'client', 'invoice', 'ticket'],
+			'HR Reports' => ['hr_report', 'report-'],
+			'Admin & Configuration' => ['custom-fields', 'approval-workflows', 'notification-templates', 'api-access', 'subscriptions'],
+		];
+
+		$groups = [];
+		foreach ($rules as $label => $keywords) {
+			$groups[$label] = [];
+		}
+		$groups['Other'] = [];
+
+		foreach ($all as $perm) {
+			$placed = false;
+			foreach ($rules as $label => $keywords) {
+				foreach ($keywords as $kw) {
+					if (str_contains($perm, $kw)) {
+						$groups[$label][] = $perm;
+						$placed = true;
+						break 2;
+					}
+				}
+			}
+			if (!$placed) {
+				$groups['Other'][] = $perm;
+			}
+		}
+
+		return array_filter($groups, fn($items) => count($items) > 0);
+	}
+
+	public function toggleStatus($id)
+	{
+		$logged_user = auth()->user();
+		if ($logged_user->can('edit-company')) {
+			$company = Company::findOrFail($id);
+			$company->is_active = $company->is_active ? 0 : 1;
+			$company->save();
+
+			// Also sync associated company user if exists
+			User::where('company_id', $company->id)->where('role_users_id', 11)->update(['is_active' => $company->is_active]);
+
+			return response()->json([
+				'success' => true,
+				'is_active' => $company->is_active,
+				'message' => __('Status updated successfully.')
+			]);
+		}
+
+		return response()->json(['success' => false, 'message' => __('You are not authorized')], 403);
 	}
 
 }

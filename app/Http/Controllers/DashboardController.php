@@ -58,6 +58,35 @@ class DashboardController extends Controller {
 
 	public function index()
 	{
+		if ((int) auth()->user()->role_users_id === 1) {
+			$companies = Company::orderByRaw('subscription_expiry IS NULL, subscription_expiry ASC')->get();
+			$plans = \App\Models\SubscriptionPlan::all()->keyBy('id');
+			$activeSubs = \App\Models\CompanySubscription::where('status', 'active')->get()->keyBy('company_id');
+			$empCounts = Employee::selectRaw('company_id, count(*) as total')->groupBy('company_id')->pluck('total', 'company_id');
+
+			$today = Carbon::today();
+			$totalCompanies = $companies->count();
+			$activeCompanies = $companies->where('is_active', 1)->count();
+			$totalSubscriptions = $activeSubs->count();
+			$expiredCount = $companies->filter(fn ($c) => $c->subscription_expiry && Carbon::parse($c->subscription_expiry)->endOfDay()->isPast())->count();
+			$expiringSoonCount = $companies->filter(function ($c) use ($today) {
+				if (!$c->subscription_expiry) return false;
+				$exp = Carbon::parse($c->subscription_expiry);
+				return !$exp->endOfDay()->isPast() && $exp->diffInDays($today) <= 15;
+			})->count();
+
+			return view('dashboard.superadmin_dashboard', compact(
+				'companies',
+				'plans',
+				'activeSubs',
+				'empCounts',
+				'totalCompanies',
+				'activeCompanies',
+				'totalSubscriptions',
+				'expiredCount',
+				'expiringSoonCount'
+			));
+		}
         $autoUpdateData = $this->general();
         $alertVersionUpgradeEnable = $autoUpdateData['alertVersionUpgradeEnable'];
         $alertBugEnable =  $autoUpdateData['alertBugEnable'];

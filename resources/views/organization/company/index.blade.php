@@ -40,6 +40,7 @@
                         <th>{{trans('file.City')}}</th>
                         <th>{{trans('file.Country')}}</th>
                         <th>{{trans('file.Attendance Radius')}}</th>
+                        <th>{{__('Status')}}</th>
                         <th class="not-exported">{{trans('file.action')}}</th>
 
                     </tr>
@@ -52,7 +53,7 @@
 
 
     <div id="formModal" class="modal fade" role="dialog">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
             <div class="modal-content">
 
                 <div class="modal-header">
@@ -131,10 +132,11 @@
                                     data-live-search="true" data-live-search-style="contains"
                                     title='{{__('Selecting', ['key' => trans('file.Location')])}}...' required>
                                     @foreach($locations as $location)
-                                        <option value="{{$location->id}}">{{$location->location_name}}</option>
+                                        <option value="{{$location->id}}" data-city="{{$location->city}}">{{$location->location_name}}</option>
                                     @endforeach
 
                                 </select>
+                                <small id="location_city_display" class="text-info font-weight-bold mt-1 d-block"></small>
                             </div>
 
                             <div class="col-md-6 form-group">
@@ -170,22 +172,22 @@
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('GSTIN')}} *</label>
-                                <input type="text" name="gstin" id="gstin" class="form-control"
+                                <input type="text" name="gstin" id="gstin" required class="form-control"
                                     placeholder="{{__('GSTIN')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('PF Establishment ID')}} *</label>
-                                <input type="text" name="pf_registration" id="pf_registration" class="form-control"
+                                <input type="text" name="pf_registration" id="pf_registration" required class="form-control"
                                     placeholder="{{__('PF Establishment ID')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('ESI Code')}} *</label>
-                                <input type="text" name="esi_code" id="esi_code" class="form-control"
+                                <input type="text" name="esi_code" id="esi_code" required class="form-control"
                                     placeholder="{{__('ESI Code')}}">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('TAN Number')}} *</label>
-                                <input type="text" name="tan_number" id="tan_number" class="form-control"
+                                <input type="text" name="tan_number" id="tan_number" required class="form-control"
                                     placeholder="{{__('TAN Number')}}">
                             </div>
 
@@ -205,6 +207,59 @@
                             <div class="col-md-6 form-group">
                                 <label>{{__('Status')}}</label>
                                 <x-status-dropdown name="is_active" id="is_active" />
+                            </div>
+
+                            <div class="col-md-12 form-group mt-2">
+                                <input type="hidden" name="permissions_submitted" value="1" />
+                                <div class="border rounded p-3 bg-light">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                                        <div>
+                                            <label class="mb-0 font-weight-bold">{{ __('Branch Admin Permissions') }}</label>
+                                            <small class="text-muted d-block">{{ __('Select the necessary permissions for this branch admin.') }}</small>
+                                        </div>
+                                        <div class="d-flex align-items-center mt-1 mt-sm-0">
+                                            <span id="branch_perm_count" class="badge badge-info mr-3">0 {{ __('selected') }}</span>
+                                            <div class="custom-control custom-checkbox mb-0">
+                                                <input type="checkbox" class="custom-control-input" id="select_all_branch_permissions">
+                                                <label class="custom-control-label font-weight-bold" for="select_all_branch_permissions">{{ __('Select All') }}</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <input type="text" id="branch_permission_search" class="form-control form-control-sm mb-2"
+                                        placeholder="{{ __('Search permissions...') }}">
+                                    <div style="max-height: 280px; overflow-y: auto; border: 1px solid #dee2e6; background: #fff; padding: 10px; border-radius: 4px;">
+                                        @foreach($permissionGroups ?? [] as $groupName => $perms)
+                                            <div class="branch-perm-group mb-3">
+                                                <div class="d-flex justify-content-between align-items-center border-bottom pb-1 mb-2">
+                                                    <strong class="text-primary" style="font-size: 13px;">{{ __($groupName) }}</strong>
+                                                    <div class="custom-control custom-checkbox mb-0">
+                                                        <input type="checkbox" class="custom-control-input group-select-all"
+                                                            id="grp_{{ \Illuminate\Support\Str::slug($groupName) }}"
+                                                            data-group="{{ \Illuminate\Support\Str::slug($groupName) }}">
+                                                        <label class="custom-control-label" style="font-size: 12px;"
+                                                            for="grp_{{ \Illuminate\Support\Str::slug($groupName) }}">{{ __('All') }}</label>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    @foreach($perms as $permName)
+                                                        <div class="col-md-4 col-sm-6 branch-perm-item" data-perm="{{ strtolower($permName) }}">
+                                                            <div class="custom-control custom-checkbox mb-1">
+                                                                <input type="checkbox"
+                                                                    class="custom-control-input branch-perm-checkbox perm-group-{{ \Illuminate\Support\Str::slug($groupName) }}"
+                                                                    name="permissions[]"
+                                                                    id="perm_{{ $permName }}"
+                                                                    value="{{ $permName }}"
+                                                                    data-group="{{ \Illuminate\Support\Str::slug($groupName) }}">
+                                                                <label class="custom-control-label" style="font-size: 12px; word-break: break-word;"
+                                                                    for="perm_{{ $permName }}">{{ ucwords(str_replace(['-', '_'], ' ', $permName)) }}</label>
+                                                            </div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
                             </div>
 
                             <div class="form-group mx-3" align="center">
@@ -453,6 +508,12 @@
                             name: 'attendance_radius'
                         },
                         {
+                            data: 'status',
+                            name: 'status',
+                            orderable: false,
+                            searchable: false
+                        },
+                        {
                             data: 'action',
                             name: 'action',
                             orderable: false
@@ -474,7 +535,7 @@
                     'columnDefs': [
                         {
                             "orderable": false,
-                            'targets': [0, 6]
+                            'targets': [0, 6, 7]
                         },
                         {
                             'render': function (data, type, row, meta) {
@@ -531,13 +592,89 @@
             });
 
 
+            function refreshBranchPermissionSummary() {
+                var total = $('.branch-perm-checkbox').length;
+                var checked = $('.branch-perm-checkbox:checked').length;
+                $('#branch_perm_count').text(checked + ' / ' + total + ' {{ __("selected") }}');
+                $('#select_all_branch_permissions').prop('checked', total > 0 && checked === total);
+
+                $('.group-select-all').each(function () {
+                    var grp = $(this).data('group');
+                    var grpTotal = $('.perm-group-' + grp).length;
+                    var grpChecked = $('.perm-group-' + grp + ':checked').length;
+                    $(this).prop('checked', grpTotal > 0 && grpChecked === grpTotal);
+                });
+            }
+
+            $(document).on('change', '#select_all_branch_permissions', function () {
+                $('.branch-perm-checkbox').prop('checked', $(this).is(':checked'));
+                refreshBranchPermissionSummary();
+            });
+
+            $(document).on('change', '.group-select-all', function () {
+                var grp = $(this).data('group');
+                $('.perm-group-' + grp).prop('checked', $(this).is(':checked'));
+                refreshBranchPermissionSummary();
+            });
+
+            $(document).on('change', '.branch-perm-checkbox', function () {
+                refreshBranchPermissionSummary();
+            });
+
+            $('#branch_permission_search').on('input', function () {
+                var q = $(this).val().toLowerCase().trim();
+                $('.branch-perm-item').each(function () {
+                    var name = $(this).data('perm') + ' ' + $(this).text().toLowerCase();
+                    $(this).toggle(q === '' || name.indexOf(q) !== -1);
+                });
+                $('.branch-perm-group').each(function () {
+                    var visibleItems = $(this).find('.branch-perm-item:visible').length;
+                    $(this).toggle(visibleItems > 0);
+                });
+            });
+
             $('#create_record').on('click', function () {
 
                 $('.modal-title').text('{{__('Add New Branch')}}');
                 $('#action_button').val('{{trans("file.Add")}}');
                 $('#action').val('{{trans("file.Add")}}');
                 $('#store_logo').html('');
+                $('#location_city_display').text('');
+                $('#branch_permission_search').val('').trigger('input');
+                $('.branch-perm-checkbox').prop('checked', false);
+                refreshBranchPermissionSummary();
                 $('#formModal').modal('show');
+            });
+
+            $('#location_id').on('change', function() {
+                var city = $(this).find(':selected').data('city');
+                $('#location_city_display').text(city ? '{{ __("City") }}: ' + city : '');
+            });
+
+            $(document).on('change', '.toggle-company-status', function() {
+                var id = $(this).data('id');
+                var isChecked = $(this).is(':checked');
+                var $switch = $(this);
+
+                $.ajax({
+                    url: "{{ url('/organization/companies') }}/" + id + "/toggle-status",
+                    type: "POST",
+                    data: {
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            $('#company-table').DataTable().ajax.reload(null, false);
+                        } else {
+                            $switch.prop('checked', !isChecked);
+                            alert(response.message || 'Error toggling status');
+                        }
+                    },
+                    error: function() {
+                        $switch.prop('checked', !isChecked);
+                        alert('Something went wrong.');
+                    }
+                });
             });
 
             $('#sample_form').on('submit', function (event) {
@@ -617,14 +754,17 @@
 
 
                         $('#company_name').val(html.data.company_name);
+                        $('#username').val(html.data.username);
                         $('#company_type').selectpicker('val', html.data.company_type);
                         $('#trading_name').val(html.data.trading_name);
                         $('#registration_no').val(html.data.registration_no);
-                        $('#pan_no').val(html.data.pan_no);
+                        $('#pan_no').val(html.data.pan_no || html.data.pan_number);
                         $('#contact_no').val(html.data.contact_no);
                         $('#email').val(html.data.email);
                         $('#website').val(html.data.website);
                         $('#location_id').selectpicker('val', html.data.location_id);
+                        var selectedCity = $('#location_id').find(':selected').data('city') || (html.data.location ? html.data.location.city : '');
+                        $('#location_city_display').text(selectedCity ? '{{ __("City") }}: ' + selectedCity : '');
                         $('#attendance_radius').val(html.data.attendance_radius);
                         $('#payroll_run_date').val(html.data.payroll_run_date);
                         $('#gstin').val(html.data.gstin);
@@ -636,8 +776,17 @@
                         $('#state').selectpicker('val', html.data.state);
                         $('#payroll_run_time').val(html.data.payroll_run_time);
                         $('#payroll_run_type').selectpicker('val', html.data.payroll_run_type);
+                        $('select').selectpicker('refresh');
                         // Never prefill password on edit
                         $('#password').val('');
+                        $('#branch_permission_search').val('').trigger('input');
+                        $('.branch-perm-checkbox').prop('checked', false);
+                        if (Array.isArray(html.branch_permissions)) {
+                            html.branch_permissions.forEach(function (perm) {
+                                $('.branch-perm-checkbox[value="' + perm + '"]').prop('checked', true);
+                            });
+                        }
+                        refreshBranchPermissionSummary();
                         if (html.data.company_logo) {
                             $('#store_logo').html("<img src={{ URL::to('/public') }}/uploads/company_logo/" + html.data.company_logo + " width='70'  class='img-thumbnail' />");
                             $('#store_logo').append("<input type='hidden' name='hidden_image' value='" + html.data.company_logo + "'  />");

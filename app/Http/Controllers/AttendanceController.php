@@ -84,6 +84,9 @@ class AttendanceController extends Controller {
 						}]
 					)
 					->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
+					->when($logged_user->company_id, function ($q) use ($logged_user) {
+						$q->whereIn('company_id', Company::accessibleIds($logged_user));
+					})
 					->where('joining_date', '<=', $selected_date)
                     ->where('is_active',1)
                     ->where('exit_date',NULL)
@@ -1125,6 +1128,9 @@ class AttendanceController extends Controller {
 							'company.companyHolidays'
 						])
 							->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
+							->when($logged_user->company_id, function ($q) use ($logged_user) {
+								$q->where('company_id', $logged_user->company_id);
+							})
                             ->where('is_active',1)
                             ->where('exit_date',NULL)
 							->get();

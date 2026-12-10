@@ -15,8 +15,13 @@ class LocationController extends Controller
 	public function index()
 	{
 		$logged_user = auth()->user();
+		// dd($logged_user);
 		$countries = \DB::table('countries')->select('id', 'name')->get();
-		$employees = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL)->get();
+		$employeesQuery = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL);
+		if (auth()->check() && auth()->user()->company_id) {
+			$employeesQuery->where('company_id', auth()->user()->company_id);
+		}
+		$employees = $employeesQuery->get();
 
 		if (request()->ajax()) {
 			return datatables()->of(location::with('Country:id,name', 'LocationHead:id,first_name,last_name')->where('user_id', $logged_user->id)->latest()->get())
@@ -63,7 +68,12 @@ class LocationController extends Controller
 					'zip'
 				),
 				[
-					'location_name' => 'required|unique:locations,location_name,',
+					'location_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('locations', 'location_name')->where(function ($q) use ($logged_user) {
+							return $q->where('user_id', $logged_user->id);
+						}),
+					],
 					'address1' => 'required',
 					'zip' => 'nullable|numeric',
 					'country' => 'required'
@@ -149,7 +159,12 @@ class LocationController extends Controller
 					'zip'
 				),
 				[
-					'location_name' => 'required|unique:locations,location_name,' . $id,
+					'location_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('locations', 'location_name')->where(function ($q) use ($logged_user) {
+							return $q->where('user_id', $logged_user->id);
+						})->ignore($id),
+					],
 					'location_head' => 'nullable',
 					'address1' => 'required',
 					'zip' => 'nullable|numeric',

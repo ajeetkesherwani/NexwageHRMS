@@ -143,7 +143,11 @@ Route::middleware('auth')->prefix('hr')->name('hrms.')->group(function () {
     Route::post('settings/subscriptions/plan', [AC::class, 'planSave'])->name('subscriptions.plan.save');
     Route::post('settings/subscriptions/plan/{id}/delete', [AC::class, 'planDelete'])->name('subscriptions.plan.delete');
     Route::post('settings/subscriptions/subscribe', [AC::class, 'subscribe'])->name('subscriptions.subscribe');
+    Route::post('settings/subscriptions/customize', [AC::class, 'customizeCompanySubscription'])->name('subscriptions.customize');
     Route::get('settings/subscriptions/{id}/invoice', [AC::class, 'subscriptionInvoice'])->name('subscriptions.invoice');
+    Route::get('settings/companies', [AC::class, 'companiesIndex'])->name('companies.index');
+    Route::post('settings/companies', [AC::class, 'companyStore'])->name('companies.store');
+    Route::get('settings/companies/{id}/stats', [AC::class, 'companyStats'])->name('companies.stats');
 
     Route::get('settings/api-integrations', [AC::class, 'api'])->name('api.index');
     Route::post('settings/api-integrations/token', [AC::class, 'tokenCreate'])->name('api.token.create');

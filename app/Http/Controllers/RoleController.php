@@ -22,7 +22,7 @@ class RoleController extends Controller
 			$logged_user = auth()->user();
 
 			if ($logged_user->company_id) {
-				$companies = Company::where('id', $logged_user->company_id)->get(['id', 'company_name']);
+				$companies = Company::accessibleFor($logged_user)->get(['id', 'company_name']);
 				$roles = Role::with('company:id,company_name')->where('company_id', $logged_user->company_id)->latest()->get(); // Fetch roles by company_id
 			} else {
 				$companies = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
@@ -39,6 +39,9 @@ class RoleController extends Controller
 					})
 					->addColumn('company_name', function ($data) {
 						return $data->company->company_name ?? __('N/A'); // Display company name or N/A if not available
+					})
+					->editColumn('created_at', function ($data) {
+						return $data->created_at ? $data->created_at->format('d-M-Y, h:i A') : '-';
 					})
 					->addColumn('action', function ($data) {
 						// Hide all actions for role with ID = 11

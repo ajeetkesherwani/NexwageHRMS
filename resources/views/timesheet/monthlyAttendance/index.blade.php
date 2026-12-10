@@ -341,6 +341,8 @@
                         'lengthMenu': '_MENU_ {{__("records per page")}}',
                         "info": '{{trans("file.Showing")}} _START_ - _END_ (_TOTAL_)',
                         "search": '{{trans("file.Search")}}',
+                        'emptyTable': '{{ __("No Data Found / No Records Available") }}',
+                        'zeroRecords': '{{ __("No Data Found / No Records Available") }}',
                         'paginate': {
                             'previous': '{{trans("file.Previous")}}',
                             'next': '{{trans("file.Next")}}'

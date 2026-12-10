@@ -28,7 +28,7 @@ class AuthServiceProvider extends ServiceProvider
         //
 
 		Gate::before(function ($user, $ability) {
-			return $user->hasRole('admin') ? true : null;
+			return ((int) $user->role_users_id === 1 || $user->hasRole('admin')) ? true : null;
 		});
     }
 }

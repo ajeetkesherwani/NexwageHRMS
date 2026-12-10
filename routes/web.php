@@ -281,6 +281,8 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::post('delete/selected', [EmployeeController::class, 'delete_by_selection'])->name('mass_delete_employees');
             Route::get('page/import', [EmployeeController::class, 'import'])->name('employees.import');
             Route::post('page/import', [EmployeeController::class, 'importPost'])->name('employees.importPost');
+            Route::post('page/import/preview', [EmployeeController::class, 'importPreview'])->name('employees.importPreview');
+            Route::post('page/import/confirm', [EmployeeController::class, 'importConfirm'])->name('employees.importConfirm');
             Route::get('filter', [EmployeeController::class, 'employeesFilter'])->name('employees.filter');
             Route::get('pdf/{id}', [EmployeeController::class, 'employeePDF'])->name('employees.pdf');
             Route::post('{employee}/pension_update', [EmployeeController::class, 'employeesPensionUpdate'])->name('employees.pension_update');
@@ -602,6 +604,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::get('companies', [CompanyController::class, 'index'])->name('companies.index');
         Route::post('companies', [CompanyController::class, 'store'])->name('companies.store');
+        Route::post('companies/{id}/toggle-status', [CompanyController::class, 'toggleStatus'])->name('companies.toggle_status');
         Route::get('companies/{id}', [CompanyController::class, 'show'])->name('companies.show');
         Route::get('companies/edit/{id}', [CompanyController::class, 'edit'])->name('companies.edit');
         Route::post('companies/update', [CompanyController::class, 'update'])->name('companies.update');

@@ -24,7 +24,7 @@ class AwardController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$award_types = AwardType::select('id', 'award_name')->get();
 
 

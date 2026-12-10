@@ -46,6 +46,8 @@ $essRoutes = function () {
         // ── Home (dashboard summary) ───────────────────────────────────────────
         Route::get('home', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'home'])
             ->name('api.employee.home');
+        Route::get('announcements', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'announcements'])
+            ->name('api.employee.announcements');
 
         // ── Holidays ──────────────────────────────────────────────────────────
         Route::get('holidays', [\App\Http\Controllers\API\Employee\HolidayController::class, 'index'])

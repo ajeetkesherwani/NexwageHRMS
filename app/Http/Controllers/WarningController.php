@@ -22,7 +22,7 @@ class WarningController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$warning_types = WarningType::select('id', 'warning_title')->get();
 
 
@@ -30,7 +30,11 @@ class WarningController extends Controller {
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(Warning::with('company', 'WarningTo')->get())
+				$warningsQuery = Warning::with('company', 'WarningTo');
+				if ($logged_user->company_id) {
+					$warningsQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+				}
+				return datatables()->of($warningsQuery->get())
 					->setRowId(function ($warnings)
 					{
 						return $warnings->id;

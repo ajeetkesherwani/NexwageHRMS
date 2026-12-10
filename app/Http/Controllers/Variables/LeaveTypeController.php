@@ -20,9 +20,12 @@ class LeaveTypeController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = LeaveType::with('company:id,company_name')
-                ->select(['id', 'company_id', 'leave_type', 'allocated_day', 'leave_code', 'max_per_month', 'is_paid', 'allow_exceed'])
-                ->get();
+            $query = LeaveType::with('company:id,company_name')
+                ->select(['id', 'company_id', 'leave_type', 'allocated_day', 'leave_code', 'max_per_month', 'is_paid', 'allow_exceed']);
+            if (auth()->check() && auth()->user()->company_id) {
+                $query->where('company_id', auth()->user()->company_id);
+            }
+            $data = $query->get();
 
             return datatables()->of($data)
                 ->setRowId(function ($data) {
@@ -67,7 +70,15 @@ class LeaveTypeController extends Controller
                 ->make(true);
         }
 
-        $companies = Company::select('id', 'company_name')->get();
+        // $companies = Company::select('id', 'company_name')->get();
+        $logged_user = auth()->user();
+        if ($logged_user->company_id) {
+            $companies = Company::accessibleIds($logged_user);
+        } else {
+            $companies = Company::where('user_id', $logged_user->id)
+                ->pluck('id')
+                ->toArray();
+        }
         
         $query = LeaveType::with('company');
         

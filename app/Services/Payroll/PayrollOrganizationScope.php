@@ -27,6 +27,11 @@ class PayrollOrganizationScope
 
     public static function masterCompanyIds(?User $user = null): array
     {
+        $user = $user ?? auth()->user();
+        if ($user && $user->company_id) {
+            return [(int) $user->company_id];
+        }
+
         $ownerId = self::tenantOwnerUserId($user);
         return Company::where('user_id', $ownerId)
             ->where('is_active', 1)
@@ -37,6 +42,11 @@ class PayrollOrganizationScope
 
     public static function masterCompanyId(?User $user = null): ?int
     {
+        $user = $user ?? auth()->user();
+        if ($user && $user->company_id) {
+            return (int) $user->company_id;
+        }
+
         $ownerId = self::tenantOwnerUserId($user);
         return Company::where('user_id', $ownerId)
             ->where('is_active', 1)

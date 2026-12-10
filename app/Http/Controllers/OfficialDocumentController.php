@@ -20,7 +20,7 @@ class OfficialDocumentController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$document_types = DocumentType::all('id', 'document_type');
 
 		if ($logged_user->can('view-official_document'))

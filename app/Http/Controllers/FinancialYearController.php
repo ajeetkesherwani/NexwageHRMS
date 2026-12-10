@@ -12,15 +12,12 @@ class FinancialYearController extends Controller
     public function index(Request $request)
     {
         $logged_user = auth()->user();
-        if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
+        if ($logged_user->type == "company") {
+            $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
-                ->pluck('id')
-                ->toArray();
+                ->get(['id', 'company_name']);
         } else {
-            $companyIds = Company::where('user_id', $logged_user->id)
-                ->pluck('id')
-                ->toArray();
+            $companyIds = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
         }
         $financialYears = FinancialYear::whereIn('company_id', $companyIds)->orderBy('start_date', 'desc')->get();
         return view('financial_years.index', compact('financialYears'));
@@ -29,19 +26,21 @@ class FinancialYearController extends Controller
     public function create()
     {
         $logged_user = auth()->user();
-        if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
+        if ($logged_user->type == "company") {
+            $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
+        }elseif($logged_user->type == "branch"){
+            $companyIds = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
         } else {
             $companyIds = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
         }
+        
         return view('financial_years.create', compact('companyIds'));
     }
 
     public function store(Request $request)
     {
-        // dd($request->all());
         $request->validate([
             'name' => 'required|string|max:255',
             'start_date' => 'required|date',
@@ -74,7 +73,7 @@ class FinancialYearController extends Controller
     {
         $logged_user = auth()->user();
         if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
+            $companyIds = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
         } else {

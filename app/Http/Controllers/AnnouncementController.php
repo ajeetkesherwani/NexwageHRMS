@@ -19,13 +19,19 @@ class AnnouncementController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 
 		if (request()->ajax())
 		{
 			if ($logged_user->role_users_id == 1)
 			{
 				$announcements = Announcement::with('company', 'department')->latest();
+			}
+			elseif ($logged_user->role_users_id == 11 && $logged_user->company_id)
+			{
+				$announcements = Announcement::with('company', 'department')
+					->where('company_id', $logged_user->company_id)
+					->latest();
 			}
 			else
 			{
@@ -50,6 +56,16 @@ class AnnouncementController extends Controller {
 				{
 					// return empty($row->department->department_name) ? 'All Department' : $row->department->department_name;
 					return empty($row->department->department_name) ? __(trans('file.All_Department')) : $row->department->department_name;
+				})
+				->filterColumn('company', function ($query, $keyword) {
+					$query->whereHas('company', function ($q) use ($keyword) {
+						$q->where('company_name', 'like', "%{$keyword}%");
+					});
+				})
+				->filterColumn('department', function ($query, $keyword) {
+					$query->whereHas('department', function ($q) use ($keyword) {
+						$q->where('department_name', 'like', "%{$keyword}%");
+					});
 				})
 				->addColumn('action', function ($data)
 				{

@@ -68,11 +68,14 @@ class EmployeeContactController extends Controller
 				[
 					'relation' => 'required|string|max:255',
 					'contact_name' => 'required|string|max:255',
-					'personal_phone' => 'required|string|max:255',
+					'personal_phone' => [
+						'required',
+						'digits:10',
+						\Illuminate\Validation\Rule::unique('employee_contacts', 'personal_phone')->where(function ($query) use ($employee) {
+							return $query->where('employee_id', $employee);
+						})
+					],
 					'personal_email' => 'required|email|max:255',
-					// 'work_email' => 'nullable|email|max:255',
-					// 'home_phone' => 'nullable|string|max:255',
-					// 'work_phone' => 'nullable|string|max:255',
 				]
 			);
 
@@ -117,17 +120,21 @@ class EmployeeContactController extends Controller
 	{
 		$id = $request->hidden_id;
 		$logged_user = auth()->user();
+		$contact = EmployeeContact::findOrFail($id);
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
 			$validator = Validator::make($request->all(),
 				[
 					'relation' => 'required|string|max:255',
 					'contact_name' => 'required|string|max:255',
-					'personal_phone' => 'required|string|max:255',
+					'personal_phone' => [
+						'required',
+						'digits:10',
+						\Illuminate\Validation\Rule::unique('employee_contacts', 'personal_phone')->where(function ($query) use ($contact) {
+							return $query->where('employee_id', $contact->employee_id);
+						})->ignore($id)
+					],
 					'personal_email' => 'required|email|max:255',
-					// 'work_email' => 'nullable|email|max:255',
-					// 'home_phone' => 'nullable|string|max:255',
-					// 'work_phone' => 'nullable|string|max:255',
 				]
 			);
 

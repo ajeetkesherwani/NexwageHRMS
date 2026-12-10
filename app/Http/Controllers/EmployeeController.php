@@ -51,7 +51,9 @@ class EmployeeController extends Controller
             });
 
 
-        if ($request->company_id) {
+        if (auth()->check() && auth()->user()->company_id) {
+            $query->whereIn('company_id', Company::accessibleIds(auth()->user()));
+        } elseif ($request->company_id) {
             $query->where('company_id', $request->company_id);
         }
         if ($request->department_id) {
@@ -156,10 +158,12 @@ class EmployeeController extends Controller
         $logged_user = auth()->user();
         if ($logged_user->can('view-details-employee')) {
             if ($logged_user->company_id) {
-                $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+                $companies = Company::accessibleFor($logged_user)->where('is_active', 1)->select('id', 'company_name')->get();
             } else {
                 $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
             }
+
+            
 
             // $companies = Company::where('is_active', 1)->select('id', 'company_name')->get();
             $roles = $this->getAssignableRoles($logged_user->company_id ?: null);
@@ -245,7 +249,26 @@ class EmployeeController extends Controller
                         $query->where(function ($q) use ($keyword) {
                             $q->where('first_name', 'like', "%{$keyword}%")
                                 ->orWhere('last_name', 'like', "%{$keyword}%")
-                                ->orWhereRaw("CONCAT(first_name,' ',last_name) like ?", ["%{$keyword}%"]);
+                                ->orWhereRaw("CONCAT(first_name,' ',last_name) like ?", ["%{$keyword}%"])
+                                ->orWhere('contact_no', 'like', "%{$keyword}%")
+                                ->orWhere('email', 'like', "%{$keyword}%");
+                        });
+                    })
+                    ->filterColumn('contacts', function ($query, $keyword) {
+                        $query->where(function ($q) use ($keyword) {
+                            $q->where('contact_no', 'like', "%{$keyword}%")
+                                ->orWhere('email', 'like', "%{$keyword}%");
+                        });
+                    })
+                    ->filterColumn('company', function ($query, $keyword) {
+                        $query->where(function ($q) use ($keyword) {
+                            $q->whereHas('company', function ($sub) use ($keyword) {
+                                $sub->where('company_name', 'like', "%{$keyword}%");
+                            })->orWhereHas('department', function ($sub) use ($keyword) {
+                                $sub->where('department_name', 'like', "%{$keyword}%");
+                            })->orWhereHas('designation', function ($sub) use ($keyword) {
+                                $sub->where('designation_name', 'like', "%{$keyword}%");
+                            });
                         });
                     })
                     ->orderColumn('name', function ($query, $order) {
@@ -314,7 +337,7 @@ class EmployeeController extends Controller
                         'last_name' => 'required',
                         'staff_id' => 'required|alpha_num|unique:employees',
                         'email' => 'nullable|email|unique:users',
-                        'contact_no' => 'required|numeric|unique:users',
+                        'contact_no' => 'required|numeric|digits:10|unique:users',
                         'date_of_birth' => 'required',
                         'company_id' => 'required',
                         'department_id' => 'required',
@@ -339,10 +362,10 @@ class EmployeeController extends Controller
                         'esi_deduct_lop' => 'nullable|boolean',
                         'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
-                        'bank_name' => 'nullable',
-                        'account_number' => 'nullable',
-                        'ifsc_code' => 'nullable',
-                        'branch_name' => 'nullable',
+                        'bank_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
+                        'account_number' => 'nullable|numeric|digits_between:9,18',
+                        'ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+                        'branch_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
                         'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
@@ -360,6 +383,13 @@ class EmployeeController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
+                }
+
                 $data = [];
                 $data['first_name'] = $request->first_name;
                 $data['last_name'] = $request->last_name;
@@ -370,6 +400,7 @@ class EmployeeController extends Controller
                 $data['department_id'] = $request->department_id;
                 $data['company_id'] = $request->company_id;
                 $data['designation_id'] = $request->designation_id;
+                $data['reporting_to'] = $request->reporting_to ?: $request->reporting_head_id;
                 $data['office_shift_id'] = $request->office_shift_id;
 
                 $data['email'] = strtolower(trim($request->email));
@@ -401,6 +432,7 @@ class EmployeeController extends Controller
                 $user['old_emp_id'] = $request->old_emp_id ?? ''; //new
                 $user['on_site_attendance'] = $request->on_site_attendance; //new
                 $user['is_active'] = 1;
+                $user['userType'] = 'employee';
 
                 $photo = $request->profile_photo;
                 $file_name = null;
@@ -467,7 +499,7 @@ class EmployeeController extends Controller
                 ->toArray();
         }
         if (auth()->user()->can('view-details-employee')) {
-            $companies = Company::select('id', 'company_name')->get();
+            $companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
             $departments = department::select('id', 'department_name')
                 ->where('company_id', $employee->company_id)
                 ->get();
@@ -485,9 +517,15 @@ class EmployeeController extends Controller
             $countries = DB::table('countries')->select('id', 'name')->get();
             $document_types = DocumentType::where('company_id', $employee->company_id)->select('id', 'document_type')->get();
 
-            $education_levels = QualificationEducationLevel::where('company_id', $employee->company_id)->select('id', 'name')->get();
-            $language_skills = QualificationLanguage::where('company_id', $employee->company_id)->select('id', 'name')->get();
-            $general_skills = QualificationSkill::where('company_id', $employee->company_id)->select('id', 'name')->get();
+            $education_levels = QualificationEducationLevel::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
+            $language_skills = QualificationLanguage::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
+            $general_skills = QualificationSkill::where(function($q) use ($employee) {
+                $q->where('company_id', $employee->company_id)->orWhereNull('company_id');
+            })->select('id', 'name')->get();
 
             $roles = $this->getAssignableRoles($employee->company_id); //--new--
 
@@ -749,6 +787,7 @@ class EmployeeController extends Controller
                         'department_id',
                         'designation_id',
                         'office_shift_id',
+                        'reporting_to',
                         'location_id',
                         'status_id',
                         'marital_status',
@@ -761,6 +800,7 @@ class EmployeeController extends Controller
                         'zip_code',
                         'attendance_type',
                         'total_leave',
+                        'reporting_to',
                         'esic_number',
                         'pf_number',
                         'uan_number',
@@ -787,12 +827,13 @@ class EmployeeController extends Controller
                         'username' => 'required|unique:users,username,' . $employee,
                         'staff_id' => 'required|alpha_num|unique:employees,staff_id,' . $employee,
                         'email' => 'nullable|email|unique:users,email,' . $employee,
-                        'contact_no' => 'required|numeric|unique:users,contact_no,' . $employee,
+                        'contact_no' => 'required|numeric|digits:10|unique:users,contact_no,' . $employee,
                         'date_of_birth' => 'required',
                         'company_id' => 'required',
                         'department_id' => 'required',
                         'designation_id' => 'required',
                         'office_shift_id' => 'required',
+                        'reporting_to' => 'nullable|integer|exists:employees,id|not_in:' . $employee,
                         'role_users_id' => 'required',
                         'attendance_type' => 'required',
                         'total_leave' => 'numeric|min:0',
@@ -810,10 +851,10 @@ class EmployeeController extends Controller
                         'esi_deduct_lop' => 'nullable|boolean',
                         'esi_deduct_above_ceiling' => 'nullable|boolean',
                         'uan_number' => 'nullable|digits:12',
-                        'bank_name' => 'nullable',
-                        'account_number' => 'nullable',
-                        'ifsc_code' => 'nullable',
-                        'branch_name' => 'nullable',
+                        'bank_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
+                        'account_number' => 'nullable|numeric|digits_between:9,18',
+                        'ifsc_code' => ['nullable', 'string', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+                        'branch_name' => 'nullable|string|regex:/^[a-zA-Z\s]+$/',
                         'account_type' => 'nullable|in:Savings,Current',
                     ]
                 );
@@ -831,6 +872,13 @@ class EmployeeController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
+                }
+
                 $data = [];
                 $data['first_name'] = $request->first_name;
                 $data['last_name'] = $request->last_name;
@@ -840,7 +888,9 @@ class EmployeeController extends Controller
                 $data['department_id'] = $request->department_id;
                 $data['company_id'] = $request->company_id;
                 $data['designation_id'] = $request->designation_id;
+                $data['reporting_to'] = $request->reporting_to ?: $request->reporting_head_id;
                 $data['office_shift_id'] = $request->office_shift_id;
+                $data['reporting_to'] = $request->filled('reporting_to') ? (int) $request->reporting_to : null;
                 $data['status_id'] = $request->status_id;
                 $data['marital_status'] = $request->marital_status;
                 if ($request->joining_date) {
@@ -904,6 +954,7 @@ class EmployeeController extends Controller
                 $user['company_id'] = $request->company_id;
                 $user['contact_no'] = $request->contact_no;
                 $user['is_active'] = 1;
+                $user['userType'] = 'employee';
 
                 $existingEmployee = Employee::find($employee);
                 $previousCompanyId = $existingEmployee?->company_id;
@@ -966,6 +1017,13 @@ class EmployeeController extends Controller
 
                 if ($validator->fails()) {
                     return response()->json(['errors' => $validator->errors()->all()]);
+                }
+
+                $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                    return response()->json([
+                        'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
+                    ]);
                 }
 
                 DB::beginTransaction();
@@ -1179,6 +1237,89 @@ class EmployeeController extends Controller
         $this->setSuccessMessage(__('Imported Successfully'));
 
         return back();
+    }
+
+    public function importPreview(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls,csv|max:2048',
+        ]);
+
+        $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($request->file('file')->getRealPath());
+        $sheetData = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+
+        if (count($sheetData) < 2) {
+            $this->setErrorMessage(__('The uploaded file has no data rows.'));
+            return redirect()->back();
+        }
+
+        $rawHeaders = array_shift($sheetData);
+        $headers = array_map(function ($h) {
+            return strtolower(trim(preg_replace('/[^A-Za-z0-9]+/', '_', (string) $h), '_'));
+        }, $rawHeaders);
+
+        $rows = [];
+        foreach ($sheetData as $row) {
+            if (empty(array_filter($row, fn ($v) => $v !== null && $v !== ''))) {
+                continue;
+            }
+            $assoc = [];
+            foreach ($headers as $idx => $key) {
+                if ($key !== '') {
+                    $assoc[$key] = $row[$idx] ?? '';
+                }
+            }
+            $rows[] = $assoc;
+        }
+
+        $headers = array_values(array_filter($headers, fn ($h) => $h !== ''));
+
+        return view('employee.import_preview', compact('rows', 'headers'));
+    }
+
+    public function importConfirm(Request $request)
+    {
+        if (!env('USER_VERIFIED')) {
+            $this->setErrorMessage('This feature is disabled for demo!');
+            return redirect()->route('employees.import');
+        }
+
+        $rows = $request->input('rows', []);
+        if (empty($rows)) {
+            $this->setErrorMessage(__('No rows to import.'));
+            return redirect()->route('employees.import');
+        }
+
+        $importer = new UsersImport();
+        $rules = $importer->rules();
+        $errors = [];
+        $importedCount = 0;
+
+        foreach ($rows as $index => $row) {
+            $validator = Validator::make($row, $rules);
+            if ($validator->fails()) {
+                $errors[] = __('Row :row: :msg', [
+                    'row' => $index + 1,
+                    'msg' => implode(', ', $validator->errors()->all()),
+                ]);
+                continue;
+            }
+
+            $employee = $importer->model($row);
+            if ($employee) {
+                $employee->save();
+                $importedCount++;
+            }
+        }
+
+        if (!empty($errors)) {
+            return redirect()->route('employees.import')
+                ->with('error_message', implode(' | ', $errors))
+                ->with('success_message', $importedCount > 0 ? __(':count employees imported.', ['count' => $importedCount]) : null);
+        }
+
+        $this->setSuccessMessage(__(':count employees imported successfully.', ['count' => $importedCount]));
+        return redirect()->route('employees.import');
     }
 
     public function employeePDF($id)

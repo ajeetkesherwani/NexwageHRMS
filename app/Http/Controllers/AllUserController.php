@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Employee;
 use App\Models\Client;
 use App\Models\Role_User;
+use App\Models\Company;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
@@ -18,7 +19,9 @@ class AllUserController extends Controller {
         $logged_user = auth()->user();
 
         //$users = User::with('RoleUser')->orderByDesc('is_active');
-        $users = User::orderBy('is_active','desc')->get();
+        $users = $logged_user->company_id
+            ? User::whereIn('company_id', Company::accessibleIds($logged_user))->orderBy('is_active', 'desc')->get()
+            : User::orderBy('is_active', 'desc')->get();
 
         	if ($logged_user->can('view-user')){
                 if (request()->ajax()){

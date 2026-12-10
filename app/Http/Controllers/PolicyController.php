@@ -23,7 +23,7 @@ class PolicyController extends Controller {
 	{
 		$logged_user = auth()->user();
 		if($logged_user->company_id){
-			$companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+			$companies = Company::accessibleFor($logged_user)->where('is_active', 1)->select('id', 'company_name')->get();
 		} else {
 			$companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
@@ -32,7 +32,11 @@ class PolicyController extends Controller {
 
 		if (request()->ajax())
 		{
-			return datatables()->of(Policy::with('company')->get())
+			$policiesQuery = Policy::with('company');
+			if ($logged_user->company_id) {
+				$policiesQuery->where('company_id', $logged_user->company_id);
+			}
+			return datatables()->of($policiesQuery->get())
 				->setRowId(function ($policy)
 				{
 					return $policy->id;
