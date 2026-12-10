@@ -19,9 +19,7 @@ class AnnouncementController extends Controller {
 	{
 
 		$logged_user = auth()->user();
-		$companies = $logged_user->company_id
-			? Company::where('id', $logged_user->company_id)->select('id', 'company_name')->get()
-			: Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 
 		if (request()->ajax())
 		{

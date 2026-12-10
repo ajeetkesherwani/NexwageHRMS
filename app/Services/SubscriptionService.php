@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CompanySubscription;
+use App\Models\Company;
 use App\Models\SubscriptionPlan;
 use Carbon\Carbon;
 
@@ -34,11 +35,27 @@ class SubscriptionService
             return null;
         }
 
-        return CompanySubscription::with('plan')
+        $sub = CompanySubscription::with('plan')
             ->where('company_id', $companyId)
             ->where('status', 'active')
             ->latest('id')
             ->first();
+
+        if (!$sub) {
+            $branch = Company::find($companyId);
+            if ($branch && $branch->user_id) {
+                $owner = \App\Models\User::find($branch->user_id);
+                if ($owner && $owner->company_id && (int) $owner->company_id !== (int) $companyId) {
+                    $sub = CompanySubscription::with('plan')
+                        ->where('company_id', $owner->company_id)
+                        ->where('status', 'active')
+                        ->latest('id')
+                        ->first();
+                }
+            }
+        }
+
+        return $sub;
     }
 
     public static function effectiveEmployeeLimit(?int $companyId): ?int

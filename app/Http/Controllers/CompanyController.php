@@ -143,6 +143,7 @@ class CompanyController extends Controller
 			$data['company_type'] = $request->company_type;
 			$data['trading_name'] = $request->trading_name;
 			$data['registration_no'] = $request->registration_no;
+			$data['company_id'] = $logged_user->id;
 
 			// Contact Info
 			$data['contact_no'] = $request->contact_no;

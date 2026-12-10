@@ -70,7 +70,15 @@ class LeaveTypeController extends Controller
                 ->make(true);
         }
 
-        $companies = Company::select('id', 'company_name')->get();
+        // $companies = Company::select('id', 'company_name')->get();
+        $logged_user = auth()->user();
+        if ($logged_user->company_id) {
+            $companies = Company::accessibleIds($logged_user);
+        } else {
+            $companies = Company::where('user_id', $logged_user->id)
+                ->pluck('id')
+                ->toArray();
+        }
         
         $query = LeaveType::with('company');
         
