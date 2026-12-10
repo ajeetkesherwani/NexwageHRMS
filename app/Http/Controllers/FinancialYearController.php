@@ -12,12 +12,12 @@ class FinancialYearController extends Controller
     public function index(Request $request)
     {
         $logged_user = auth()->user();
-        if ($logged_user->type == "company") {
-            $companyIds = Company::accessibleFor($logged_user)
-                ->where('is_active', 1)
-                ->get(['id', 'company_name']);
+        if ($logged_user->company_id) {
+            $companyIds = Company::accessibleIds($logged_user);
         } else {
-            $companyIds = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
+            $companyIds = Company::where('user_id', $logged_user->id)
+                ->pluck('id')
+                ->toArray();
         }
         $financialYears = FinancialYear::whereIn('company_id', $companyIds)->orderBy('start_date', 'desc')->get();
         return view('financial_years.index', compact('financialYears'));
