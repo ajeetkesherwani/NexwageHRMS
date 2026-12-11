@@ -250,10 +250,10 @@
             $('#reviewModal').modal('show');
         });
 
-        $('.view-remarks-btn').on('click', function () {
-            var remarks = $(this).data('remarks');
-            if (!remarks) remarks = "No remarks available.";
-            alert(remarks); // simple alert for remarks, can be converted to sweetalert or modal
+        $(document).on('click', '.view-remarks-btn', function () {
+            var remarks = $(this).attr('data-remarks');
+            if (!remarks || !remarks.trim()) remarks = "No remarks available.";
+            alert(remarks);
         });
 
         $('.date').datepicker({

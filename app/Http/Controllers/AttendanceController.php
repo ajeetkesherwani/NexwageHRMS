@@ -1336,7 +1336,7 @@ class AttendanceController extends Controller {
 	public function updateAttendance(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
 		if ($logged_user->can('edit-attendance'))
 		{
 			if (request()->ajax())

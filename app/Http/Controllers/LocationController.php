@@ -90,7 +90,16 @@ class LocationController extends Controller
 						}),
 					],
 					'address1' => 'required',
-					'zip' => 'nullable|numeric',
+					'zip' => [
+						'nullable',
+						'numeric',
+						function ($attribute, $value, $fail) use ($request) {
+							$countryName = \App\Models\Country::where('id', $request->country)->value('name');
+							if ($countryName && stripos($countryName, 'india') !== false && strlen((string) $value) !== 6) {
+								$fail(__('Pincode must be exactly 6 digits for India.'));
+							}
+						},
+					],
 					'country' => 'required'
 				]
 			);
@@ -182,7 +191,16 @@ class LocationController extends Controller
 					],
 					'location_head' => 'nullable',
 					'address1' => 'required',
-					'zip' => 'nullable|numeric',
+					'zip' => [
+						'nullable',
+						'numeric',
+						function ($attribute, $value, $fail) use ($request) {
+							$countryName = \App\Models\Country::where('id', $request->country)->value('name');
+							if ($countryName && stripos($countryName, 'india') !== false && strlen((string) $value) !== 6) {
+								$fail(__('Pincode must be exactly 6 digits for India.'));
+							}
+						},
+					],
 					'country' => 'required'
 				]
 			);

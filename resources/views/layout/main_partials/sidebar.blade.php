@@ -1122,6 +1122,9 @@
                                 <i class="dripicons-checklist"></i><span>{{ __('Project Management') }}</span>
                             </a>
                             <ul id="Project_Management" class="collapse list-unstyled ">
+                                @can('view-client')
+                                    <li id="clients"><a href="{{ route('clients.index') }}">{{ __('Clients') }}</a></li>
+                                @endcan
                                 @if ($isSuperAdmin || \App\Services\SubscriptionService::hasModule($loggedUser->company_id, 'project'))
                                     @can('view-project')
                                         <li id="projects"><a

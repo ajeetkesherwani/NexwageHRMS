@@ -26,7 +26,21 @@ class ProjectController extends Controller {
 	{
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-		$clients = Client::select('id', 'first_name', 'last_name')->get(); //Correction
+		$clientsQuery = Client::select('id', 'first_name', 'last_name');
+		if ($logged_user->company_id) {
+			$companyIds = Company::accessibleIds($logged_user);
+			if ($logged_user->userType === 'company') {
+				$companyIds[] = $logged_user->company_id;
+			}
+			
+			$clientUserIds = \App\Models\User::whereIn('company_id', array_unique($companyIds))
+				->where('role_users_id', 3)
+				->pluck('id');
+			$clientsQuery->whereIn('id', $clientUserIds);
+		}
+		
+		$clients = $clientsQuery->get();
+		
 		if ($logged_user->can('view-project'))
 		{
 			if (request()->ajax())

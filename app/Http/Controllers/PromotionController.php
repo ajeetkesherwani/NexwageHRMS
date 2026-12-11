@@ -26,7 +26,15 @@ class PromotionController extends Controller {
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(Promotion::with('company', 'employee')->get())
+				$promotionsQuery = Promotion::with('company', 'employee');
+				if ($logged_user->company_id) {
+					$ids = Company::accessibleIds($logged_user);
+					if ($logged_user->userType === 'company') {
+						$ids[] = $logged_user->company_id;
+					}
+					$promotionsQuery->whereIn('company_id', array_unique($ids));
+				}
+				return datatables()->of($promotionsQuery->get())
 					->setRowId(function ($promotion)
 					{
 						return $promotion->id;

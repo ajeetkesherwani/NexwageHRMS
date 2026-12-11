@@ -26,8 +26,8 @@
                 <tr>
                     <td>{{ $fy->name }}</td>
                     <td>{{ $fy->company->company_name ?? '-' }}</td>
-                    <td>{{ $fy->start_date ? $fy->start_date->format('Y-m-d') : '' }}</td>
-                    <td>{{ $fy->end_date ? $fy->end_date->format('Y-m-d') : '' }}</td>
+                    <td>{{ $fy->start_date ? $fy->start_date->format('d-m-Y') : '' }}</td>
+                    <td>{{ $fy->end_date ? $fy->end_date->format('d-m-Y') : '' }}</td>
                     <td>
                         @if($fy->is_current)
                             <span class="badge badge-success">{{ __('Yes') }}</span>
