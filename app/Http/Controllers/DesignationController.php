@@ -31,7 +31,13 @@ class DesignationController extends Controller
 			{
 				$query = designation::with('company', 'department');
 
-				if ($logged_user->role_users_id == 11) {
+				if ($logged_user->userType === 'company') {
+					$branchIds = Company::accessibleIds($logged_user);
+					$query->where(function ($q) use ($branchIds, $logged_user) {
+						$q->whereIn('company_id', $branchIds)
+						  ->orWhere('createdById', $logged_user->id);
+					});
+				} elseif ($logged_user->userType === 'branch') {
 					$query->where('company_id', $logged_user->company_id);
 				} else {
 					$query->where('user_id', $logged_user->id);
@@ -112,6 +118,7 @@ class DesignationController extends Controller
 			$data['user_id'] = $logged_user->id;
 			$data['designation_name'] = $request->designation_name;
 			$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			$data ['department_id'] = $request->department_id;
 
 
@@ -185,6 +192,7 @@ class DesignationController extends Controller
 			if($request->company_id)
 			{
 				$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			}
 			if($request->department_id)
 			{

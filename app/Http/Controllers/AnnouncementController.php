@@ -15,12 +15,14 @@ use Illuminate\Support\Facades\Validator;
 
 class AnnouncementController extends Controller {
 
+	use \App\Http\traits\CompanyBranchScopeTrait;
+
 	public function index()
 	{
 
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-
+		// dd($logged_user);
 		if (request()->ajax())
 		{
 			if ($logged_user->role_users_id == 1)
@@ -29,9 +31,9 @@ class AnnouncementController extends Controller {
 			}
 			elseif ($logged_user->role_users_id == 11 && $logged_user->company_id)
 			{
-				$announcements = Announcement::with('company', 'department')
-					->where('company_id', $logged_user->company_id)
-					->latest();
+				$announcementsQuery = Announcement::with('company', 'department');
+				$this->applyCompanyBranchScope($announcementsQuery, $logged_user, true);
+				$announcements = $announcementsQuery->latest();
 			}
 			else
 			{
@@ -129,6 +131,7 @@ class AnnouncementController extends Controller {
 			$data['summary'] = $request->summary;
 			$data['description'] = $request->description;
 			$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			if($request->department_id != 0)
 			{
 				$data ['department_id'] = $request->department_id;

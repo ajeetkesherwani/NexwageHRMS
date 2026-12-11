@@ -11,7 +11,8 @@ class Company extends Model
 		$user = $user ?? auth()->user();
 		if ($user && $user->company_id) {
 			if ($user->userType === 'company') {
-				$query->where('user_id', $user->id);
+				$query->where('user_id', $user->id)
+					->where('id', '!=', $user->company_id);
 			} else {
 				$query->where('id', $user->company_id);
 			}

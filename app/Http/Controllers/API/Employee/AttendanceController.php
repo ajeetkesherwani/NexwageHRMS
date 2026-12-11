@@ -417,9 +417,21 @@ class AttendanceController extends Controller
         }
 
         $today = Carbon::today()->format('Y-m-d');
+        $companyIds = array_filter([$employee->company_id]);
+        if ($employee->company_id) {
+            $branch = \App\Models\Company::find($employee->company_id);
+            if ($branch && $branch->user_id) {
+                $parentCompanyId = \App\Models\User::where('id', $branch->user_id)->value('company_id');
+                if ($parentCompanyId) {
+                    $companyIds[] = $parentCompanyId;
+                }
+            }
+        }
+        $companyIds = array_values(array_unique($companyIds));
+
         $announcements = \App\Models\Announcement::where('is_active', 1)
-            ->where(function ($q) use ($employee) {
-                $q->where('company_id', $employee->company_id)
+            ->where(function ($q) use ($companyIds) {
+                $q->whereIn('company_id', $companyIds)
                     ->orWhereNull('company_id');
             })
             ->where(function ($q) use ($employee) {

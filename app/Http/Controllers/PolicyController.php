@@ -34,7 +34,15 @@ class PolicyController extends Controller {
 		{
 			$policiesQuery = Policy::with('company');
 			if ($logged_user->company_id) {
-				$policiesQuery->where('company_id', $logged_user->company_id);
+				if ($logged_user->userType === 'company') {
+					$branchIds = Company::accessibleIds($logged_user);
+					$policiesQuery->where(function ($q) use ($branchIds, $logged_user) {
+						$q->whereIn('company_id', $branchIds)
+						  ->orWhere('createdById', $logged_user->id);
+					});
+				} else {
+					$policiesQuery->where('company_id', $logged_user->company_id);
+				}
 			}
 			return datatables()->of($policiesQuery->get())
 				->setRowId(function ($policy)
@@ -94,7 +102,7 @@ class PolicyController extends Controller {
 		{
 			$validator = Validator::make($request->only('title', 'company_id', 'description'),
 				[
-					'title' => 'required|unique:policies,title,',
+					'title' => 'required',
 					'company_id' => 'required'
 				]
 			);
@@ -110,6 +118,7 @@ class PolicyController extends Controller {
 
 			$data['title'] = $request->title;
 			$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			$data ['description'] = $request->description;
 			$data['added_by'] = $logged_user->username;
 

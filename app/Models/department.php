@@ -10,7 +10,7 @@ class department extends Model
     use HasFactory;
 
 	protected $fillable = [
-		'user_id','department_name', 'company_id','department_head','is_active',
+		'user_id','department_name', 'company_id','createdById','department_head','is_active',
 	];
 
 	public function rootCompany(){

@@ -41,7 +41,7 @@
                         <label>{{__('Category')}} *</label>
                         <select name="category_id" class="form-control selectpicker" required>
                             @foreach($categories as $category)
-                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: $'.$category->expense_limit.')' : ''}}</option>
+                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: ₹'.$category->expense_limit.')' : ''}}</option>
                             @endforeach
                         </select>
                     </div>
@@ -89,7 +89,7 @@
                         <label>{{__('Category')}} *</label>
                         <select name="category_id" id="edit_category_id" class="form-control selectpicker" required>
                             @foreach($categories as $category)
-                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: $'.$category->expense_limit.')' : ''}}</option>
+                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: ₹'.$category->expense_limit.')' : ''}}</option>
                             @endforeach
                         </select>
                     </div>

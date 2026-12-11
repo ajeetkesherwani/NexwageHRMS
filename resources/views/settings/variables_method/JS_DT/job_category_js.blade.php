@@ -75,7 +75,7 @@ orderable: false
 'lengthMenu': [[10, 25, 50, -1], [10, 25, 50, "All"]],
 
 });
-new $.fn.dataTable.FixedHeader(table_table);
+if (table_table && table_table.settings && table_table.settings().length) { new $.fn.dataTable.FixedHeader(table_table); }
 
 $('#job_category_submit').on('click', function(event) {
 event.preventDefault();

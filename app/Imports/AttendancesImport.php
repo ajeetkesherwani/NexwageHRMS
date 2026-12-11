@@ -47,7 +47,9 @@ class AttendancesImport implements ToCollection,WithHeadingRow,ShouldQueue,WithC
                 $shift_out = new DateTime($employee->officeShift->$attendance_day_out);
             } catch (\Exception $e)
             {
-                dd ('Error In Shift In and Out Time');
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'file' => [__('Error in Shift In and Out Time. Please check the time format.')],
+                ]);
             }
 
             $employee_attendance_last = Attendance::where('attendance_date', $att_dt->format('Y-m-d'))

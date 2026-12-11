@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Policy extends Model
 {
 	protected $fillable = [
-		'title','description','company_id','added_by'
+		'title','description','company_id','createdById','added_by'
 	];
 
 	public function company(){

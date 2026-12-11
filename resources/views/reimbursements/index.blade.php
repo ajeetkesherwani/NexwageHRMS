@@ -284,7 +284,7 @@
 
                     var cat_options = '<option value="">{{__("Select Category")}}</option>';
                     $.each(response.categories, function (key, val) {
-                        var limitTxt = val.expense_limit ? '(Max: $' + val.expense_limit + ')' : '';
+                        var limitTxt = val.expense_limit ? '(Max: ₹' + val.expense_limit + ')' : '';
                         cat_options += '<option value="' + val.id + '">' + val.name + ' ' + limitTxt + '</option>';
                     });
                     $('select[name="category_id"]').html(cat_options).selectpicker('refresh');

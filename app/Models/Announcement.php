@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class Announcement extends Model
 {
 	protected $fillable = [
-		'title','start_date','end_date','summary','description','is_notify','company_id','department_id', 'is_active','added_by'
+		'title','start_date','end_date','summary','description','is_notify','company_id','createdById','department_id', 'is_active','added_by'
 	];
 
 	public function company(){

@@ -10,12 +10,16 @@ use Illuminate\Support\Facades\Validator;
 
 class PaymentMethodController {
 
+	use \App\Http\traits\CompanyBranchScopeTrait;
+
 	public function index()
 	{
 
 		if (request()->ajax())
 		{
-			$data = PaymentMethod::with('company:id,company_name')->select('id', 'method_name','payment_percentage','account_number', 'company_id')->get();
+			$query = PaymentMethod::with('company:id,company_name')->select('id', 'method_name','payment_percentage','account_number', 'company_id', 'createdById');
+			$this->applyCompanyBranchScope($query);
+			$data = $query->get();
 			return datatables()->of($data)
 				->addColumn('company', function ($data)
 				{
@@ -66,7 +70,10 @@ class PaymentMethodController {
 
 			if ($validator->fails())
 			{
-				return response()->json(['errors' => $validator->errors()->all()]);
+				if ($request->ajax()) {
+					return response()->json(['errors' => $validator->errors()->all()]);
+				}
+				return redirect()->back()->withErrors($validator)->withInput();
 			}
 
 			$data = [];
@@ -74,11 +81,15 @@ class PaymentMethodController {
 			$data['method_name'] = $request->get('method_name');
 			$data['payment_percentage'] = $request->get('payment_percentage') .'%';
 			$data['account_number'] = $request->get('account_number');
-			$data['company_id'] = $request->get('company_id');
+			$data['company_id'] = $request->get('company_id') ?: auth()->user()->company_id;
+			$data['createdById'] = auth()->id();
 
 			PaymentMethod::create($data);
 
-			return response()->json(['success' => __('Data Added successfully.')]);
+			if ($request->ajax()) {
+				return response()->json(['success' => __('Data Added successfully.')]);
+			}
+			return redirect()->back()->with('success_message', __('Data Added successfully.'));
 		}
 
 		return abort('403', __('You are not authorized'));
@@ -139,7 +150,10 @@ class PaymentMethodController {
 
 			if ($validator->fails())
 			{
-				return response()->json(['errors' => $validator->errors()->all()]);
+				if ($request->ajax()) {
+					return response()->json(['errors' => $validator->errors()->all()]);
+				}
+				return redirect()->back()->withErrors($validator)->withInput();
 			}
 
 			$data = [];

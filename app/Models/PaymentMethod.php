@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class PaymentMethod extends Model
 {
 	protected $fillable = [
-		'method_name','company_id','payment_percentage','account_number'
+		'method_name','company_id','createdById','payment_percentage','account_number'
 	];
 
 	public function company(){

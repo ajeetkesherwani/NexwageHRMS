@@ -36,7 +36,9 @@ class AttendancesImportDevice implements ToCollection, WithStartRow, ShouldQueue
                 $shift_out = new DateTime($employee->officeShift->$current_day_out);
             } catch (\Exception $e)
             {
-                dd ('Error In Shift In and Out Time');
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'file' => [__('Error in Shift In and Out Time. Please check the time format.')],
+                ]);
             }
             $employee_id = $employee->id;
             //getting the latest instance of employee_attendance

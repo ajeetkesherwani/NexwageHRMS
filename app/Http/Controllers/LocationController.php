@@ -24,7 +24,22 @@ class LocationController extends Controller
 		$employees = $employeesQuery->get();
 
 		if (request()->ajax()) {
-			return datatables()->of(location::with('Country:id,name', 'LocationHead:id,first_name,last_name')->where('user_id', $logged_user->id)->latest()->get())
+			$locationsQuery = location::with('Country:id,name', 'LocationHead:id,first_name,last_name');
+			if ($logged_user->userType === 'company') {
+				$branchUserIds = \App\Models\User::whereIn('company_id', \App\Models\Company::accessibleIds($logged_user))
+					->pluck('id')
+					->push($logged_user->id)
+					->unique()
+					->all();
+				$locationsQuery->whereIn('user_id', $branchUserIds);
+			} elseif ($logged_user->userType === 'branch' && $logged_user->company_id) {
+				$parentOwnerId = \App\Models\Company::where('id', $logged_user->company_id)->value('user_id');
+				$locationsQuery->whereIn('user_id', array_filter([$logged_user->id, $parentOwnerId]));
+			} else {
+				$locationsQuery->where('user_id', $logged_user->id);
+			}
+
+			return datatables()->of($locationsQuery->latest()->get())
 				->addColumn('country', function ($row) {
 					return $row->Country->name;
 				})
