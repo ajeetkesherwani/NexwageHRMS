@@ -520,7 +520,7 @@ class CompanyController extends Controller
 				}
 			}
 			if (!$placed) {
-				$groups['Other'][] = $perm;
+				// $groups['Other'][] = $perm;
 			}
 		}
 

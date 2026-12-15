@@ -17,7 +17,16 @@ class IndicatorController extends Controller
     {
         if ($request->ajax())
         {
-            $indicators = Indicator::with('designation:id,designation_name','company:id,company_name','department:id,department_name')->get();
+            $query = Indicator::with('designation:id,designation_name','company:id,company_name','department:id,department_name');
+            $logged_user = auth()->user();
+            if ($logged_user && $logged_user->company_id) {
+                $ids = Company::accessibleIds($logged_user);
+                if ($logged_user->userType === 'company') {
+                    $ids[] = $logged_user->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $indicators = $query->get();
 
             return DataTables::of($indicators)
                 ->setRowId(function ($row)
@@ -51,7 +60,7 @@ class IndicatorController extends Controller
                 ->make(true);
         }
 
-        $companies = Company::select('id','company_name')->get();
+        $companies = Company::accessibleFor(auth()->user())->select('id','company_name')->get();
 
         return view('performance.indicator.index',compact('companies'));
     }

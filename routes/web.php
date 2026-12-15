@@ -1053,6 +1053,7 @@ Route::group(['middleware' => ['XSS']], function () {
     });
 
     Route::prefix('dynamic_variable')->group(function () {
+        Route::post('leave_type/sync', [LeaveTypeController::class, 'syncBalances'])->name('leave_type.sync');
         Route::resource('leave_type', LeaveTypeController::class);
 
         Route::post('award_type/update', [AwardTypeController::class, 'update'])->name('award_type.update');

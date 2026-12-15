@@ -16,8 +16,17 @@ class AppraisalController extends Controller
     {
         if ($request->ajax())
         {
-            $appraisals = Appraisal::with('company:id,company_name','employee:id,first_name,last_name','department:id,department_name','designation:id,designation_name')
-                        ->orderBy('id','DESC')->get();
+            $query = Appraisal::with('company:id,company_name','employee:id,first_name,last_name','department:id,department_name','designation:id,designation_name')
+                        ->orderBy('id','DESC');
+            $logged_user = auth()->user();
+            if ($logged_user && $logged_user->company_id) {
+                $ids = Company::accessibleIds($logged_user);
+                if ($logged_user->userType === 'company') {
+                    $ids[] = $logged_user->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $appraisals = $query->get();
 
             return DataTables::of($appraisals)
                 ->setRowId(function ($row)
@@ -60,7 +69,7 @@ class AppraisalController extends Controller
                 ->make(true);
         }
 
-        $companies = Company::select('id','company_name')->get();
+        $companies = Company::accessibleFor(auth()->user())->select('id','company_name')->get();
 
         return view('performance.appraisal.index',compact('companies'));
     }

@@ -12,7 +12,15 @@ class SalaryVariableController extends Controller
     public function index(Request $request)
     {
         if ($request->ajax()) {
-            $data = SalaryVariable::with('company:id,company_name')->get();
+            $query = SalaryVariable::with('company:id,company_name');
+            if (auth()->check() && auth()->user()->company_id) {
+                $ids = \App\Models\Company::accessibleIds(auth()->user());
+                if (auth()->user()->userType === 'company') {
+                    $ids[] = auth()->user()->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $data = $query->get();
 
             return datatables()->of($data)
                 ->setRowId(function ($data) {

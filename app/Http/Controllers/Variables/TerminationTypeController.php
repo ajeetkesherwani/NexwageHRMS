@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Variables;
 
 
 use App\Models\TerminationType;
+use App\Models\Company;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -13,7 +14,16 @@ class TerminationTypeController {
 	public function index()
 	{
 		if (request()->ajax()) {
-			return datatables()->of(TerminationType::with('company:id,company_name')->select('id', 'company_id', 'termination_title')->get())
+			$query = TerminationType::with('company:id,company_name');
+            if (auth()->check() && auth()->user()->company_id) {
+                $ids = Company::accessibleIds(auth()->user());
+                if (auth()->user()->userType === 'company') {
+                    $ids[] = auth()->user()->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $data = $query->get();
+			return datatables()->of($data)
 				->setRowId(function ($termination_type)
 				{
 					return $termination_type->id;

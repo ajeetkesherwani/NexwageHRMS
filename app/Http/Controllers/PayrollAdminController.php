@@ -69,10 +69,11 @@ class PayrollAdminController extends Controller
     public function calculator(Request $request)
     {
         $this->authorizePayrollAdmin();
-        $companies = $this->accessibleBranchCompanies();
-        $companyId = $this->resolvePayrollCompanyId($request);
+        $companies = \App\Models\Company::accessibleFor(auth()->user())->where('is_active', 1)->orderBy('company_name')->get(['id', 'company_name']);
+        $companyId = $request->filled('company_id') ? (int) $request->input('company_id') : null;
+        $companyIds = $companyId ? [$companyId] : \App\Models\Company::accessibleIds(auth()->user());
 
-        $employees = Employee::when($companyId, fn($q) => $q->where('company_id', $companyId))
+        $employees = Employee::when(!empty($companyIds), fn($q) => $q->whereIn('company_id', $companyIds))
             ->where('is_active', 1)
             ->orderBy('first_name')
             ->get(['id', 'first_name', 'last_name', 'staff_id']);
@@ -172,7 +173,10 @@ class PayrollAdminController extends Controller
         $companyId = $this->resolvePayrollCompanyId($request);
         if ($companyId) {
             $employeeCompany = (int) Employee::where('id', $request->employee_id)->value('company_id');
-            if ($employeeCompany !== $companyId) {
+            $allowedIds = $request->filled('company_id')
+                ? [(int) $request->input('company_id')]
+                : \App\Models\Company::accessibleIds(auth()->user());
+            if (!in_array($employeeCompany, $allowedIds, true)) {
                 return response()->json(['errors' => [__('Employee does not belong to the selected branch.')]], 422);
             }
         }

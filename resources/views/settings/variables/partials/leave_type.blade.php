@@ -1,7 +1,12 @@
 <div class="container-fluid">
     <div class="card mb-0">
         <div class="card-body">
-            <h3 class="card-title">{{ __('Add Leave Type') }}</h3>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="card-title mb-0">{{ __('Add Leave Type') }}</h3>
+                <button type="button" id="sync_leave_balances_btn" class="btn btn-sm btn-outline-success">
+                    <i class="fa fa-refresh"></i> {{ __('Sync Leave Balances') }}
+                </button>
+            </div>
             <form method="post" id="leave_type_form" class="form-horizontal" novalidate>
                 @csrf
                 <div class="row">
@@ -431,3 +436,26 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+$(document).on('click', '#sync_leave_balances_btn', function () {
+    var $btn = $(this);
+    $btn.prop('disabled', true);
+    $.ajax({
+        url: "{{ route('leave_type.sync') }}",
+        method: "POST",
+        data: { _token: "{{ csrf_token() }}" },
+        success: function (res) {
+            alert(res.success || 'Leave balances synced successfully.');
+        },
+        error: function () {
+            alert('Failed to sync leave balances.');
+        },
+        complete: function () {
+            $btn.prop('disabled', false);
+        }
+    });
+});
+</script>
+@endpush
