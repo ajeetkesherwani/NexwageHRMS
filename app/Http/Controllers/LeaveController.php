@@ -44,7 +44,15 @@ class LeaveController extends Controller
                 $query->where('company_id', $defaultCompanyId);
             })
             ->get();
-        $leave = leave::with('employee', 'department', 'LeaveType')->orderBy('id', 'DESC')->get();
+        $leaveQuery = leave::with('employee', 'department', 'LeaveType')->orderBy('id', 'DESC');
+        if ($logged_user->company_id) {
+            $ids = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $ids[] = $logged_user->company_id;
+            }
+            $leaveQuery->whereIn('company_id', array_unique($ids));
+        }
+        $leave = $leaveQuery->get();
 
 
         if ($logged_user->can('view-leave')) {

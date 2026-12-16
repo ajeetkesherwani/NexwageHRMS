@@ -16,9 +16,11 @@ class AnnouncementPublished extends Notification
      *
      * @return void
      */
-    public function __construct()
+    public $announcement;
+
+    public function __construct($announcement = null)
     {
-        //
+        $this->announcement = $announcement;
     }
 
     /**
@@ -55,9 +57,13 @@ class AnnouncementPublished extends Notification
     public function toArray($notifiable)
     {
         return [
-            //
-			'data'=> __('A new announcement has been published'),
-			'link' => route('announcements.index'),
+            'announcement_id' => $this->announcement->id ?? null,
+            'title' => $this->announcement->title ?? __('New Announcement'),
+            'summary' => $this->announcement->summary ?? '',
+            'data' => $this->announcement
+                ? __('New announcement: :title', ['title' => $this->announcement->title])
+                : __('A new announcement has been published'),
+            'link' => route('announcements.index'),
         ];
     }
 }

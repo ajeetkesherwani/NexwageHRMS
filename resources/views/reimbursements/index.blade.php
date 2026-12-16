@@ -148,12 +148,12 @@
                                 aria-hidden="true"><i class="dripicons-cross"></i></span></button>
                     </div>
                     <div class="modal-body">
-                        @if(auth()->user()->role_users_id == 1)
+                        @if(auth()->user()->role_users_id == 1 || auth()->user()->userType === 'company')
                             <div class="form-group">
-                                <label>{{ __('Company') }} *</label>
+                                <label>{{ __('Branch') }} *</label>
                                 <select name="modal_company_tracker" id="modal_company_id" class="form-control selectpicker"
                                     data-live-search="true" required>
-                                    <option value="">{{ __('Select Company') }}</option>
+                                    <option value="">{{ __('Select Branch') }}</option>
                                     @foreach($companyData as $company)
                                         <option value="{{ $company->id }}" {{ $modal_company_id == $company->id ? 'selected' : '' }}>
                                             {{ $company->company_name }}</option>

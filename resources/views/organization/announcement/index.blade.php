@@ -491,6 +491,25 @@
         });
 
 
+        $(document).on('click', '.resend', function () {
+            var id = $(this).data('id');
+            var $btn = $(this);
+            $btn.prop('disabled', true);
+            $.ajax({
+                url: "{{ url('organization/announcements') }}/" + id + "/resend",
+                method: "POST",
+                data: { _token: "{{ csrf_token() }}" },
+                success: function (data) {
+                    if (data.success) {
+                        $('#general_result').html('<div class="alert alert-success">' + data.success + '</div>').slideDown(300).delay(4000).slideUp(300);
+                    }
+                },
+                complete: function () {
+                    $btn.prop('disabled', false);
+                }
+            });
+        });
+
         $(document).on('click', '.show_new', function () {
 
             var id = $(this).attr('id');

@@ -16,10 +16,11 @@ class ReimbursementAdminController extends Controller
         $logged_user = auth()->user();
 
         if ($logged_user->company_id) {
-            $companyIds = Company::where('id', $logged_user->company_id)
-                ->where('is_active', 1)
-                ->pluck('id')
-                ->toArray();
+            $companyIds = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $companyIds[] = (int) $logged_user->company_id;
+            }
+            $companyIds = array_values(array_unique($companyIds));
         } else {
             $companyIds = Company::where('user_id', $logged_user->id)
                 ->pluck('id')
@@ -34,16 +35,19 @@ class ReimbursementAdminController extends Controller
         }
 
         $query = Reimbursement::with(['employee', 'category']);
-        if ($company_id) {
-            $query->where('company_id', $company_id);
+        if ($request->filled('company_id')) {
+            $query->where('company_id', $request->company_id);
+        } elseif (!empty($companyIds)) {
+            $query->whereIn('company_id', $companyIds);
         }
 
         $reimbursements = $query->orderBy('id', 'desc')->get();
 
         // Fetch valid data for the modal based on the filtered company
         $modal_company_id = $company_id ?? (auth()->user()->company_id ?? Company::first()->id);
-        $employees = Employee::where('company_id', $modal_company_id)->where('is_active', 1)->select('id', 'first_name', 'last_name')->get();
-        $categories = ReimbursementCategory::where('company_id', $modal_company_id)->where('is_active', 1)->get();
+        $employees = Employee::whereIn('company_id', !empty($companyIds) ? $companyIds : [$modal_company_id])->where('is_active', 1)->select('id', 'first_name', 'last_name')->get();
+        $categoryCompanyIds = array_values(array_filter(array_unique(array_merge([$modal_company_id, auth()->user()->company_id], $companyIds))));
+        $categories = ReimbursementCategory::whereIn('company_id', $categoryCompanyIds)->where('is_active', 1)->get();
 
         return view('reimbursements.index', compact('reimbursements', 'employees', 'categories', 'modal_company_id', 'companyData'));
     }
@@ -67,12 +71,24 @@ class ReimbursementAdminController extends Controller
         $employee = Employee::findOrFail($request->employee_id);
         $category = ReimbursementCategory::findOrFail($request->category_id);
 
-        if ($employee->company_id != $category->company_id) {
+        $allowedCategoryCompanyIds = [$employee->company_id];
+        $empBranch = Company::find($employee->company_id);
+        if ($empBranch && $empBranch->user_id) {
+            $parentCompanyId = \App\Models\User::where('id', $empBranch->user_id)->value('company_id');
+            if ($parentCompanyId) {
+                $allowedCategoryCompanyIds[] = $parentCompanyId;
+            }
+        }
+        if (auth()->check() && auth()->user()->company_id) {
+            $allowedCategoryCompanyIds[] = auth()->user()->company_id;
+        }
+
+        if (!in_array((int) $category->company_id, array_map('intval', array_unique($allowedCategoryCompanyIds)), true)) {
             return response()->json(['message' => 'Employee and Category company mismatch.'], 422);
         }
 
         if ($category->expense_limit && $request->amount > $category->expense_limit) {
-            return response()->json(['message' => 'Amount exceeds the category limit of $' . $category->expense_limit], 422);
+            return response()->json(['message' => 'Amount exceeds the category limit of ₹' . $category->expense_limit], 422);
         }
 
         $receipt_file = null;
@@ -99,14 +115,14 @@ class ReimbursementAdminController extends Controller
 
     public function show($id)
     {
-        $company_id = session('company_id');
-        if (!$company_id && auth()->user()->role_users_id != 1) {
-            $company_id = auth()->user()->company_id;
-        }
-
+        $logged_user = auth()->user();
         $query = Reimbursement::with(['employee', 'category', 'approver'])->where('id', $id);
-        if ($company_id) {
-            $query->where('company_id', $company_id);
+        if ($logged_user->company_id) {
+            $ids = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $ids[] = (int) $logged_user->company_id;
+            }
+            $query->whereIn('company_id', array_values(array_unique($ids)));
         }
         $reimbursement = $query->firstOrFail();
 
@@ -115,14 +131,14 @@ class ReimbursementAdminController extends Controller
 
     public function updateStatus(Request $request, $id)
     {
-        $company_id = session('company_id');
-        if (!$company_id && auth()->user()->role_users_id != 1) {
-            $company_id = auth()->user()->company_id;
-        }
-
+        $logged_user = auth()->user();
         $query = Reimbursement::where('id', $id);
-        if ($company_id) {
-            $query->where('company_id', $company_id);
+        if ($logged_user->company_id) {
+            $ids = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $ids[] = (int) $logged_user->company_id;
+            }
+            $query->whereIn('company_id', array_values(array_unique($ids)));
         }
         $reimbursement = $query->firstOrFail();
 
@@ -134,8 +150,12 @@ class ReimbursementAdminController extends Controller
         $reimbursement->update([
             'status' => $request->status,
             'admin_remarks' => $request->admin_remarks,
-            'approved_by' => auth()->user()->id
+            'approved_by' => $logged_user->id
         ]);
+
+        if ($request->ajax()) {
+            return response()->json(['success' => 'Reimbursement status updated successfully.']);
+        }
 
         return redirect()->back()->with('success', 'Reimbursement status updated successfully.');
     }
@@ -147,7 +167,21 @@ class ReimbursementAdminController extends Controller
         // }
 
         $employees = Employee::where('company_id', $company_id)->where('is_active', 1)->select('id', 'first_name', 'last_name')->get();
-        $categories = ReimbursementCategory::where('company_id', $company_id)->where('is_active', 1)->select('id', 'name', 'expense_limit')->get();
+        $categoryCompanyIds = [$company_id];
+        $branch = Company::find($company_id);
+        if ($branch && $branch->user_id) {
+            $parentCompanyId = \App\Models\User::where('id', $branch->user_id)->value('company_id');
+            if ($parentCompanyId) {
+                $categoryCompanyIds[] = $parentCompanyId;
+            }
+        }
+        if (auth()->check() && auth()->user()->company_id) {
+            $categoryCompanyIds[] = auth()->user()->company_id;
+        }
+        $categories = ReimbursementCategory::whereIn('company_id', array_values(array_unique($categoryCompanyIds)))
+            ->where('is_active', 1)
+            ->select('id', 'name', 'expense_limit')
+            ->get();
 
         return response()->json([
             'employees' => $employees,

@@ -15,6 +15,18 @@ use Illuminate\Validation\Rule;
 
 class TaskController extends Controller {
 
+	public function projectEmployees(Request $request)
+	{
+		$project = Project::with('assignedEmployees:id,first_name,last_name')->find($request->project_id);
+		$output = '';
+		if ($project) {
+			foreach ($project->assignedEmployees as $emp) {
+				$output .= '<option value="' . $emp->id . '">' . e($emp->first_name . ' ' . $emp->last_name) . '</option>';
+			}
+		}
+		return $output;
+	}
+
 	/**
 	 * Display a listing of the resource.
 	 *
@@ -114,28 +126,49 @@ class TaskController extends Controller {
 		if ($logged_user->can('store-task'))
 		{
 			$assignedEmployeeIds = array_values(array_unique(array_map('intval', (array) $request->input('employee_id', []))));
+			if ($request->filled('primary_employee_id')) {
+				$primaryId = (int) $request->input('primary_employee_id');
+				if (!in_array($primaryId, $assignedEmployeeIds, true)) {
+					$assignedEmployeeIds[] = $primaryId;
+				}
+			}
 			$validator = Validator::make($request->all(),
 				[
 					'task_name' => 'required|string|max:191',
 					'company_id' => 'required|integer|exists:companies,id',
 					'project_id' => 'required|integer|exists:projects,id',
-					'employee_id' => 'required|array|min:1',
-					'employee_id.*' => 'required|integer|distinct|exists:employees,id',
-					'primary_employee_id' => ['required', 'integer', 'exists:employees,id', Rule::in($assignedEmployeeIds)],
+					'employee_id' => 'nullable|array',
+					'employee_id.*' => 'integer|distinct|exists:employees,id',
+					'primary_employee_id' => ['required', 'integer', 'exists:employees,id'],
 					'task_hour' => 'required|numeric',
 					'start_date' => 'required',
 					'end_date' => 'required|after_or_equal:start_date',
 				]
 			);
 			$validator->after(function ($validator) use ($request, $assignedEmployeeIds) {
-				$companyEmployeeCount = Employee::whereIn('id', $assignedEmployeeIds)
-					->where('company_id', $request->input('company_id'))
+				$allowedCompanyIds = array_values(array_filter(array_unique(array_merge(
+					[(int) $request->input('company_id')],
+					auth()->check() ? Company::accessibleIds(auth()->user()) : []
+				))));
+				$projectEmployeeIds = DB::table('employee_project')
+					->where('project_id', $request->input('project_id'))
+					->pluck('employee_id')
+					->map(fn ($id) => (int) $id)
+					->all();
+
+				$validEmployeeCount = Employee::whereIn('id', $assignedEmployeeIds)
+					->where(function ($q) use ($allowedCompanyIds, $projectEmployeeIds) {
+						$q->whereIn('company_id', $allowedCompanyIds);
+						if (!empty($projectEmployeeIds)) {
+							$q->orWhereIn('id', $projectEmployeeIds);
+						}
+					})
 					->where('is_active', 1)
 					->whereNull('exit_date')
 					->count();
 
-				if ($companyEmployeeCount !== count($assignedEmployeeIds)) {
-					$validator->errors()->add('employee_id', __('All assigned employees must belong to the selected company.'));
+				if ($validEmployeeCount !== count($assignedEmployeeIds)) {
+					$validator->errors()->add('employee_id', __('All assigned employees must belong to the selected branch.'));
 				}
 			});
 

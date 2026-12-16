@@ -632,6 +632,13 @@ class PayrollController extends Controller {
 					$data['payslip_key']    = Str::random('20');
 					$data['payslip_number'] = mt_rand(1000000000,9999999999);
 					$data['payment_type']   = $request->payslip_type;
+					$salaryValidator = \Illuminate\Support\Facades\Validator::make($request->only('net_salary'), [
+						'net_salary' => 'required|numeric|min:0|max:99999999',
+					]);
+					if ($salaryValidator->fails()) {
+						return response()->json(['errors' => $salaryValidator->errors()->all()], 422);
+					}
+
 					$data['basic_salary']   = $request->basic_salary;
 					$data['allowances']     = $allowances;
 					$data['commissions']    = $employee->commissions;

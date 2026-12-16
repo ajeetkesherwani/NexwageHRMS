@@ -23,7 +23,7 @@
                     <li>Attendance Type must be general / ip_based.</li>
                     <li>You must follow the file, otherwise you will get an error while importing the file.</li>
                 </ul>
-                    action="{{ route('employees.importPreview') }}" name="import_employee" id="import_employee"
+                <form action="{{ route('employees.importPreview') }}" name="import_employee" id="import_employee"
                     autocomplete="off" enctype="multipart/form-data" method="post" accept-charset="utf-8">
                     @csrf
                     <div class="row">

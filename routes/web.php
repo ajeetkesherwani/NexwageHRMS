@@ -642,6 +642,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('designations/delete/selected', [DesignationController::class, 'delete_by_selection'])->name('mass_delete_designations');
 
         Route::post('announcements/update', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::post('announcements/{id}/resend', [AnnouncementController::class, 'resend'])->name('announcements.resend');
         Route::resource('announcements', AnnouncementController::class)->except([
             'destroy',
             'create',
@@ -926,6 +927,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('projects/{project}/tasks', [ProjectTaskController::class, 'index'])->name('project_tasks.index');
         Route::post('projects/store_tasks/{project}', [ProjectTaskController::class, 'store'])->name('project_tasks.store');
+        Route::post('project_employees', [TaskController::class, 'projectEmployees'])->name('tasks.project_employees');
         Route::get('projects/{id}/delete_tasks', [ProjectTaskController::class, 'destroy'])->name('project_tasks.destroy');
 
         Route::get('projects/bug_status', [ProjectBugController::class, 'default'])->name('bug_status.default');

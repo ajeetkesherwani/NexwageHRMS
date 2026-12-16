@@ -22,6 +22,10 @@ class AuthController extends Controller
         $validator = Validator::make($request->all(), [
             'username' => 'required|exists:users,username',
             'password' => 'required|string',
+            'fcm_token' => 'nullable|string|max:1024',
+            'device_id' => 'nullable|string|max:191',
+            'device_model' => 'nullable|string|max:191',
+            'device_modal' => 'nullable|string|max:191',
         ]);
         if ($validator->fails()) {
             return response()->json([
@@ -51,9 +55,19 @@ class AuthController extends Controller
             ], 401);
         }
 
-        // 4. Update login timestamps (Consistency with existing system)
+        // 4. Update login timestamps and device/FCM info
         $user->last_login_date = Carbon::now()->toDateTimeString();
         $user->last_login_ip = $request->ip();
+        if ($request->filled('fcm_token')) {
+            $user->fcm_token = $request->input('fcm_token');
+        }
+        if ($request->filled('device_id')) {
+            $user->device_id = $request->input('device_id');
+        }
+        $deviceModel = $request->input('device_model') ?? $request->input('device_modal');
+        if (!empty($deviceModel)) {
+            $user->device_model = $deviceModel;
+        }
         $user->save();
 
         // 5. Generate API Token (Sanctum)

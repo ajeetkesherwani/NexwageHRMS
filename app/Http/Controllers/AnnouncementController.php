@@ -73,6 +73,8 @@ class AnnouncementController extends Controller {
 				{
 					$button = '<button type="button" name="show" id="' . $data->id . '" class="show_new btn btn-success btn-sm"><i class="dripicons-preview"></i></button>';
 					$button .= '&nbsp;&nbsp;';
+					$button .= '<button type="button" data-id="' . $data->id . '" class="resend btn btn-info btn-sm" title="' . __('Resend') . '"><i class="dripicons-broadcast"></i></button>';
+					$button .= '&nbsp;&nbsp;';
 					if (auth()->user()->can('edit-announcement'))
 					{
 						$button .= '<button type="button" name="edit" id="' . $data->id . '" class="edit btn btn-primary btn-sm"><i class="dripicons-pencil"></i></button>';
@@ -141,28 +143,76 @@ class AnnouncementController extends Controller {
 			}
 			$data['added_by'] = $logged_user->username;
 			$data['is_notify'] = $request->is_notify;
+			$data['is_active'] = 1;
 
 
-			Announcement::create($data);
+			$announcement = Announcement::create($data);
 
 			if ($data['department_id'] == null)
 			{
-				$employee_id = Employee::where('company_id',$data ['company_id'])->where('is_active',1)->pluck('id');
-				$notifiable = User::whereIntegerInRaw('id',$employee_id)->get();
+				$targetCompanyIds = [$data['company_id']];
+				if ($logged_user->userType === 'company' && (int) $data['company_id'] === (int) $logged_user->company_id) {
+					$targetCompanyIds = array_unique(array_merge($targetCompanyIds, Company::accessibleIds($logged_user)));
+				}
+				$employee_id = Employee::whereIn('company_id', $targetCompanyIds)->where('is_active', 1)->pluck('id');
+				$notifiable = User::whereIntegerInRaw('id', $employee_id)->get();
 			}
 			else
 			{
-				$employee_id = Employee::where('department_id',$data ['department_id'])->where('is_active',1)->pluck('id');
-				$notifiable = User::whereIntegerInRaw('id',$employee_id)->get();
+				$employee_id = Employee::where('department_id', $data['department_id'])->where('is_active', 1)->pluck('id');
+				$notifiable = User::whereIntegerInRaw('id', $employee_id)->get();
 			}
 
-			Notification::send($notifiable,new AnnouncementPublished());
+			if ($notifiable->isNotEmpty()) {
+				Notification::send($notifiable, new AnnouncementPublished($announcement));
+				app(\App\Services\FcmPushService::class)->sendToUsers(
+					$notifiable,
+					$announcement->title,
+					$announcement->summary ?: __('New announcement published'),
+					['type' => 'announcement', 'announcement_id' => $announcement->id]
+				);
+			}
 
 			return response()->json(['success' => __('Data Added successfully.')]);
 		}
 
 		return response()->json(['success' => __('You are not authorized')]);
 
+	}
+
+	public function resend($id)
+	{
+		$announcement = Announcement::findOrFail($id);
+
+		if ($announcement->department_id) {
+			$employeeIds = Employee::where('department_id', $announcement->department_id)
+				->where('is_active', 1)
+				->pluck('id');
+		} else {
+			$targetCompanyIds = array_filter([$announcement->company_id]);
+			$companyUser = User::where('company_id', $announcement->company_id)->where('userType', 'company')->first();
+			if ($companyUser) {
+				$targetCompanyIds = array_unique(array_merge($targetCompanyIds, Company::accessibleIds($companyUser)));
+			}
+			$employeeIds = Employee::whereIn('company_id', $targetCompanyIds)
+				->where('is_active', 1)
+				->pluck('id');
+		}
+
+		$notifiable = User::whereIntegerInRaw('id', $employeeIds)->get();
+		if ($notifiable->isNotEmpty()) {
+			Notification::send($notifiable, new AnnouncementPublished($announcement));
+			app(\App\Services\FcmPushService::class)->sendToUsers(
+				$notifiable,
+				$announcement->title,
+				$announcement->summary ?: __('New announcement published'),
+				['type' => 'announcement', 'announcement_id' => $announcement->id]
+			);
+		}
+
+		return response()->json([
+			'success' => __('Announcement resent to :count employee(s).', ['count' => $notifiable->count()]),
+		]);
 	}
 
 
