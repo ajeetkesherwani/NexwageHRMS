@@ -544,14 +544,14 @@
 
                             <!-- @can('view-mail-setting')
     <li id="mail_setting"><a
-                                                                                                                                                                                    href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
-                                                                                                                                                                        </li>
+                                                                                                                                                                                                    href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
+                                                                                                                                                                                        </li>
 @endcan -->
 
                             <!-- @can('access-language')
     <li id="language_switch"><a
-                                                                                                                                                                                    href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
-                                                                                                                                                                        </li>
+                                                                                                                                                                                                    href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
+                                                                                                                                                                                        </li>
 @endcan -->
 
                             @can('access-variable_type')
@@ -638,7 +638,7 @@
                             @endif
                             @if ($isSuperAdmin || $loggedUser->canAny(['view-expense_categories', 'expense-categories']))
                                 <li id="reimbursement_categories"><a
-                                        href="{{ url('reimbursement_categories') }}">{{ __('Expense Categories') }}</a>
+                                        href="{{ url('reimbursement_categories') }}">{{ __('Reimbursements Categories') }}</a>
                                 </li>
                             @endif
                         </ul>
@@ -737,7 +737,7 @@
                             <a href="#Timesheets" aria-expanded="false" data-toggle="collapse">
                                 <i class="dripicons-clock"></i><span>{{ trans('file.Timesheets') }}</span></a>
                             <ul id="Timesheets" class="collapse list-unstyled ">
-                                @can('view-attendance')
+                                {{-- @can('view-attendance')
                                     <li id="attendance"><a
                                             href="{{ route('attendances.index') }}">{{ trans('file.Attendances') }}</a>
                                     </li>
@@ -747,7 +747,7 @@
                                     <li id="monthly_attendance"><a href="{{ route('monthly_attendances.index') }}">
                                             {{ __('Monthly Attendances') }}</a>
                                     </li>
-                                @endcan
+                                @endcan --}}
 
                                 @can('edit-attendance')
                                     <li id="update_attendance"><a href="{{ route('update_attendances.index') }}">
@@ -968,14 +968,15 @@
                                         href="{{ route('hrms.library.index') }}">{{ __('Document Library (Versions)') }}</a>
                                 </li>
                             @endcan
+                            @can('assets')
+                                <li><a href="{{ route('assets.index') }}">{{ __('Assets') }}</a></li>
+                            @endcan
                             @can('manage-asset-assignments')
                                 <li><a
                                         href="{{ route('hrms.asset_assignments.index') }}">{{ __('Asset Assignment & Return') }}</a>
                                 </li>
                             @endcan
-                            @can('assets')
-                                <li><a href="{{ route('assets.index') }}">{{ __('Assets') }}</a></li>
-                            @endcan
+
                             @can('view-expiry-tracker')
                                 <li><a
                                         href="{{ route('hrms.expiry.index') }}">{{ __('Expiry & Renewal Reminders') }}</a>
@@ -1123,7 +1124,8 @@
                             </a>
                             <ul id="Project_Management" class="collapse list-unstyled ">
                                 @can('view-client')
-                                    <li id="clients"><a href="{{ route('clients.index') }}">{{ __('Clients') }}</a></li>
+                                    <li id="clients"><a href="{{ route('clients.index') }}">{{ __('Clients') }}</a>
+                                    </li>
                                 @endcan
                                 @if ($isSuperAdmin || \App\Services\SubscriptionService::hasModule($loggedUser->company_id, 'project'))
                                     @can('view-project')

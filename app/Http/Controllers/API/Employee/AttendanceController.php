@@ -326,7 +326,7 @@ class AttendanceController extends Controller
                 'name' => $employee->manager->first_name . ' ' . $employee->manager->last_name,
                 'email' => $employee->manager->email,
                 'phone' => $employee->manager->contact_no,
-                'designation' => $employee->manager->designation->name,
+                'designation' => $employee->manager->designation?->designation_name,
             ];
         }
 
@@ -366,7 +366,7 @@ class AttendanceController extends Controller
         }
 
         // Fetch active announcements applicable to this employee
-        $announcements = \App\Models\Announcement::where('is_active', 1)
+        $announcements = \App\Models\Announcement::query()
             ->where(function ($q) use ($employee) {
                 $q->where('company_id', $employee->company_id)
                     ->orWhereNull('company_id');
@@ -429,7 +429,7 @@ class AttendanceController extends Controller
         }
         $companyIds = array_values(array_unique($companyIds));
 
-        $announcements = \App\Models\Announcement::where('is_active', 1)
+        $announcements = \App\Models\Announcement::query()
             ->where(function ($q) use ($companyIds) {
                 $q->whereIn('company_id', $companyIds)
                     ->orWhereNull('company_id');

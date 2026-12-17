@@ -875,6 +875,7 @@ Route::group(['middleware' => ['XSS']], function () {
     });
 
     Route::post('assets/update', [AssetController::class, 'update'])->name('assets.update');
+    Route::post('assets/categories-by-branch', [AssetController::class, 'categoriesByBranch'])->name('assets.categories_by_branch');
     Route::resource('assets', AssetController::class)->except(['destroy', 'create', 'update']);
     Route::get('assets/{id}/delete', [AssetController::class, 'destroy'])->name('assets.destroy');
     Route::get('assets/download', [AssetController::class, 'download'])->name('assets.download');
@@ -909,6 +910,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('projects/{project}/assigned', [EmployeeAssignedController::class, 'employeeProjectAssigned'])->name('projects.assigned');
 
         Route::post('projects/update', [ProjectController::class, 'update'])->name('projects.update');
+        Route::post('projects/clients-by-branch', [ProjectController::class, 'clientsByBranch'])->name('projects.clients_by_branch');
         Route::resource('projects', ProjectController::class)->except(['destroy', 'create', 'update']);
         Route::get('projects/{id}/delete', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::get('projects/{id}/calendarable', [ProjectController::class, 'calendarableDetails'])->name('projects.calendarable');

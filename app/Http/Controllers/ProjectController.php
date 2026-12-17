@@ -17,6 +17,23 @@ use Illuminate\Support\Facades\Validator;
 
 class ProjectController extends Controller {
 
+	public function clientsByBranch(Request $request)
+	{
+		$clientUserIds = \App\Models\User::where('company_id', $request->company_id)
+			->where('role_users_id', 3)
+			->pluck('id');
+		$clients = Client::whereIn('id', $clientUserIds)
+			->select('id', 'first_name', 'last_name')
+			->orderBy('first_name')
+			->get();
+
+		$output = '<option value="">' . __('Selecting', ['key' => trans('file.Client')]) . '...</option>';
+		foreach ($clients as $client) {
+			$output .= '<option value="' . $client->id . '">' . e(trim($client->first_name . ' ' . $client->last_name)) . '</option>';
+		}
+		return $output;
+	}
+
 	/**
 	 * Display a listing of the resource.
 	 *

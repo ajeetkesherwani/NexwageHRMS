@@ -20,7 +20,18 @@ class ClientController extends Controller {
 			$countries = DB::table('countries')->select('id', 'name')->get();
 			if (request()->ajax())
 			{
-				return datatables()->of(client::latest()->get())
+				$clientsQuery = client::latest();
+				if ($logged_user->company_id) {
+					$ids = \App\Models\Company::accessibleIds($logged_user);
+					if ($logged_user->userType === 'company') {
+						$ids[] = $logged_user->company_id;
+					}
+					$clientUserIds = User::whereIn('company_id', array_unique($ids))
+						->where('role_users_id', 3)
+						->pluck('id');
+					$clientsQuery->whereIn('id', $clientUserIds);
+				}
+				return datatables()->of($clientsQuery->get())
 					->setRowId(function ($client)
 					{
 						return $client->id;
@@ -92,7 +103,9 @@ class ClientController extends Controller {
 			$user_data['is_active'] = $request->filled('is_active') ? $request->is_active : 1;
 			$user_data['role_users_id'] = 3;
 			$user_data['userType'] = 'client';
-			if (auth()->check() && auth()->user()->company_id) {
+			if ($request->filled('company_id')) {
+				$user_data['company_id'] = $request->company_id;
+			} elseif (auth()->check() && auth()->user()->company_id) {
 				$user_data['company_id'] = auth()->user()->company_id;
 			}
 
@@ -113,6 +126,9 @@ class ClientController extends Controller {
 			}
 
 			$data['first_name'] = $request->first_name;
+			if ($request->filled('company_id')) {
+				$user_data['company_id'] = $request->company_id;
+			}
 			$data['last_name'] = $request->last_name;
 			$data ['company_name'] = $request->company_name;
 			$data ['website'] = $request->website;
@@ -154,7 +170,7 @@ class ClientController extends Controller {
 		{
 			$data = client::findOrFail($id);
 
-			return response()->json(['data' => $data,'login_type'=> $data->user->login_type]);
+			return response()->json(['data' => $data, 'login_type' => $data->user->login_type, 'company_id' => $data->user->company_id]);
 		}
 	}
 
@@ -231,6 +247,9 @@ class ClientController extends Controller {
 			}
 
 			$data['first_name'] = $request->first_name;
+			if ($request->filled('company_id')) {
+				$user_data['company_id'] = $request->company_id;
+			}
 			$data['last_name'] = $request->last_name;
 			$data ['company_name'] = $request->company_name;
 			$data ['website'] = $request->website;

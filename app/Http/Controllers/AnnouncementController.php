@@ -143,7 +143,6 @@ class AnnouncementController extends Controller {
 			}
 			$data['added_by'] = $logged_user->username;
 			$data['is_notify'] = $request->is_notify;
-			$data['is_active'] = 1;
 
 
 			$announcement = Announcement::create($data);

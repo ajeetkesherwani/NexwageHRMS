@@ -18,8 +18,12 @@ class LocationController extends Controller
 		// dd($logged_user);
 		$countries = \DB::table('countries')->select('id', 'name')->get();
 		$employeesQuery = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL);
-		if (auth()->check() && auth()->user()->company_id) {
-			$employeesQuery->where('company_id', auth()->user()->company_id);
+		if ($logged_user && $logged_user->company_id) {
+			$ids = \App\Models\Company::accessibleIds($logged_user);
+			if ($logged_user->userType === 'company') {
+				$ids[] = $logged_user->company_id;
+			}
+			$employeesQuery->whereIn('company_id', array_unique($ids));
 		}
 		$employees = $employeesQuery->get();
 

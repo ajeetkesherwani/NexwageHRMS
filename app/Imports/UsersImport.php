@@ -41,12 +41,20 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
         $department = $company ? department::where('department_name', $department_name)->where('company_id', $company->id)->select('id')->first() : null;
         $designation = ($company && $department) ? designation::where('designation_name', $designation_name)->where('company_id', $company->id)->where('department_id', $department->id)->select('id')->first() : null;
         $office_shift = $company ? office_shift::where('name', $shift_name)->where('company_id', $company->id)->select('id')->first() : null;
-        $role = Role::where('name', $role_name)->select('id')->first();
+        $role = ($company ? Role::where('name', $role_name)->where('company_id', $company->id)->select('id')->first() : null)
+            ?? Role::where('name', $role_name)->select('id')->first();
 
         $phone = $row['phone'] ?? $row['contact_no'] ?? null;
         $staffId = $row['empl_id'] ?? $row['staff_id'] ?? null;
         $joiningDate = $row['date_of_joining'] ?? $row['joining_date'] ?? null;
         $dob = $row['dob'] ?? $row['date_of_birth'] ?? null;
+        $panNumber = $row['pannumber'] ?? $row['pan_number'] ?? null;
+        $aadhaarNumber = $row['aadhar_numner'] ?? $row['aadhaar_number'] ?? $row['aadhar_number'] ?? null;
+        $uanNumber = $row['uan_number'] ?? null;
+        $esicNumber = $row['esic_number'] ?? null;
+        $taxRegimeRaw = $row['taxregim'] ?? $row['tax_regime'] ?? null;
+        $taxRegime = $taxRegimeRaw !== null && $taxRegimeRaw !== '' ? strtolower(trim((string) $taxRegimeRaw)) : null;
+
         $onSite = $row['on_site_attendance'] ?? 0;
         if (is_string($onSite)) {
             $onSite = in_array(strtolower(trim($onSite)), ['1', 'yes', 'true', 'y'], true) ? 1 : 0;
@@ -65,6 +73,9 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 			'is_active'=> 1,
 			'on_site_attendance'=> (int) $onSite,
 		]);
+		if ($role) {
+			$user->syncRoles([$role->id]);
+		}
 
 		return new Employee([
 			'id' => $user->id,
@@ -82,10 +93,15 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 			'office_shift_id'=> $office_shift?->id,
 			'role_users_id'=> $role?->id ?? 2,
 			'userType' => 'employee',
-            'pan_number' => $row['pannumber'] ?? $row['pan_number'] ?? null,
-            'uan_number' => $row['uan_number'] ?? null,
-            'esic_number' => $row['esic_number'] ?? null,
-            'tax_regime' => $row['taxregim'] ?? $row['tax_regime'] ?? null,
+            'pan_number' => $panNumber,
+            'encrypted_pan_number' => $panNumber,
+            'aadhaar_number' => $aadhaarNumber,
+            'encrypted_aadhaar_number' => $aadhaarNumber,
+            'uan_number' => $uanNumber,
+            'encrypted_uan_number' => $uanNumber,
+            'esic_number' => $esicNumber,
+            'encrypted_esic_number' => $esicNumber,
+            'tax_regime' => $taxRegime,
             'is_active'=> 1,
 		]);
 	}

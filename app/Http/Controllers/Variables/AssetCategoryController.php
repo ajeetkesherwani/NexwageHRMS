@@ -16,7 +16,15 @@ class AssetCategoryController {
         {
             if (request()->ajax())
             {
-                $data = AssetCategory::with('company:id,company_name')->select('id', 'category_name', 'company_id')->get();
+                $query = AssetCategory::with('company:id,company_name')->select('id', 'category_name', 'company_id');
+                if (auth()->check() && auth()->user()->company_id) {
+                    $ids = \App\Models\Company::accessibleIds(auth()->user());
+                    if (auth()->user()->userType === 'company') {
+                        $ids[] = auth()->user()->company_id;
+                    }
+                    $query->whereIn('company_id', array_unique($ids));
+                }
+                $data = $query->get();
                 return datatables()->of($data)
                     ->addColumn('company', function ($data)
                     {
@@ -59,7 +67,12 @@ class AssetCategoryController {
 		{
 			$validator = Validator::make($request->only('category_name'),
 				[
-					'category_name' => 'required|unique:asset_categories',
+					'category_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('asset_categories', 'category_name')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id') ?: auth()->user()->company_id);
+						}),
+					],
 				]
 
 			);
