@@ -22,7 +22,7 @@ class CalendarableController extends Controller {
 		$logged_user = auth()->user();
 		if ($logged_user->can('view-calendar'))
 		{
-			$companies = Company::select('id', 'company_name')->get();
+			$companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
 			$leave_types = LeaveType::select('id', 'leave_type', 'allocated_day')->get();
 			$travel_types = TravelType::select('id', 'arrangement_type')->get();
 			$training_types = TrainingType::select('id', 'type')->get();

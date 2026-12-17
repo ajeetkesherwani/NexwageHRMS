@@ -42,7 +42,7 @@ class EmployeeController extends Controller
 
     protected function getEmployees($request, $currentDate)
     {
-        $query = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name')
+        $query = Employee::with('user:id,profile_photo,username', 'company:id,company_name', 'department:id,department_name', 'designation:id,designation_name', 'officeShift:id,name', 'manager:id,first_name,last_name')
             ->where('is_active', 1)
             ->where(function ($query) use ($currentDate) {
                 $query->whereNull('exit_date')
@@ -169,6 +169,7 @@ class EmployeeController extends Controller
             $roles = $this->getAssignableRoles($logged_user->company_id ?: null);
             $currentDate = date('Y-m-d');
 
+            
             if (request()->ajax()) {
                 $employees = $this->getEmployees($request, $currentDate);
                 return datatables()->of($employees)
@@ -223,10 +224,11 @@ class EmployeeController extends Controller
                         $email = "<i class='fa fa-envelope text-muted' title='Email'></i> " . $row->email;
                         $contact_no = "<i class='text-muted fa fa-phone' title='Phone'></i> " . $row->contact_no;
                         $whatsapp_id = "<i class='text-muted fa fa-whatsapp' title='Whats App'></i> " . $row->contact_no;
+                        $reportingHead = $row->manager ? trim($row->manager->first_name . ' ' . $row->manager->last_name) : '-';
+                        $reporting = "<span>" . __('Reporting Head') . ": " . e($reportingHead) . "</span>";
 
-                        return $email . '<br>' . $contact_no . '<br>' . $whatsapp_id;
+                        return $email . '<br>' . $contact_no . '<br>' . $whatsapp_id . '<br>' . $reporting;
                     })
-
                     ->addColumn('action', function ($data) {
                         $button = '';
                         if (auth()->user()->can('view-details-employee')) {
@@ -769,7 +771,6 @@ class EmployeeController extends Controller
     public function infoUpdate(Request $request, $employee)
     {
         $logged_user = auth()->user();
-        // dd($request->all());
         if ($logged_user->can('modify-details-employee')) {
             if (request()->ajax()) {
                 $validator = Validator::make(
@@ -888,9 +889,9 @@ class EmployeeController extends Controller
                 $data['department_id'] = $request->department_id;
                 $data['company_id'] = $request->company_id;
                 $data['designation_id'] = $request->designation_id;
-                $data['reporting_to'] = $request->reporting_to ?: $request->reporting_head_id;
+                $reportingVal = $request->input('reporting_to') ?? $request->input('reporting_head_id');
+                $data['reporting_to'] = !empty($reportingVal) ? (int) $reportingVal : null;
                 $data['office_shift_id'] = $request->office_shift_id;
-                $data['reporting_to'] = $request->filled('reporting_to') ? (int) $request->reporting_to : null;
                 $data['status_id'] = $request->status_id;
                 $data['marital_status'] = $request->marital_status;
                 if ($request->joining_date) {
@@ -1273,8 +1274,16 @@ class EmployeeController extends Controller
         }
 
         $headers = array_values(array_filter($headers, fn ($h) => $h !== ''));
+        $rules = (new UsersImport())->rules();
+        $rowErrors = [];
+        foreach ($rows as $index => $row) {
+            $validator = Validator::make($row, $rules);
+            if ($validator->fails()) {
+                $rowErrors[$index] = $validator->errors()->all();
+            }
+        }
 
-        return view('employee.import_preview', compact('rows', 'headers'));
+        return view('employee.import_preview', compact('rows', 'headers', 'rowErrors'));
     }
 
     public function importConfirm(Request $request)
@@ -1284,38 +1293,45 @@ class EmployeeController extends Controller
             return redirect()->route('employees.import');
         }
 
-        $rows = $request->input('rows', []);
+        $rows = array_values($request->input('rows', []));
         if (empty($rows)) {
             $this->setErrorMessage(__('No rows to import.'));
             return redirect()->route('employees.import');
         }
 
+        $headers = array_keys($rows[0] ?? []);
         $importer = new UsersImport();
         $rules = $importer->rules();
-        $errors = [];
+        $rowErrors = [];
+        $failedRows = [];
         $importedCount = 0;
 
         foreach ($rows as $index => $row) {
             $validator = Validator::make($row, $rules);
             if ($validator->fails()) {
-                $errors[] = __('Row :row: :msg', [
-                    'row' => $index + 1,
-                    'msg' => implode(', ', $validator->errors()->all()),
-                ]);
+                $newIdx = count($failedRows);
+                $failedRows[] = $row;
+                $rowErrors[$newIdx] = $validator->errors()->all();
                 continue;
             }
 
-            $employee = $importer->model($row);
-            if ($employee) {
-                $employee->save();
-                $importedCount++;
+            try {
+                $employee = $importer->model($row);
+                if ($employee) {
+                    $employee->save();
+                    $importedCount++;
+                }
+            } catch (\Throwable $e) {
+                $newIdx = count($failedRows);
+                $failedRows[] = $row;
+                $rowErrors[$newIdx] = [$e->getMessage()];
             }
         }
 
-        if (!empty($errors)) {
-            return redirect()->route('employees.import')
-                ->with('error_message', implode(' | ', $errors))
-                ->with('success_message', $importedCount > 0 ? __(':count employees imported.', ['count' => $importedCount]) : null);
+        if (!empty($rowErrors)) {
+            $rows = $failedRows;
+            $successMessage = $importedCount > 0 ? __(':count employee(s) imported. Please fix the remaining row(s) below.', ['count' => $importedCount]) : null;
+            return view('employee.import_preview', compact('rows', 'headers', 'rowErrors', 'successMessage'));
         }
 
         $this->setSuccessMessage(__(':count employees imported successfully.', ['count' => $importedCount]));

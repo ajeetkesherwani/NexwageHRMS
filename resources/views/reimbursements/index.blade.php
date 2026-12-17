@@ -148,12 +148,12 @@
                                 aria-hidden="true"><i class="dripicons-cross"></i></span></button>
                     </div>
                     <div class="modal-body">
-                        @if(auth()->user()->role_users_id == 1)
+                        @if(auth()->user()->role_users_id == 1 || auth()->user()->userType === 'company')
                             <div class="form-group">
-                                <label>{{ __('Company') }} *</label>
+                                <label>{{ __('Branch') }} *</label>
                                 <select name="modal_company_tracker" id="modal_company_id" class="form-control selectpicker"
                                     data-live-search="true" required>
-                                    <option value="">{{ __('Select Company') }}</option>
+                                    <option value="">{{ __('Select Branch') }}</option>
                                     @foreach($companyData as $company)
                                         <option value="{{ $company->id }}" {{ $modal_company_id == $company->id ? 'selected' : '' }}>
                                             {{ $company->company_name }}</option>
@@ -250,10 +250,10 @@
             $('#reviewModal').modal('show');
         });
 
-        $('.view-remarks-btn').on('click', function () {
-            var remarks = $(this).data('remarks');
-            if (!remarks) remarks = "No remarks available.";
-            alert(remarks); // simple alert for remarks, can be converted to sweetalert or modal
+        $(document).on('click', '.view-remarks-btn', function () {
+            var remarks = $(this).attr('data-remarks');
+            if (!remarks || !remarks.trim()) remarks = "No remarks available.";
+            alert(remarks);
         });
 
         $('.date').datepicker({
@@ -284,7 +284,7 @@
 
                     var cat_options = '<option value="">{{__("Select Category")}}</option>';
                     $.each(response.categories, function (key, val) {
-                        var limitTxt = val.expense_limit ? '(Max: $' + val.expense_limit + ')' : '';
+                        var limitTxt = val.expense_limit ? '(Max: ₹' + val.expense_limit + ')' : '';
                         cat_options += '<option value="' + val.id + '">' + val.name + ' ' + limitTxt + '</option>';
                     });
                     $('select[name="category_id"]').html(cat_options).selectpicker('refresh');

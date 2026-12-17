@@ -15,7 +15,15 @@ class StatusTypeController {
 
 		if (request()->ajax())
 		{
-			return datatables()->of(status::with('company:id,company_name')->select('id', 'company_id', 'status_title')->get())
+			$query = status::with('company:id,company_name')->select('id', 'company_id', 'status_title');
+			if (auth()->check() && auth()->user()->company_id) {
+				$ids = \App\Models\Company::accessibleIds(auth()->user());
+				if (auth()->user()->userType === 'company') {
+					$ids[] = auth()->user()->company_id;
+				}
+				$query->whereIn('company_id', array_unique($ids));
+			}
+			return datatables()->of($query->get())
 				->setRowId(function ($status_type)
 				{
 					return $status_type->id;
@@ -52,7 +60,12 @@ class StatusTypeController {
 		{
 			$validator = Validator::make($request->only('status_title'),
 				[
-					'status_title' => 'required|unique:statuses',
+					'status_title' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('statuses', 'status_title')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id') ?: auth()->user()->company_id);
+						}),
+					],
 				]
 //				,
 //				[
@@ -116,7 +129,12 @@ class StatusTypeController {
 
 			$validator = Validator::make($request->only('status_title_edit'),
 				[
-					'status_title_edit' => 'required|unique:statuses,status_title,'.$id,
+					'status_title_edit' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('statuses', 'status_title')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id_edit') ?: auth()->user()->company_id);
+						})->ignore($id),
+					],
 				]
 //				,
 //				[

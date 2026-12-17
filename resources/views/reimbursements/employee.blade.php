@@ -41,7 +41,7 @@
                         <label>{{__('Category')}} *</label>
                         <select name="category_id" class="form-control selectpicker" required>
                             @foreach($categories as $category)
-                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: $'.$category->expense_limit.')' : ''}}</option>
+                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: ₹'.$category->expense_limit.')' : ''}}</option>
                             @endforeach
                         </select>
                     </div>
@@ -89,7 +89,7 @@
                         <label>{{__('Category')}} *</label>
                         <select name="category_id" id="edit_category_id" class="form-control selectpicker" required>
                             @foreach($categories as $category)
-                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: $'.$category->expense_limit.')' : ''}}</option>
+                                <option value="{{$category->id}}">{{$category->name}} {{$category->expense_limit ? '(Max: ₹'.$category->expense_limit.')' : ''}}</option>
                             @endforeach
                         </select>
                     </div>
@@ -138,7 +138,7 @@
 
     var table = $('#employee-reimbursement-table').DataTable({
         ajax: {
-            url: "{{ url('/api/employee/reimbursements') }}",
+            url: "{{ route('employee-reimbursements.index') }}",
             dataSrc: 'data'
         },
         columns: [
@@ -159,9 +159,10 @@
             { 
                 data: 'status',
                 render: function(data) {
-                    if(data == 'Pending') return '<span class="badge badge-warning">Pending</span>';
+                    if(data == 'Pending' || data == 'Applied') return '<span class="badge badge-warning">' + data + '</span>';
                     if(data == 'Approved') return '<span class="badge badge-success">Approved</span>';
                     if(data == 'Rejected') return '<span class="badge badge-danger">Rejected</span>';
+                    return data ? '<span class="badge badge-secondary">' + data + '</span>' : '';
                 }
             },
             {

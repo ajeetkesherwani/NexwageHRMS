@@ -12,7 +12,15 @@ class DocumentTypeController extends Controller
 	{
 		if (request()->ajax())
 		{
-			return datatables()->of(DocumentType::with('company:id,company_name')->select('id', 'company_id', 'document_type')->get())
+			$query = DocumentType::with('company:id,company_name')->select('id', 'company_id', 'document_type');
+			if (auth()->check() && auth()->user()->company_id) {
+				$ids = \App\Models\Company::accessibleIds(auth()->user());
+				if (auth()->user()->userType === 'company') {
+					$ids[] = auth()->user()->company_id;
+				}
+				$query->whereIn('company_id', array_unique($ids));
+			}
+			return datatables()->of($query->get())
 				->setRowId(function ($document_type)
 				{
 					return $document_type->id;

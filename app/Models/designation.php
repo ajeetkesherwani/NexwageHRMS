@@ -9,6 +9,7 @@ class designation extends Model
 	protected $fillable = [
 		'designation_name',
 		'company_id',
+		'createdById',
 		'department_id',
 		'is_active',
 		'user_id'

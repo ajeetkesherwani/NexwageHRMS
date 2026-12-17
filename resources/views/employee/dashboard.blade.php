@@ -898,6 +898,38 @@
                                 <!--Contents for Contact starts here-->
                                 {{ __('Core HR') }}
                                 <hr>
+                                @php
+                                    $employeeProbation = \App\Models\EmployeeProbation::where('employee_id', $employee->id)->latest('id')->first();
+                                @endphp
+                                @if ($employeeProbation)
+                                    <div class="card mb-3 border-info">
+                                        <div class="card-header bg-light font-weight-bold">
+                                            {{ __('Probation Period') }}
+                                        </div>
+                                        <div class="card-body py-2">
+                                            <div class="row">
+                                                <div class="col-md-3">
+                                                    <strong>{{ __('Status') }}:</strong>
+                                                    <span class="badge badge-info">{{ ucfirst(str_replace('_', ' ', $employeeProbation->status ?? '-')) }}</span>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <strong>{{ __('Start Date') }}:</strong>
+                                                    {{ $employeeProbation->probation_start ? \Carbon\Carbon::parse($employeeProbation->probation_start)->format('d-m-Y') : '-' }}
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <strong>{{ __('End Date') }}:</strong>
+                                                    {{ $employeeProbation->probation_end ? \Carbon\Carbon::parse($employeeProbation->probation_end)->format('d-m-Y') : '-' }}
+                                                </div>
+                                                @if (!empty($employeeProbation->extended_till))
+                                                    <div class="col-md-3">
+                                                        <strong>{{ __('Extended Till') }}:</strong>
+                                                        {{ \Carbon\Carbon::parse($employeeProbation->extended_till)->format('d-m-Y') }}
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
                                 @include('employee.core_hr.award.index')
 
                                 <!--Contents for Contact ends here-->

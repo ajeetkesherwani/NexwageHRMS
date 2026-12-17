@@ -33,7 +33,7 @@ class LeaveController extends Controller
     {
         $logged_user = auth()->user();
         if($logged_user->company_id){
-            $companies = Company::where('id', $logged_user->company_id)->where('is_active', 1)->select('id', 'company_name')->get();
+            $companies = Company::accessibleFor($logged_user)->where('is_active', 1)->select('id', 'company_name')->get();
         } else {
             $companies = Company::where('user_id', $logged_user->id)->select('id', 'company_name')->get();
 
@@ -44,7 +44,15 @@ class LeaveController extends Controller
                 $query->where('company_id', $defaultCompanyId);
             })
             ->get();
-        $leave = leave::with('employee', 'department', 'LeaveType')->orderBy('id', 'DESC')->get();
+        $leaveQuery = leave::with('employee', 'department', 'LeaveType')->orderBy('id', 'DESC');
+        if ($logged_user->company_id) {
+            $ids = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $ids[] = $logged_user->company_id;
+            }
+            $leaveQuery->whereIn('company_id', array_unique($ids));
+        }
+        $leave = $leaveQuery->get();
 
 
         if ($logged_user->can('view-leave')) {

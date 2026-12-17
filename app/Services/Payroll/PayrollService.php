@@ -32,7 +32,10 @@ class PayrollService
     {
         $employee = Employee::findOrFail($employeeId);
         if ($companyId && (int) $employee->company_id !== (int) $companyId) {
-            abort(403, __('Employee does not belong to this company.'));
+            $accessibleIds = auth()->check() ? \App\Models\Company::accessibleIds(auth()->user()) : [];
+            if (!in_array((int) $employee->company_id, $accessibleIds, true)) {
+                abort(403, __('Employee does not belong to this company.'));
+            }
         }
 
         $monthYear = $monthYear ?: PayrollMonthYearHelper::formatFromDate(now());

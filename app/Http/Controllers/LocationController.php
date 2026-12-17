@@ -18,13 +18,32 @@ class LocationController extends Controller
 		// dd($logged_user);
 		$countries = \DB::table('countries')->select('id', 'name')->get();
 		$employeesQuery = Employee::select('id', 'first_name', 'last_name')->where('is_active', 1)->where('exit_date', NULL);
-		if (auth()->check() && auth()->user()->company_id) {
-			$employeesQuery->where('company_id', auth()->user()->company_id);
+		if ($logged_user && $logged_user->company_id) {
+			$ids = \App\Models\Company::accessibleIds($logged_user);
+			if ($logged_user->userType === 'company') {
+				$ids[] = $logged_user->company_id;
+			}
+			$employeesQuery->whereIn('company_id', array_unique($ids));
 		}
 		$employees = $employeesQuery->get();
 
 		if (request()->ajax()) {
-			return datatables()->of(location::with('Country:id,name', 'LocationHead:id,first_name,last_name')->where('user_id', $logged_user->id)->latest()->get())
+			$locationsQuery = location::with('Country:id,name', 'LocationHead:id,first_name,last_name');
+			if ($logged_user->userType === 'company') {
+				$branchUserIds = \App\Models\User::whereIn('company_id', \App\Models\Company::accessibleIds($logged_user))
+					->pluck('id')
+					->push($logged_user->id)
+					->unique()
+					->all();
+				$locationsQuery->whereIn('user_id', $branchUserIds);
+			} elseif ($logged_user->userType === 'branch' && $logged_user->company_id) {
+				$parentOwnerId = \App\Models\Company::where('id', $logged_user->company_id)->value('user_id');
+				$locationsQuery->whereIn('user_id', array_filter([$logged_user->id, $parentOwnerId]));
+			} else {
+				$locationsQuery->where('user_id', $logged_user->id);
+			}
+
+			return datatables()->of($locationsQuery->latest()->get())
 				->addColumn('country', function ($row) {
 					return $row->Country->name;
 				})
@@ -75,7 +94,16 @@ class LocationController extends Controller
 						}),
 					],
 					'address1' => 'required',
-					'zip' => 'nullable|numeric',
+					'zip' => [
+						'nullable',
+						'numeric',
+						function ($attribute, $value, $fail) use ($request) {
+							$countryName = \App\Models\Country::where('id', $request->country)->value('name');
+							if ($countryName && stripos($countryName, 'india') !== false && strlen((string) $value) !== 6) {
+								$fail(__('Pincode must be exactly 6 digits for India.'));
+							}
+						},
+					],
 					'country' => 'required'
 				]
 			);
@@ -167,7 +195,16 @@ class LocationController extends Controller
 					],
 					'location_head' => 'nullable',
 					'address1' => 'required',
-					'zip' => 'nullable|numeric',
+					'zip' => [
+						'nullable',
+						'numeric',
+						function ($attribute, $value, $fail) use ($request) {
+							$countryName = \App\Models\Country::where('id', $request->country)->value('name');
+							if ($countryName && stripos($countryName, 'india') !== false && strlen((string) $value) !== 6) {
+								$fail(__('Pincode must be exactly 6 digits for India.'));
+							}
+						},
+					],
 					'country' => 'required'
 				]
 			);

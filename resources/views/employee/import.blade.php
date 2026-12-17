@@ -6,6 +6,15 @@
             <div class="card-header  with-border">
                 <h3 class="card-title">{{ __('Import EXCEL/CSV file only') }}</h3>
                 @include('shared.flash_message')
+                @if ($errors->any())
+                    <div class="alert alert-danger mt-2">
+                        <ul class="mb-0">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <div id="form_result"></div>
             </div>
             <div class="card-body">
@@ -23,7 +32,7 @@
                     <li>Attendance Type must be general / ip_based.</li>
                     <li>You must follow the file, otherwise you will get an error while importing the file.</li>
                 </ul>
-                    action="{{ route('employees.importPreview') }}" name="import_employee" id="import_employee"
+                <form action="{{ route('employees.importPreview') }}" name="import_employee" id="import_employee"
                     autocomplete="off" enctype="multipart/form-data" method="post" accept-charset="utf-8">
                     @csrf
                     <div class="row">

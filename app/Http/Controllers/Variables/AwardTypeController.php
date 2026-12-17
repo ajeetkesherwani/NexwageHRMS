@@ -15,7 +15,15 @@ class AwardTypeController extends Controller {
 	{
 		if (request()->ajax())
 		{
-			return datatables()->of(AwardType::with('company:id,company_name')->select('id', 'company_id', 'award_name')->get())
+			$query = AwardType::with('company:id,company_name')->select('id', 'company_id', 'award_name');
+			if (auth()->check() && auth()->user()->company_id) {
+				$ids = \App\Models\Company::accessibleIds(auth()->user());
+				if (auth()->user()->userType === 'company') {
+					$ids[] = auth()->user()->company_id;
+				}
+				$query->whereIn('company_id', array_unique($ids));
+			}
+			return datatables()->of($query->get())
 				->setRowId(function ($award_type)
 				{
 					return $award_type->id;
@@ -53,7 +61,12 @@ class AwardTypeController extends Controller {
 		{
 			$validator = Validator::make($request->only('award_name'),
 				[
-					'award_name' => 'required|unique:award_types',
+					'award_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('award_types', 'award_name')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id') ?: auth()->user()->company_id);
+						}),
+					],
 				]
 			);
 
@@ -119,7 +132,12 @@ class AwardTypeController extends Controller {
 
 			$validator = Validator::make($request->only('award_name_edit'),
 				[
-					'award_name_edit' => 'required|unique:award_types,award_name,'.$id,
+					'award_name_edit' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('award_types', 'award_name')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id_edit') ?: auth()->user()->company_id);
+						})->ignore($id),
+					],
 				]
 
 			);

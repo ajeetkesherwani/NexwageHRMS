@@ -1336,7 +1336,7 @@ class AttendanceController extends Controller {
 	public function updateAttendance(Request $request)
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
 		if ($logged_user->can('edit-attendance'))
 		{
 			if (request()->ajax())
@@ -1379,19 +1379,15 @@ class AttendanceController extends Controller {
 							return '';
 						}
 					})
-					->addColumn('punch_in_location', function ($employee)
+					->addColumn('punch_in_location', function ($row)
 					{
-						if ($employee->employeeAttendance->isEmpty()) {
-							return null;
-						}
-						$attendance_row = $employee->employeeAttendance->first();
 						$locationUpdate = DB::table('attendance_location_updates')
-							->where('attendance_id', $attendance_row->id)
+							->where('attendance_id', $row->id)
 							->orderBy('id', 'asc')
 							->first(['latitude', 'longitude']);
 
-						$lat = $locationUpdate->latitude ?? $attendance_row->latitude_in;
-						$lng = $locationUpdate->longitude ?? $attendance_row->longitude_in;
+						$lat = $locationUpdate->latitude ?? $row->latitude_in;
+						$lng = $locationUpdate->longitude ?? $row->longitude_in;
 
 						if ($lat !== null && $lng !== null && (float)$lat != 0 && (float)$lng != 0) {
 							return [

@@ -16,7 +16,16 @@ class GoalTrackingController extends Controller
     {
         if ($request->ajax())
         {
-            $goal_trackings = GoalTracking::with('company:id,company_name','goalType:id,goal_type')->orderBy('id','ASC')->get();
+            $query = GoalTracking::with('company:id,company_name','goalType:id,goal_type')->orderBy('id','ASC');
+            $logged_user = auth()->user();
+            if ($logged_user && $logged_user->company_id) {
+                $ids = Company::accessibleIds($logged_user);
+                if ($logged_user->userType === 'company') {
+                    $ids[] = $logged_user->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $goal_trackings = $query->get();
 
             return DataTables::of($goal_trackings)
                 ->setRowId(function ($row)
@@ -51,7 +60,8 @@ class GoalTrackingController extends Controller
         }
 
         
-        $companies = Company::select('id','company_name')->get();
+        $logged_user = auth()->user();
+        $companies = Company::accessibleFor($logged_user)->select('id','company_name')->get();
         $goal_types = GoalType::select('id','goal_type')->get();
 
         return view('performance.goal-tracking.index',compact('companies','goal_types'));

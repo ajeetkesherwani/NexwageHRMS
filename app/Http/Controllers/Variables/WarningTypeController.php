@@ -4,6 +4,8 @@
 namespace App\Http\Controllers\Variables;
 
 use App\Models\WarningType;
+use App\Models\Company;;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -11,7 +13,17 @@ class WarningTypeController {
 	public function index()
 	{
 		if (request()->ajax()) {
-			return datatables()->of(WarningType::with('company:id,company_name')->select('id', 'company_id', 'warning_title')->get())
+			$query = WarningType::with('company:id,company_name')
+                ->select(['id', 'company_id', 'warning_title']);
+            if (auth()->check() && auth()->user()->company_id) {
+                $ids = Company::accessibleIds(auth()->user());
+                if (auth()->user()->userType === 'company') {
+                    $ids[] = auth()->user()->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
+            }
+            $data = $query->get();
+			return datatables()->of($data)
 				->setRowId(function ($warning_type)
 				{
 					return $warning_type->id;
@@ -50,11 +62,6 @@ class WarningTypeController {
 				[
 					'warning_title' => 'required|unique:warnings_type',
 				]
-//				,
-//				[
-//					'warning_title.required' => 'Warning name can not be empty',
-//					'warning_title.unique'  => 'Warning name already exist',
-//				]
 			);
 
 
@@ -114,11 +121,6 @@ class WarningTypeController {
 				[
 					'warning_title_edit' => 'required|unique:warnings_type,warning_title,'.$id,
 				]
-//				,
-//				[
-//					'warning_title_edit.required' => 'Warning name can not be empty',
-//					'warning_title_edit.unique'  => 'Warning name already exist',
-//				]
 			);
 
 

@@ -11,6 +11,14 @@
                 </a>
             </div>
             <div class="card-body">
+                @if (!empty($successMessage))
+                    <div class="alert alert-success">{{ $successMessage }}</div>
+                @endif
+                @if (!empty($rowErrors))
+                    <div class="alert alert-danger">
+                        <strong>{{ __('Please fix the highlighted validation error(s) below before importing:') }}</strong>
+                    </div>
+                @endif
                 <p class="text-muted">{{ __('Review and edit any cell below before confirming the import. You can also remove rows you do not want to import.') }}</p>
 
                 <form action="{{ route('employees.importConfirm') }}" method="POST">
@@ -20,6 +28,7 @@
                             <thead class="thead-dark">
                                 <tr>
                                     <th>#</th>
+                                    <th style="min-width: 220px;">{{ __('Validation Status') }}</th>
                                     @foreach($headers as $header)
                                         <th style="min-width: 150px;">{{ str_replace('_', ' ', ucfirst($header)) }}</th>
                                     @endforeach
@@ -28,8 +37,20 @@
                             </thead>
                             <tbody>
                                 @foreach($rows as $index => $row)
-                                    <tr class="preview-row">
+                                    @php $errs = $rowErrors[$index] ?? []; @endphp
+                                    <tr class="preview-row {{ !empty($errs) ? 'table-danger' : '' }}">
                                         <td>{{ $index + 1 }}</td>
+                                        <td>
+                                            @if (!empty($errs))
+                                                <ul class="mb-0 pl-3 text-danger small">
+                                                    @foreach($errs as $err)
+                                                        <li>{{ $err }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            @else
+                                                <span class="badge badge-success">{{ __('Valid') }}</span>
+                                            @endif
+                                        </td>
                                         @foreach($headers as $header)
                                             <td>
                                                 <input type="text"

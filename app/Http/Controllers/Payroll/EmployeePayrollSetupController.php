@@ -37,7 +37,13 @@ class EmployeePayrollSetupController extends Controller
             $employee->designation_id
         );
 
-        $allowanceMasters = SalaryComponent::where('company_id', $masterCompanyId)
+        $masterCompanyIds = array_values(array_filter(array_unique([
+            $masterCompanyId,
+            $employee->company_id,
+            auth()->user()?->company_id,
+        ])));
+
+        $allowanceMasters = SalaryComponent::whereIn('company_id', $masterCompanyIds)
             ->allowances()
             ->where('is_active', true)
             ->whereNull('deleted_at')
@@ -45,7 +51,7 @@ class EmployeePayrollSetupController extends Controller
             ->orderBy('name')
             ->get();
 
-        $perquisiteMasters = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
+        $perquisiteMasters = CompanyPerquisiteDefinition::whereIn('company_id', $masterCompanyIds)
             ->where('is_active', true)
             ->whereNull('deleted_at')
             ->orderBy('name')
@@ -294,7 +300,8 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                $component = SalaryComponent::where('company_id', $masterCompanyId)
+                $masterCompanyIds = array_values(array_filter(array_unique([$masterCompanyId, $employee->company_id, auth()->user()?->company_id])));
+                $component = SalaryComponent::whereIn('company_id', $masterCompanyIds)
                     ->allowances()
                     ->where('is_active', true)
                     ->whereNull('deleted_at')
@@ -328,7 +335,8 @@ class EmployeePayrollSetupController extends Controller
                     continue;
                 }
 
-                $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
+                $masterCompanyIds = array_values(array_filter(array_unique([$masterCompanyId, $employee->company_id, auth()->user()?->company_id])));
+                $def = CompanyPerquisiteDefinition::whereIn('company_id', $masterCompanyIds)
                     ->where('is_active', true)
                     ->whereNull('deleted_at')
                     ->find($row['perquisite_definition_id'] ?? null);
@@ -444,7 +452,8 @@ class EmployeePayrollSetupController extends Controller
             }
 
             $componentId = $row['salary_component_id'];
-            $master = SalaryComponent::where('company_id', $masterCompanyId)
+            $masterCompanyIds = array_values(array_filter(array_unique([$masterCompanyId, $employee->company_id, auth()->user()?->company_id])));
+            $master = SalaryComponent::whereIn('company_id', $masterCompanyIds)
                 ->allowances()
                 ->findOrFail($componentId);
             $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
@@ -479,7 +488,8 @@ class EmployeePayrollSetupController extends Controller
                 continue;
             }
 
-            $def = CompanyPerquisiteDefinition::where('company_id', $masterCompanyId)
+            $masterCompanyIds = array_values(array_filter(array_unique([$masterCompanyId, $employee->company_id, auth()->user()?->company_id])));
+            $def = CompanyPerquisiteDefinition::whereIn('company_id', $masterCompanyIds)
                 ->findOrFail($row['perquisite_definition_id']);
             $basic = (float) app(EmployeePayrollContextService::class)->resolve($employee)['basic_salary'];
             $meta = null;
@@ -527,8 +537,14 @@ class EmployeePayrollSetupController extends Controller
         }
 
         $user = auth()->user();
-        if ($user->company_id && (int) $user->company_id !== (int) $employee->company_id) {
-            abort(403, __('Employee does not belong to your branch.'));
+        if ($user->company_id) {
+            $allowedIds = \App\Models\Company::accessibleIds($user);
+            if ($user->userType === 'company') {
+                $allowedIds[] = (int) $user->company_id;
+            }
+            if (!in_array((int) $employee->company_id, $allowedIds, true)) {
+                abort(403, __('Employee does not belong to your branch.'));
+            }
         }
     }
 

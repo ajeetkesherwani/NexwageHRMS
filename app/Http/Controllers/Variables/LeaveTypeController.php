@@ -17,13 +17,33 @@ class LeaveTypeController extends Controller
 {
     use \App\Http\traits\LeaveTypeDataManageTrait;
 
+    public function syncBalances(Request $request)
+    {
+        $before = DB::table('employee_leave_balances')->count();
+        \Illuminate\Support\Facades\Artisan::call('hrms:sync-leave-balances');
+        $after = DB::table('employee_leave_balances')->count();
+        $updatedCount = max(0, $after - $before);
+
+        $message = __(':count employee leave balance(s) updated.', ['count' => $updatedCount]);
+
+        if ($request->ajax()) {
+            return response()->json(['success' => $message, 'count' => $updatedCount]);
+        }
+
+        return redirect()->back()->with('success_message', $message);
+    }
+
     public function index(Request $request)
     {
         if ($request->ajax()) {
             $query = LeaveType::with('company:id,company_name')
                 ->select(['id', 'company_id', 'leave_type', 'allocated_day', 'leave_code', 'max_per_month', 'is_paid', 'allow_exceed']);
             if (auth()->check() && auth()->user()->company_id) {
-                $query->where('company_id', auth()->user()->company_id);
+                $ids = Company::accessibleIds(auth()->user());
+                if (auth()->user()->userType === 'company') {
+                    $ids[] = auth()->user()->company_id;
+                }
+                $query->whereIn('company_id', array_unique($ids));
             }
             $data = $query->get();
 
@@ -130,11 +150,11 @@ class LeaveTypeController extends Controller
 
         // Specific validation logic depending on frequency
         if ($request->allocation_frequency === 'monthly') {
-            $request->validate(['allocation_day' => 'required|integer|min:1|max:31']);
+            $request->merge(['allocation_day' => $request->input('allocation_day') ?: 1]);
         } elseif ($request->allocation_frequency === 'yearly') {
-            $request->validate([
-                'allocation_day' => 'required|integer|min:1|max:31',
-                'allocation_month' => 'required|integer|min:1|max:12'
+            $request->merge([
+                'allocation_day' => $request->input('allocation_day') ?: 1,
+                'allocation_month' => $request->input('allocation_month') ?: ($request->input('financial_year_start_month') ?: 1),
             ]);
         }
 
@@ -259,11 +279,11 @@ class LeaveTypeController extends Controller
 
         // Specific validation logic depending on frequency
         if ($request->allocation_frequency === 'monthly') {
-            $request->validate(['allocation_day' => 'required|integer|min:1|max:31']);
+            $request->merge(['allocation_day' => $request->input('allocation_day') ?: 1]);
         } elseif ($request->allocation_frequency === 'yearly') {
-            $request->validate([
-                'allocation_day' => 'required|integer|min:1|max:31',
-                'allocation_month' => 'required|integer|min:1|max:12'
+            $request->merge([
+                'allocation_day' => $request->input('allocation_day') ?: 1,
+                'allocation_month' => $request->input('allocation_month') ?: ($request->input('financial_year_start_month') ?: 1),
             ]);
         }
 

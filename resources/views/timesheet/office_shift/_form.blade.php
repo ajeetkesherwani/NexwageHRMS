@@ -79,7 +79,12 @@
 
             {{-- Weekday schedule grid --}}
             <div class="mt-4">
-                <h5 class="mb-3">{{ __('Weekday Schedule') }}</h5>
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="mb-0">{{ __('Weekday Schedule') }}</h5>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="copy_to_all_days_btn">
+                        <i class="fa fa-copy"></i> {{ __('Copy to All Days') }}
+                    </button>
+                </div>
                 <div class="table-responsive">
                     <table class="table table-bordered align-middle">
                         <thead class="table-light">
@@ -230,6 +235,35 @@
                     toggleWeekdayInputs(checkbox);
                 });
             });
+
+            var copyBtn = document.getElementById('copy_to_all_days_btn');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', function () {
+                    var checkboxes = Array.from(document.querySelectorAll('.js-off-day'));
+                    var sourceRow = null;
+                    for (var i = 0; i < checkboxes.length; i++) {
+                        if (!checkboxes[i].checked) {
+                            sourceRow = checkboxes[i].dataset.row;
+                            break;
+                        }
+                    }
+                    if (sourceRow === null) return;
+
+                    var srcIn = document.querySelector('.weekday-in-' + sourceRow);
+                    var srcOut = document.querySelector('.weekday-out-' + sourceRow);
+                    if (!srcIn || !srcOut) return;
+
+                    checkboxes.forEach(function (cb) {
+                        var row = cb.dataset.row;
+                        if (!cb.checked && row !== sourceRow) {
+                            var inEl = document.querySelector('.weekday-in-' + row);
+                            var outEl = document.querySelector('.weekday-out-' + row);
+                            if (inEl) inEl.value = srcIn.value;
+                            if (outEl) outEl.value = srcOut.value;
+                        }
+                    });
+                });
+            }
         })();
     </script>
 @endpush

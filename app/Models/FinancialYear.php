@@ -11,6 +11,7 @@ class FinancialYear extends Model
 
     protected $fillable = [
         'company_id',
+        'createdById',
         'name',
         'start_date',
         'end_date',

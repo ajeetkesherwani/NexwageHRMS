@@ -23,7 +23,11 @@ class RoleController extends Controller
 
 			if ($logged_user->company_id) {
 				$companies = Company::accessibleFor($logged_user)->get(['id', 'company_name']);
-				$roles = Role::with('company:id,company_name')->where('company_id', $logged_user->company_id)->latest()->get(); // Fetch roles by company_id
+				$ids = Company::accessibleIds($logged_user);
+				if ($logged_user->userType === 'company') {
+					$ids[] = $logged_user->company_id;
+				}
+				$roles = Role::with('company:id,company_name')->whereIn('company_id', array_unique($ids))->latest()->get(); // Fetch roles by company_id
 			} else {
 				$companies = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
 				$roles = Role::with('company:id,company_name')->where('user_id', $logged_user->id)->latest()->get(); // Fetch roles by user_id

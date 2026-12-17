@@ -32,7 +32,15 @@ class AwardController extends Controller {
 		{
 			if (request()->ajax())
 			{
-				return datatables()->of(Award::with('company', 'employee', 'department', 'award_type')->get())
+				$awardsQuery = Award::with('company', 'employee', 'department', 'award_type');
+				if ($logged_user->company_id) {
+					$ids = Company::accessibleIds($logged_user);
+					if ($logged_user->userType === 'company') {
+						$ids[] = $logged_user->company_id;
+					}
+					$awardsQuery->whereIn('company_id', array_unique($ids));
+				}
+				return datatables()->of($awardsQuery->get())
 					->setRowId(function ($award)
 					{
 						return $award->id;

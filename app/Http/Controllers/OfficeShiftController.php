@@ -304,8 +304,7 @@ class OfficeShiftController extends Controller
         $user = auth()->user();
 
         if ($user->company_id) {
-            return Company::query()
-                ->where('id', $user->company_id)
+            return Company::accessibleFor($user)
                 ->orderBy('company_name')
                 ->get(['id', 'company_name']);
         }

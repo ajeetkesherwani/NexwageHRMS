@@ -49,6 +49,16 @@ $essRoutes = function () {
         Route::get('announcements', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'announcements'])
             ->name('api.employee.announcements');
 
+        // ── Notifications & FCM Push ──────────────────────────────────────────
+        Route::post('fcm-token', [\App\Http\Controllers\API\Employee\NotificationController::class, 'saveFcmToken'])
+            ->name('api.employee.fcm_token');
+        Route::get('notifications', [\App\Http\Controllers\API\Employee\NotificationController::class, 'index'])
+            ->name('api.employee.notifications');
+        Route::post('notifications/read-all', [\App\Http\Controllers\API\Employee\NotificationController::class, 'markAllAsRead'])
+            ->name('api.employee.notifications.read_all');
+        Route::post('notifications/{id}/read', [\App\Http\Controllers\API\Employee\NotificationController::class, 'markAsRead'])
+            ->name('api.employee.notifications.read');
+
         // ── Holidays ──────────────────────────────────────────────────────────
         Route::get('holidays', [\App\Http\Controllers\API\Employee\HolidayController::class, 'index'])
             ->name('api.employee.holidays');

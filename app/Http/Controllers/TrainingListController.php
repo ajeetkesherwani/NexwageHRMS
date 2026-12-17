@@ -16,7 +16,7 @@ class TrainingListController extends Controller {
 	public function index()
 	{
 		$logged_user = auth()->user();
-		$companies = Company::select('id', 'company_name')->get();
+		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
 		$training_types = TrainingType::select('id', 'type')->get();
 		$trainers = Trainer::select('id', 'first_name', 'last_name')->get();
 

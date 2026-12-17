@@ -65,6 +65,10 @@
                                         required class="form-control">
                             </div>
                             <div class="col-md-6 form-group">
+                                <label>{{trans('file.Branch')}} <span class="text-danger">*</span></label>
+                                <x-company-dropdown name="company_id" id="client_company_id" required />
+                            </div>
+                            <div class="col-md-6 form-group">
                                 <label>{{trans('file.Company')}} <span class="text-danger">*</span></label>
                                 <input type="text" name="company_name" id="company_name"
                                        placeholder={{trans('file.Company')}}
@@ -458,6 +462,7 @@
                 dataType: "json",
                 success: function (html) {
 
+                    $('#client_company_id').val(html.company_id).selectpicker('refresh');
                     $('#company_name').val(html.data.company_name);
                     $('#username').val(html.data.username);
                     $('#first_name').val(html.data.first_name);

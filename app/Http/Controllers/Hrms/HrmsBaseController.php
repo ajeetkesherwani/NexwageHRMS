@@ -24,6 +24,13 @@ abstract class HrmsBaseController extends Controller
 
     protected function companies(): Collection
     {
+        $user = auth()->user();
+        if ($user && $user->company_id) {
+            return \App\Models\Company::accessibleFor($user)
+                ->where('is_active', 1)
+                ->orderBy('company_name')
+                ->get(['id', 'company_name']);
+        }
         return $this->accessibleBranchCompanies();
     }
 

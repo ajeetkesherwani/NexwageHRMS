@@ -133,6 +133,7 @@
                     format: 'dd-mm-yyyy',
                     autoclose: true,
                     todayHighlight: true,
+                    startDate: '-1y',
                     endDate: new Date()
                 });
 

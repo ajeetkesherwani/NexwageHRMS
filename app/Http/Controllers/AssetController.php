@@ -13,6 +13,20 @@ use Illuminate\Support\Facades\Validator;
 
 class AssetController extends Controller {
 
+	public function categoriesByBranch(Request $request)
+	{
+		$categories = AssetCategory::where('company_id', $request->company_id)
+			->select('id', 'category_name')
+			->orderBy('category_name')
+			->get();
+
+		$output = '<option value="">' . __('Select Category') . '</option>';
+		foreach ($categories as $cat) {
+			$output .= '<option value="' . $cat->id . '">' . e($cat->category_name) . '</option>';
+		}
+		return $output;
+	}
+
 	/**
 	 * Display a listing of the resource.
 	 *
@@ -23,7 +37,15 @@ class AssetController extends Controller {
 
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-		$asset_categories = AssetCategory::select('id', 'category_name')->get();
+		$asset_categories_query = AssetCategory::select('id', 'category_name');
+		if ($logged_user->company_id) {
+			$ids = Company::accessibleIds($logged_user);
+			if ($logged_user->userType === 'company') {
+				$ids[] = $logged_user->company_id;
+			}
+			$asset_categories_query->whereIn('company_id', array_unique($ids));
+		}
+		$asset_categories = $asset_categories_query->get();
 
 		if (request()->ajax())
 		{

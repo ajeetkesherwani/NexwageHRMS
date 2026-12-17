@@ -17,6 +17,23 @@ use Illuminate\Support\Facades\Validator;
 
 class ProjectController extends Controller {
 
+	public function clientsByBranch(Request $request)
+	{
+		$clientUserIds = \App\Models\User::where('company_id', $request->company_id)
+			->where('role_users_id', 3)
+			->pluck('id');
+		$clients = Client::whereIn('id', $clientUserIds)
+			->select('id', 'first_name', 'last_name')
+			->orderBy('first_name')
+			->get();
+
+		$output = '<option value="">' . __('Selecting', ['key' => trans('file.Client')]) . '...</option>';
+		foreach ($clients as $client) {
+			$output .= '<option value="' . $client->id . '">' . e(trim($client->first_name . ' ' . $client->last_name)) . '</option>';
+		}
+		return $output;
+	}
+
 	/**
 	 * Display a listing of the resource.
 	 *
@@ -26,7 +43,21 @@ class ProjectController extends Controller {
 	{
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-		$clients = Client::select('id', 'first_name', 'last_name')->get(); //Correction
+		$clientsQuery = Client::select('id', 'first_name', 'last_name');
+		if ($logged_user->company_id) {
+			$companyIds = Company::accessibleIds($logged_user);
+			if ($logged_user->userType === 'company') {
+				$companyIds[] = $logged_user->company_id;
+			}
+			
+			$clientUserIds = \App\Models\User::whereIn('company_id', array_unique($companyIds))
+				->where('role_users_id', 3)
+				->pluck('id');
+			$clientsQuery->whereIn('id', $clientUserIds);
+		}
+		
+		$clients = $clientsQuery->get();
+		
 		if ($logged_user->can('view-project'))
 		{
 			if (request()->ajax())

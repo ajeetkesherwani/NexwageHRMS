@@ -14,19 +14,21 @@ class DepartmentController extends Controller {
 	public function index()
 	{		
 		$logged_user = auth()->user();
-        if ($logged_user->type == "company") {
-            $companies = Company::accessibleFor($logged_user)
+		$companies = Company::accessibleFor($logged_user)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
-        } else {
-            $companies = Company::where('user_id', $logged_user->id)->get(['id', 'company_name']);
-        }
 
 		if (request()->ajax())
 		{
 			$query = department::with('company:id,company_name', 'DepartmentHead:id,first_name,last_name');
 
-			if ($logged_user->role_users_id == 11) {
+			if ($logged_user->userType === 'company') {
+				$branchIds = Company::accessibleIds($logged_user);
+				$query->where(function ($q) use ($branchIds, $logged_user) {
+					$q->whereIn('company_id', $branchIds)
+					  ->orWhere('createdById', $logged_user->id);
+				});
+			} elseif ($logged_user->userType === 'branch') {
 				$query->where('company_id', $logged_user->company_id);
 			} else {
 				$query->where('user_id', $logged_user->id);
@@ -99,6 +101,7 @@ class DepartmentController extends Controller {
 			$data['user_id'] = $logged_user->id;
 			$data['department_name'] = str_replace('&amp;', '&', $request->department_name);
 			$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			if($request->employee_id){
 				$data ['department_head'] = $request->employee_id;
 			}
@@ -167,6 +170,7 @@ class DepartmentController extends Controller {
 
 			$data['department_name'] = $request->department_name;
 			$data['company_id'] = $request->company_id;
+			$data['createdById'] = $logged_user->id;
 			if($request->employee_id)
 			{
 				$data ['department_head'] = $request->employee_id;

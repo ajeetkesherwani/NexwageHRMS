@@ -642,6 +642,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('designations/delete/selected', [DesignationController::class, 'delete_by_selection'])->name('mass_delete_designations');
 
         Route::post('announcements/update', [AnnouncementController::class, 'update'])->name('announcements.update');
+        Route::post('announcements/{id}/resend', [AnnouncementController::class, 'resend'])->name('announcements.resend');
         Route::resource('announcements', AnnouncementController::class)->except([
             'destroy',
             'create',
@@ -874,6 +875,7 @@ Route::group(['middleware' => ['XSS']], function () {
     });
 
     Route::post('assets/update', [AssetController::class, 'update'])->name('assets.update');
+    Route::post('assets/categories-by-branch', [AssetController::class, 'categoriesByBranch'])->name('assets.categories_by_branch');
     Route::resource('assets', AssetController::class)->except(['destroy', 'create', 'update']);
     Route::get('assets/{id}/delete', [AssetController::class, 'destroy'])->name('assets.destroy');
     Route::get('assets/download', [AssetController::class, 'download'])->name('assets.download');
@@ -908,6 +910,7 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::post('projects/{project}/assigned', [EmployeeAssignedController::class, 'employeeProjectAssigned'])->name('projects.assigned');
 
         Route::post('projects/update', [ProjectController::class, 'update'])->name('projects.update');
+        Route::post('projects/clients-by-branch', [ProjectController::class, 'clientsByBranch'])->name('projects.clients_by_branch');
         Route::resource('projects', ProjectController::class)->except(['destroy', 'create', 'update']);
         Route::get('projects/{id}/delete', [ProjectController::class, 'destroy'])->name('projects.destroy');
         Route::get('projects/{id}/calendarable', [ProjectController::class, 'calendarableDetails'])->name('projects.calendarable');
@@ -926,6 +929,7 @@ Route::group(['middleware' => ['XSS']], function () {
 
         Route::post('projects/{project}/tasks', [ProjectTaskController::class, 'index'])->name('project_tasks.index');
         Route::post('projects/store_tasks/{project}', [ProjectTaskController::class, 'store'])->name('project_tasks.store');
+        Route::post('project_employees', [TaskController::class, 'projectEmployees'])->name('tasks.project_employees');
         Route::get('projects/{id}/delete_tasks', [ProjectTaskController::class, 'destroy'])->name('project_tasks.destroy');
 
         Route::get('projects/bug_status', [ProjectBugController::class, 'default'])->name('bug_status.default');
@@ -1053,6 +1057,7 @@ Route::group(['middleware' => ['XSS']], function () {
     });
 
     Route::prefix('dynamic_variable')->group(function () {
+        Route::post('leave_type/sync', [LeaveTypeController::class, 'syncBalances'])->name('leave_type.sync');
         Route::resource('leave_type', LeaveTypeController::class);
 
         Route::post('award_type/update', [AwardTypeController::class, 'update'])->name('award_type.update');

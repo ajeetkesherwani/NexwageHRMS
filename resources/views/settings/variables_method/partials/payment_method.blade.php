@@ -2,6 +2,15 @@
     <div class="card mb-0">
         <div class="card-body">           
             <h3 class="card-title">{{__('Add Payment Method')}}</h3>
+            @if ($errors->any())
+                <div class="alert alert-danger">
+                    <ul class="mb-0">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
             <form method="post" id="payment_method_form" class="form-horizontal" >
                 @csrf
                 <div class="row px-3">

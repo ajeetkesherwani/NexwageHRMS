@@ -28,6 +28,9 @@
                     <li class="nav-item">
                         <a class="nav-link " href="{{route('salary_variable.index')}}" id="Salary_variable-tab" data-toggle="tab" data-table= "salary_variable" data-target="#Salary_variable" role="tab" aria-controls="Salary_variable" aria-selected="false">{{__('Salary Variables')}}</a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link " href="{{route('assets_category.index')}}" id="Asset_category-tab" data-toggle="tab" data-table= "asset_category" data-target="#Asset_category" role="tab" aria-controls="Asset_category" aria-selected="false">{{__('Asset Category')}}</a>
+                    </li>
                 </ul>
             </div>
         </div>
@@ -62,6 +65,9 @@
 
             <div class="pt-0 tab-pane fade " id="Salary_variable" role="tab"  aria-labelledby="Salary_variable-tab">
                 @include('settings.variables.partials.salary_variable')
+            </div>
+            <div class="pt-0 tab-pane fade " id="Asset_category" role="tab"  aria-labelledby="Asset_category-tab">
+                @include('settings.variables.partials.asset_category')
             </div>
         </div>
     </section>
@@ -109,6 +115,10 @@
 
         $('[data-table="salary_variable"]').one('click', function (e) {
             @include('settings.variables.JS_DT.salary_variable_js')
+        });
+
+        $('[data-table="asset_category"]').one('click', function (e) {
+            @include('settings.variables.JS_DT.asset_category_js')
         });
     })(jQuery);
 </script>
