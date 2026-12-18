@@ -19,6 +19,10 @@ class TaskController extends Controller
                 $q->where('employees.id', $request->user()->id);
             });
 
+        if ($request->filled('project_id')) {
+            $query->where('tasks.project_id', (int) $request->query('project_id'));
+        }
+
         if ($request->filled('status')) {
             $statusInput = strtolower(trim($request->query('status')));
             $statusMap = [
@@ -71,6 +75,62 @@ class TaskController extends Controller
                 'last_page' => $tasks->lastPage(),
                 'per_page' => $tasks->perPage(),
                 'total' => $tasks->total(),
+            ],
+        ]);
+    }
+
+    /** Show details of a single task assigned to the authenticated employee. */
+    public function show(Request $request, int $task)
+    {
+        $employeeId = $request->user()->id;
+
+        $record = Task::query()
+            ->where('tasks.id', $task)
+            ->whereHas('assignedEmployees', function ($q) use ($employeeId) {
+                $q->where('employees.id', $employeeId);
+            })
+            ->with([
+                'project:id,title,project_status',
+                'company:id,company_name',
+                'assignedEmployees:id,first_name,last_name,staff_id',
+            ])
+            ->first();
+
+        if (!$record) {
+            return response()->json(['status' => false, 'message' => 'Assigned task not found.'], 404);
+        }
+
+        $selfPivot = $record->assignedEmployees->firstWhere('id', $employeeId)?->pivot;
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Task details retrieved successfully.',
+            'data' => [
+                'id' => $record->id,
+                'task_name' => $record->task_name,
+                'description' => $record->description,
+                'task_status' => $record->task_status,
+                'is_primary' => (bool) ($selfPivot?->is_primary ?? false),
+                'task_progress' => $record->task_progress !== null ? (int) $record->task_progress : null,
+                'task_hour' => $record->task_hour,
+                'start_date' => $record->getRawOriginal('start_date'),
+                'end_date' => $record->getRawOriginal('end_date'),
+                'company' => $record->company ? [
+                    'id' => $record->company->id,
+                    'company_name' => $record->company->company_name,
+                ] : null,
+                'project' => $record->project ? [
+                    'id' => $record->project->id,
+                    'title' => $record->project->title,
+                    'project_status' => $record->project->project_status,
+                ] : null,
+                'assigned_employees' => $record->assignedEmployees->map(fn ($emp) => [
+                    'id' => $emp->id,
+                    'name' => trim($emp->first_name . ' ' . $emp->last_name),
+                    'staff_id' => $emp->staff_id,
+                    'is_primary' => (bool) ($emp->pivot?->is_primary ?? false),
+                ])->values(),
+                'updated_at' => optional($record->updated_at)->toIso8601String(),
             ],
         ]);
     }

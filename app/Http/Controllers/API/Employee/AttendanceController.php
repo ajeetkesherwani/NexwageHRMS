@@ -104,6 +104,127 @@ class AttendanceController extends Controller
     }
 
     // =========================================================================
+    // GET /api/employee/attendance/punch-in-info
+    // =========================================================================
+
+    /**
+     * Get today's punch-in status and attendance details for the authenticated employee.
+     * Useful for Flutter app on startup to determine whether punch-in is already active.
+     */
+    public function punchInInfo(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = $request->user();
+        $employee = Employee::with(['officeShift', 'company.companyHolidays'])->find($user->id);
+
+        if (!$employee) {
+            return response()->json(['status' => false, 'message' => 'Employee record not found.'], 404);
+        }
+
+        $now = Carbon::now();
+        $today = $now->format('Y-m-d');
+        $dayName = strtolower($now->format('l'));
+
+        // Get shift details for today
+        $shift = $employee->officeShift;
+        $shiftStart = $shift ? ($shift->{$dayName . '_in'} ?? null) : null;
+        $shiftEnd = $shift ? ($shift->{$dayName . '_out'} ?? null) : null;
+
+        // Fetch today's attendance record
+        $record = Attendance::where('employee_id', $employee->id)
+            ->whereDate('attendance_date', $today)
+            ->orderByDesc('id')
+            ->first();
+
+        // If night shift enabled and no record today yet, check yesterday's active open punch-in
+        if (!$record && !empty($employee->is_night_shift_enabled)) {
+            $yesterday = $now->copy()->subDay()->format('Y-m-d');
+            $record = Attendance::where('employee_id', $employee->id)
+                ->whereDate('attendance_date', $yesterday)
+                ->where('clock_in_out', 1)
+                ->where(function ($query) {
+                    $query->whereNull('clock_out')
+                        ->orWhere('clock_out', '');
+                })
+                ->orderByDesc('id')
+                ->first();
+        }
+
+        if (!$record) {
+            return response()->json([
+                'status' => true,
+                'message' => 'No attendance record created for today.',
+                'data' => [
+                    'is_punched_in' => false,
+                    'is_punched_out' => false,
+                    'is_geolocation_enabled' => (bool) ($employee->is_geolocation_enabled ?? true),
+                    'is_night_shift_enabled' => (bool) ($employee->is_night_shift_enabled ?? false),
+                    'attendance' => null,
+                    'shift' => [
+                        'start' => $shiftStart,
+                        'end' => $shiftEnd,
+                    ],
+                ],
+            ], 200);
+        }
+
+        // Calculate time worked so far
+        $timeCovered = '00:00:00';
+        $recordDateStr = $record->getRawOriginal('attendance_date') ?: $today;
+        if ($record->clock_in) {
+            $clockInDt = Carbon::parse($recordDateStr . ' ' . $record->clock_in);
+            if ($record->clock_out) {
+                $clockOutDt = Carbon::parse($recordDateStr . ' ' . $record->clock_out);
+                if ($clockOutDt->lt($clockInDt)) {
+                    $clockOutDt->addDay();
+                }
+                $totalSeconds = $clockInDt->diffInSeconds($clockOutDt);
+            } else {
+                $totalSeconds = $clockInDt->diffInSeconds($now);
+            }
+            $hours = intdiv($totalSeconds, 3600);
+            $minutes = intdiv($totalSeconds % 3600, 60);
+            $seconds = $totalSeconds % 60;
+            $timeCovered = sprintf('%02d:%02d:%02d', $hours, $minutes, $seconds);
+        }
+
+        $isPunchedIn = !empty($record->clock_in);
+        $isPunchedOut = !empty($record->clock_out);
+
+        return response()->json([
+            'status' => true,
+            'message' => 'Punch-in information retrieved successfully.',
+            'data' => [
+                'is_punched_in' => $isPunchedIn,
+                'is_punched_out' => $isPunchedOut,
+                'is_geolocation_enabled' => (bool) ($employee->is_geolocation_enabled ?? true),
+                'is_night_shift_enabled' => (bool) ($employee->is_night_shift_enabled ?? false),
+                'attendance' => [
+                    'id' => (int) $record->id,
+                    'attendance_date' => $record->attendance_date,
+                    'clock_in' => $record->clock_in,
+                    'clock_out' => $record->clock_out,
+                    'clock_in_out' => (int) $record->clock_in_out,
+                    'latitude_in' => $record->latitude_in !== null ? (float) $record->latitude_in : null,
+                    'longitude_in' => $record->longitude_in !== null ? (float) $record->longitude_in : null,
+                    'latitude_out' => $record->latitude_out !== null ? (float) $record->latitude_out : null,
+                    'longitude_out' => $record->longitude_out !== null ? (float) $record->longitude_out : null,
+                    'is_outside_location' => (bool) $record->is_outside_location,
+                    'total_work' => $record->total_work ?: $timeCovered,
+                    'time_covered' => $timeCovered,
+                    'attendance_status' => $record->attendance_status,
+                    'punch_in_photo_url' => $record->punch_in_image_path ? route('api.attendance.photo', ['attendance' => $record->id, 'type' => 'in']) : null,
+                    'punch_out_photo_url' => $record->punch_out_image_path ? route('api.attendance.photo', ['attendance' => $record->id, 'type' => 'out']) : null,
+                ],
+                'shift' => [
+                    'start' => $shiftStart,
+                    'end' => $shiftEnd,
+                ],
+            ],
+        ], 200);
+    }
+
+    // =========================================================================
     // POST /api/employee/attendance/punch-out
     // =========================================================================
 

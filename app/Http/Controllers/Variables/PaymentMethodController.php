@@ -58,13 +58,13 @@ class PaymentMethodController {
 		{
 			$validator = Validator::make($request->only('method_name','payment_percentage','account_number'),
 				[
-					'method_name' => 'required|unique:payment_methods',
+					'method_name' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('payment_methods', 'method_name')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id') ?: auth()->user()->company_id);
+						}),
+					],
 				]
-//				,
-//				[
-//					'method_name.required' => 'Payment name can not be empty',
-//					'method_name.unique'  => 'Payment name already exist',
-//				]
 			);
 
 
@@ -138,7 +138,12 @@ class PaymentMethodController {
 
 			$validator = Validator::make($request->only('method_name_edit','payment_percentage_edit','account_number_edit'),
 				[
-					'method_name_edit' => 'required|unique:payment_methods,method_name,'.$id,
+					'method_name_edit' => [
+						'required',
+						\Illuminate\Validation\Rule::unique('payment_methods', 'method_name')->where(function ($q) use ($request) {
+							return $q->where('company_id', $request->get('company_id_edit') ?: auth()->user()->company_id);
+						})->ignore($id),
+					],
 				]
 //				,
 //				[

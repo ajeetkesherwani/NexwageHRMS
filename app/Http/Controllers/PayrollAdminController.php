@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PayrollBatch;
 use App\Models\Employee;
+use App\Models\FinancialYear;
 use App\Models\SalaryComponent;
 use App\Models\EmployeeSalaryStructure;
 use App\Http\Controllers\Concerns\ResolvesPayrollCompanyContext;
@@ -55,7 +56,12 @@ class PayrollAdminController extends Controller
             ->latest()
             ->get();
 
-        return view('payroll.admin.index', compact('batches', 'companies', 'companyId'));
+        $financialYears = FinancialYear::when($companyId, fn($q) => $q->where('company_id', $companyId))
+            ->orderByDesc('is_current')
+            ->orderByDesc('start_date')
+            ->get();
+
+        return view('payroll.admin.index', compact('batches', 'companies', 'companyId', 'financialYears'));
     }
 
     public function dashboard()
@@ -96,6 +102,7 @@ class PayrollAdminController extends Controller
         $validator = Validator::make($request->all(), [
             'month_year' => 'required|string', // e.g., April-2024
             'processing_date' => 'required|date',
+            'financial_year_id' => 'nullable|integer|exists:financial_years,id',
         ]);
 
         if ($validator->fails()) {
@@ -111,8 +118,30 @@ class PayrollAdminController extends Controller
             return response()->json(['error' => 'Payroll batch for this month already exists.']);
         }
 
+        $financialYearId = $request->filled('financial_year_id')
+            ? (int) $request->input('financial_year_id')
+            : null;
+
+        if ($financialYearId) {
+            $validFy = FinancialYear::where('id', $financialYearId)
+                ->where('company_id', $companyId)
+                ->exists();
+            if (!$validFy) {
+                return response()->json(['error' => __('Selected financial year does not belong to this branch.')], 422);
+            }
+        } else {
+            $monthDate = Carbon::parse($request->month_year)->startOfMonth();
+            $fy = FinancialYear::where('company_id', $companyId)
+                ->whereDate('start_date', '<=', $monthDate)
+                ->whereDate('end_date', '>=', $monthDate)
+                ->first()
+                ?? FinancialYear::where('company_id', $companyId)->where('is_current', 1)->first();
+            $financialYearId = $fy?->id;
+        }
+
         $batch = PayrollBatch::create([
             'company_id' => $companyId,
+            'financial_year_id' => $financialYearId,
             'month_year' => $request->month_year,
             'processing_date' => $request->processing_date,
             'status' => 'draft',

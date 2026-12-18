@@ -147,6 +147,15 @@ class DeductionCalculationService
         }
         
         $calcStart = $joiningDate->greaterThan($fyStart) ? $joiningDate : $fyStart;
+        $currentMonthStart = Carbon::parse($monthYear)->startOfMonth();
+        $calcStartMonth = $calcStart->copy()->startOfMonth();
+        $fyEndMonth = $fyEnd->copy()->startOfMonth();
+        $effectiveStartMonth = $currentMonthStart->greaterThan($calcStartMonth) ? $currentMonthStart : $calcStartMonth;
+        if ($effectiveStartMonth->lessThanOrEqualTo($fyEndMonth)) {
+            $activeRemainingMonths = max(1, (int) $effectiveStartMonth->diffInMonths($fyEndMonth) + 1);
+            $months = min($months, $activeRemainingMonths);
+        }
+
         // Fetch YTD actual earnings from locked payroll records for past months in current FY
         $pastPayrollItems = \App\Models\PayrollBatchItem::where('employee_id', $employee->id)
             ->whereHas('batch', function ($q) use ($batch) {

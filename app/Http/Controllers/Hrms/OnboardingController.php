@@ -65,7 +65,8 @@ class OnboardingController extends HrmsBaseController
             : new OfferLetter(['created_by' => auth()->id(), 'status' => 'draft']);
         $offer->fill($data);
         if (!$offer->reference_no) {
-            $offer->reference_no = 'OL/' . now()->format('Y') . '/' . str_pad((string) (OfferLetter::max('id') + 1), 4, '0', STR_PAD_LEFT);
+            $refYear = !empty($offer->joining_date) ? Carbon::parse($offer->joining_date)->format('Y') : now()->format('Y');
+            $offer->reference_no = 'OL/' . $refYear . '/' . str_pad((string) (OfferLetter::max('id') + 1), 4, '0', STR_PAD_LEFT);
         }
 
         $template = $data['template_id'] ? DocumentTemplate::find($data['template_id']) : null;

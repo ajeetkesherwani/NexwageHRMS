@@ -27,7 +27,7 @@
                     <th>{{ __('Company Asset Code') }}</th>
                     <th>{{ __('Is Working') }}?</th>
                     <th>{{ __('Assign To') }}</th>
-                    <th>{{ trans('file.Company') }}</th>
+                    <th>{{ trans('file.Branch') }}</th>
                     <th>{{ trans('file.Warranty') }} {{ trans('file.Date') }}</th>
                     <th class="not-exported">{{ trans('file.action') }}</th>
                     {{-- @if (Auth::user()->can('delete-assets'))
@@ -74,11 +74,11 @@
 
                         <div class="col-md-6">
                             <div class="form-group">
-                                <label>{{ trans('file.Company') }}</label>
+                                <label>{{ trans('file.Branch') }}</label>
                                 <select name="company_id" id="company_id" class="form-control selectpicker dynamic"
                                     data-live-search="true" data-live-search-style="contains"
                                     data-first_name="first_name" data-last_name="last_name"
-                                    title='{{ __('Selecting', ['key' => trans('file.Company')]) }}...'>
+                                    title='{{ __('Selecting', ['key' => trans('file.Branch')]) }}...'>
                                     @foreach ($companies as $company)
                                         <option value="{{ $company->id }}">{{ $company->company_name }}</option>
                                     @endforeach
@@ -226,7 +226,7 @@
                                 </tr>
 
                                 <tr>
-                                    <th>{{ trans('file.Company') }}</th>
+                                    <th>{{ trans('file.Branch') }}</th>
                                     <td id="company_id_show"></td>
                                 </tr>
 
@@ -594,7 +594,7 @@
                         }
                         if (data.success) {
                             html = '<div class="alert alert-success">' + data.success +
-                            '</div>';
+                                '</div>';
                             $('#sample_form')[0].reset();
                             $('select').selectpicker('refresh');
                             $('.date').datepicker('update');
@@ -625,7 +625,7 @@
                         }
                         if (data.success) {
                             html = '<div class="alert alert-success">' + data.success +
-                            '</div>';
+                                '</div>';
                             setTimeout(function() {
                                 $('#formModal').modal('hide');
                                 $('.date').datepicker('update');

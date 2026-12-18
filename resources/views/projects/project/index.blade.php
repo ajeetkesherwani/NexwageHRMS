@@ -100,7 +100,7 @@
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>{{ trans('file.Client') }}*</label>
-                                    <select name="client_id" id="client_id" class="form-control selectpicker dynamic"
+                                    <select name="client_id" id="client_id" class="form-control selectpicker"
                                         data-live-search="true" data-live-search-style="contains"
                                         title='{{ __('Selecting', ['key' => trans('file.Client')]) }}...'>
                                         @foreach ($clients as $client)
@@ -736,10 +736,7 @@
                             last_name: last_name
                         },
                         success: function(result) {
-                            $('select').selectpicker("destroy");
-                            $('#employee_id').html(result);
-                            $('select').selectpicker();
-
+                            $('#employee_id').html(result).trigger('change');
                         }
                     });
 

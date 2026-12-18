@@ -19,9 +19,15 @@ class AllUserController extends Controller {
         $logged_user = auth()->user();
 
         //$users = User::with('RoleUser')->orderByDesc('is_active');
-        $users = $logged_user->company_id
-            ? User::whereIn('company_id', Company::accessibleIds($logged_user))->orderBy('is_active', 'desc')->get()
-            : User::orderBy('is_active', 'desc')->get();
+        if ($logged_user->company_id) {
+            $companyIds = Company::accessibleIds($logged_user);
+            if ($logged_user->userType === 'company') {
+                $companyIds[] = $logged_user->company_id;
+            }
+            $users = User::whereIn('company_id', array_unique($companyIds))->orderBy('is_active', 'desc')->get();
+        } else {
+            $users = User::orderBy('is_active', 'desc')->get();
+        }
 
         	if ($logged_user->can('view-user')){
                 if (request()->ajax()){
@@ -207,15 +213,15 @@ class AllUserController extends Controller {
 
 		if ($logged_user->can('edit-user'))
 		{
-			$id = $request->hidden_id;
+			$id = $request->hidden_id ?? $request->id;
 
 			$validator = Validator::make($request->all(),
 				[
 					'first_name' => 'required',
 					'last_name'  => 'required',
-					'username' => 'required|unique:users,username,' . $id,
-                    'email'      => 'nullable|email|unique:users,email,' . $id,
-					'contact_no' => 'required|unique:users,contact_no,' . $id,
+					'username' => ['required', \Illuminate\Validation\Rule::unique('users', 'username')->ignore($id)->whereNull('deleted_at')],
+                    'email'      => ['nullable', 'email', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($id)->whereNull('deleted_at')],
+					'contact_no' => ['required', \Illuminate\Validation\Rule::unique('users', 'contact_no')->ignore($id)->whereNull('deleted_at')],
 					'password' => 'nullable|min:4|confirmed',
 					'profile_photo' => 'nullable|image|max:10240|mimes:jpeg,png,jpg,gif',
 				]
@@ -281,8 +287,24 @@ class AllUserController extends Controller {
 
 		if ($logged_user->can('last-login-user'))
 		{
+			$query = User::select('id', 'username', 'profile_photo', 'last_login_date', 'last_login_ip', 'is_active');
 
-			$login_info = User::select('id', 'username', 'profile_photo', 'last_login_date', 'last_login_ip', 'is_active')->latest('last_login_date')->get();
+			if ($logged_user->company_id) {
+				$companyIds = Company::accessibleIds($logged_user);
+				if ($logged_user->userType === 'company') {
+					$companyIds[] = $logged_user->company_id;
+				}
+				$query->whereIn('company_id', array_unique($companyIds));
+			} elseif ((int) $logged_user->role_users_id !== 1) {
+				$companyIds = Company::accessibleIds($logged_user);
+				if (!empty($companyIds)) {
+					$query->whereIn('company_id', $companyIds);
+				} else {
+					$query->where('id', $logged_user->id);
+				}
+			}
+
+			$login_info = $query->latest('last_login_date')->get();
 
 			return view('all_user.login_info', ['login_info' => $login_info]);
 		}

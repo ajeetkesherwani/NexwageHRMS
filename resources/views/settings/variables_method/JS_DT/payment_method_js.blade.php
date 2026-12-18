@@ -85,18 +85,23 @@ orderable: false
 });
 if (table_table && table_table.settings && table_table.settings().length) { new $.fn.dataTable.FixedHeader(table_table); }
 
-$('#payment_method_submit').on('click', function(event) {
+$('#payment_method_submit').off('click').on('click', function(event) {
 event.preventDefault();
+var $btn = $(this);
+$btn.prop('disabled', true);
 let method_name = $('input[name="method_name"]').val();
 let payment_percentage = $('input[name="payment_percentage"]').val();
 let account_number = $('input[name="account_number"]').val();
-let company_id = $('select[name="company_id"]').val();
+let company_id = $('#payment_company_id').val() || $('select[name="company_id"]').val();
 
 
 $.ajax({
 url: "{{ route('payment_method.store') }}",
 method: "POST",
-data: { method_name:method_name,payment_percentage:payment_percentage,account_number:account_number, company_id:company_id},
+data: { _token: "{{ csrf_token() }}", method_name:method_name,payment_percentage:payment_percentage,account_number:account_number, company_id:company_id},
+complete: function () {
+$btn.prop('disabled', false);
+},
 success: function (data) {
 var html = '';
 if (data.errors) {

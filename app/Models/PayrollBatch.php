@@ -10,6 +10,7 @@ class PayrollBatch extends Model
     use SoftDeletes;
     protected $fillable = [
         'company_id',
+        'financial_year_id',
         'month_year',
         'processing_date',
         'status',

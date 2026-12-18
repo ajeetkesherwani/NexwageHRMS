@@ -544,14 +544,14 @@
 
                             <!-- @can('view-mail-setting')
     <li id="mail_setting"><a
-                                                                                                                                                                                                    href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
-                                                                                                                                                                                        </li>
+                                                                                                                                                                                                        href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
+                                                                                                                                                                                            </li>
 @endcan -->
 
                             <!-- @can('access-language')
     <li id="language_switch"><a
-                                                                                                                                                                                                    href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
-                                                                                                                                                                                        </li>
+                                                                                                                                                                                                        href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
+                                                                                                                                                                                            </li>
 @endcan -->
 
                             @can('access-variable_type')
@@ -631,16 +631,17 @@
                                         href="{{ route('warnings.index') }}">{{ trans('file.Warnings') }}</a>
                                 </li>
                             @endcan
-                            @if ($isSuperAdmin || $loggedUser->canAny(['view-reimbursements', 'reimbursements']))
-                                <li id="reimbursements"><a
-                                        href="{{ route('reimbursements.index') }}">{{ __('Reimbursements') }}</a>
-                                </li>
-                            @endif
                             @if ($isSuperAdmin || $loggedUser->canAny(['view-expense_categories', 'expense-categories']))
                                 <li id="reimbursement_categories"><a
                                         href="{{ url('reimbursement_categories') }}">{{ __('Reimbursements Categories') }}</a>
                                 </li>
                             @endif
+                            @if ($isSuperAdmin || $loggedUser->canAny(['view-reimbursements', 'reimbursements']))
+                                <li id="reimbursements"><a
+                                        href="{{ route('reimbursements.index') }}">{{ __('Reimbursements') }}</a>
+                                </li>
+                            @endif
+
                         </ul>
                     </li>
                 @endif

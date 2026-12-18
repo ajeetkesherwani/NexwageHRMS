@@ -11,7 +11,7 @@
                 @if($edit)<input type="hidden" name="id" value="{{ $edit->id }}">@endif
                 <div class="row">
                     <div class="col-md-3 form-group"><label>{{ __('Branch') }} *</label>
-                        <select name="company_id" class="form-control" required>
+                        <select name="company_id" id="offer_company_id" class="form-control" required>
                             @foreach($companies as $c)<option value="{{ $c->id }}" @selected(old('company_id', $edit->company_id ?? null) == $c->id)>{{ $c->company_name }}</option>@endforeach
                         </select></div>
                     <div class="col-md-3 form-group"><label>{{ __('Candidate Name') }} *</label>
@@ -21,14 +21,14 @@
                     <div class="col-md-3 form-group"><label>{{ __('Phone') }}</label>
                         <input name="candidate_phone" class="form-control" value="{{ old('candidate_phone', $edit->candidate_phone ?? '') }}"></div>
                     <div class="col-md-3 form-group"><label>{{ __('Designation') }}</label>
-                        <select name="designation_id" class="form-control"><option value="">--</option>
-                            @foreach($designations as $d)<option value="{{ $d->id }}" @selected(old('designation_id', $edit->designation_id ?? null) == $d->id)>{{ $d->designation_name }}</option>@endforeach
+                        <select name="designation_id" id="offer_designation_id" class="form-control"><option value="">--</option>
+                            @foreach($designations as $d)<option value="{{ $d->id }}" data-company="{{ $d->company_id }}" @selected(old('designation_id', $edit->designation_id ?? null) == $d->id)>{{ $d->designation_name }}</option>@endforeach
                         </select></div>
                     <div class="col-md-3 form-group"><label>{{ __('Designation title (override)') }}</label>
                         <input name="designation_title" class="form-control" value="{{ old('designation_title', $edit->designation_title ?? '') }}"></div>
                     <div class="col-md-3 form-group"><label>{{ __('Department') }}</label>
-                        <select name="department_id" class="form-control"><option value="">--</option>
-                            @foreach($departments as $d)<option value="{{ $d->id }}" @selected(old('department_id', $edit->department_id ?? null) == $d->id)>{{ $d->department_name }}</option>@endforeach
+                        <select name="department_id" id="offer_department_id" class="form-control"><option value="">--</option>
+                            @foreach($departments as $d)<option value="{{ $d->id }}" data-company="{{ $d->company_id }}" @selected(old('department_id', $edit->department_id ?? null) == $d->id)>{{ $d->department_name }}</option>@endforeach
                         </select></div>
                     <div class="col-md-3 form-group"><label>{{ __('Annual CTC (INR)') }} *</label>
                         <input type="number" step="0.01" min="0" name="annual_ctc" class="form-control" required value="{{ old('annual_ctc', $edit->annual_ctc ?? '') }}"></div>
@@ -89,3 +89,34 @@
     </div>
 </section>
 @endsection
+
+@push('scripts')
+<script>
+(function () {
+    function filterOfferDropdowns() {
+        var companyId = $('#offer_company_id').val();
+        ['#offer_designation_id', '#offer_department_id'].forEach(function (sel) {
+            var $el = $(sel);
+            var currentVal = $el.val();
+            var keepCurrent = false;
+            $el.find('option').each(function () {
+                var $opt = $(this);
+                var optCompany = $opt.attr('data-company');
+                if (!optCompany || String(optCompany) === String(companyId)) {
+                    $opt.show().prop('disabled', false);
+                    if (String($opt.val()) === String(currentVal)) keepCurrent = true;
+                } else {
+                    $opt.hide().prop('disabled', true);
+                }
+            });
+            if (!keepCurrent) {
+                $el.val('');
+            }
+        });
+    }
+
+    $('#offer_company_id').on('change', filterOfferDropdowns);
+    filterOfferDropdowns();
+})();
+</script>
+@endpush

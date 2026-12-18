@@ -3,6 +3,7 @@
 namespace App\Services\Payroll;
 
 use App\Models\Employee;
+use App\Models\FinancialYear;
 use App\Models\PayrollBatch;
 use App\Models\PayrollBatchItem;
 use App\Models\EmployeeSalaryStructure;
@@ -39,11 +40,22 @@ class PayrollService
         }
 
         $monthYear = $monthYear ?: PayrollMonthYearHelper::formatFromDate(now());
+        $monthDate = Carbon::parse($monthYear)->startOfMonth();
+        $fy = FinancialYear::where('company_id', $employee->company_id)
+            ->whereDate('start_date', '<=', $monthDate)
+            ->whereDate('end_date', '>=', $monthDate)
+            ->first()
+            ?? FinancialYear::where('company_id', $employee->company_id)->where('is_current', 1)->first();
+
         $batch = new PayrollBatch([
             'company_id' => $employee->company_id,
+            'financial_year_id' => $fy?->id,
             'month_year' => $monthYear,
             'status' => 'draft',
         ]);
+        if ($fy) {
+            $batch->setRelation('financialYear', $fy);
+        }
 
         return $this->buildEmployeePayroll($employee, $batch, true);
     }
@@ -72,7 +84,20 @@ class PayrollService
         $daysInMonth = $date->daysInMonth;
 
         $fy = $batch->financialYear ?? null;
-        $remainingMonths = ($fy) ? $date->diffInMonths(Carbon::parse($fy->end_date)) + 1 : 12;
+        if (!$fy) {
+            $monthStart = $date->copy()->startOfMonth();
+            $fy = FinancialYear::where('company_id', $employee->company_id)
+                ->whereDate('start_date', '<=', $monthStart)
+                ->whereDate('end_date', '>=', $monthStart)
+                ->first()
+                ?? FinancialYear::where('company_id', $employee->company_id)->where('is_current', 1)->first();
+        }
+        $fyEndMonth = $fy && $fy->end_date
+            ? Carbon::parse($fy->end_date)->startOfMonth()
+            : ($date->month >= 4
+                ? Carbon::create($date->year + 1, 3, 1)->startOfMonth()
+                : Carbon::create($date->year, 3, 1)->startOfMonth());
+        $remainingMonths = max(1, $date->copy()->startOfMonth()->diffInMonths($fyEndMonth) + 1);
 
         $structures = EmployeeSalaryStructure::where('employee_id', $employee_id)
             ->where('is_active', true)

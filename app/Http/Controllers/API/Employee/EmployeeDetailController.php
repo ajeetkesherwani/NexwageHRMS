@@ -240,9 +240,38 @@ class EmployeeDetailController extends Controller
     // --- QUALIFICATION CRUD ---
     public function getQualifications(Request $request)
     {
-        $documents = EmployeeQualificaiton::with('EducationLevel:id,name')->where('employee_id', $request->user()->id)->get();
+        $user = $request->user();
+        $employeeId = $user->id;
+
+        if ($request->filled('employee_id') && (int) $request->query('employee_id') !== (int) $user->id) {
+            $requestedId = (int) $request->query('employee_id');
+            $accessibleIds = \App\Models\Company::accessibleIds($user);
+            if ($user->userType === 'company' && $user->company_id) {
+                $accessibleIds[] = $user->company_id;
+            }
+            $allowed = ((int) $user->role_users_id === 1)
+                || Employee::where('id', $requestedId)->whereIn('company_id', array_unique($accessibleIds))->exists();
+
+            if (!$allowed) {
+                return response()->json(['status' => false, 'message' => 'Unauthorized to view qualifications for this employee.'], 403);
+            }
+            $employeeId = $requestedId;
+        }
+
+        $documents = EmployeeQualificaiton::with([
+            'EducationLevel:id,name',
+            'LanguageSkill:id,name',
+            'GeneralSkill:id,name',
+        ])->where('employee_id', $employeeId)->get();
+
         foreach ($documents as $doc) {
-            $doc->attachment = $doc->attachment ? asset('uploads/qualifications/' . $doc->attachment) : null;
+            if ($doc->attachment) {
+                $doc->attachment = file_exists(public_path('uploads/qualifications/' . $doc->attachment))
+                    ? asset('uploads/qualifications/' . $doc->attachment)
+                    : asset('storage/qualifications/' . $doc->attachment);
+            } else {
+                $doc->attachment = null;
+            }
         }
         return response()->json(['status' => true, 'data' => $documents]);
     }
@@ -340,9 +369,18 @@ class EmployeeDetailController extends Controller
 
     public function getQualification(Request $request, $id)
     {
-        $qualification = EmployeeQualificaiton::where('id', $id)->where('employee_id', $request->user()->id)->first();
+        $qualification = EmployeeQualificaiton::with([
+            'EducationLevel:id,name',
+            'LanguageSkill:id,name',
+            'GeneralSkill:id,name',
+        ])->where('id', $id)->where('employee_id', $request->user()->id)->first();
         if (!$qualification) {
             return response()->json(['status' => false, 'message' => 'Qualification not found'], 404);
+        }
+        if ($qualification->attachment) {
+            $qualification->attachment = file_exists(public_path('uploads/qualifications/' . $qualification->attachment))
+                ? asset('uploads/qualifications/' . $qualification->attachment)
+                : asset('storage/qualifications/' . $qualification->attachment);
         }
         return response()->json(['status' => true, 'data' => $qualification]);
     }

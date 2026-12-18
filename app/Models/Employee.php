@@ -239,16 +239,20 @@ class Employee extends Model
 	{
 		if (empty($value)) {
 			$this->attributes['joining_date'] = null;
-		} else {
+			return;
+		}
+		$formats = array_values(array_unique(array_filter([env('Date_Format'), 'd-m-Y', 'Y-m-d', 'd/m/Y', 'm/d/Y'])));
+		foreach ($formats as $fmt) {
 			try {
-				$this->attributes['joining_date'] = Carbon::createFromFormat(env('Date_Format'), $value)->format('Y-m-d');
+				$this->attributes['joining_date'] = Carbon::createFromFormat($fmt, trim((string) $value))->format('Y-m-d');
+				return;
 			} catch (\Exception $e) {
-				try {
-					$this->attributes['joining_date'] = Carbon::parse($value)->format('Y-m-d');
-				} catch (\Exception $ex) {
-					$this->attributes['joining_date'] = $value;
-				}
 			}
+		}
+		try {
+			$this->attributes['joining_date'] = Carbon::parse($value)->format('Y-m-d');
+		} catch (\Exception $ex) {
+			$this->attributes['joining_date'] = $value;
 		}
 	}
 

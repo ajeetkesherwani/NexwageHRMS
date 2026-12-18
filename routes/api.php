@@ -84,13 +84,35 @@ $essRoutes = function () {
         // Tasks assigned to the authenticated employee.
         Route::get('tasks', [\App\Http\Controllers\API\Employee\TaskController::class, 'index'])
             ->name('api.employee.tasks.index');
-        Route::patch('tasks/{task}/status', [\App\Http\Controllers\API\Employee\TaskController::class, 'updateStatus'])
+        Route::get('tasks/{task}', [\App\Http\Controllers\API\Employee\TaskController::class, 'show'])
+            ->name('api.employee.tasks.show');
+        Route::match(['patch', 'put', 'post'], 'tasks/{task}/status', [\App\Http\Controllers\API\Employee\TaskController::class, 'updateStatus'])
             ->name('api.employee.tasks.status');
+
+        // Projects (company & branch scoped project management + assigned projects for ESS).
+        Route::prefix('projects')->group(function () {
+            Route::get('meta/branches-clients', [\App\Http\Controllers\API\Employee\ProjectController::class, 'branchesAndClients'])
+                ->name('api.employee.projects.meta');
+            Route::get('/', [\App\Http\Controllers\API\Employee\ProjectController::class, 'index'])
+                ->name('api.employee.projects.index');
+            Route::post('/', [\App\Http\Controllers\API\Employee\ProjectController::class, 'store'])
+                ->name('api.employee.projects.store');
+            Route::get('{id}', [\App\Http\Controllers\API\Employee\ProjectController::class, 'show'])
+                ->name('api.employee.projects.show');
+            Route::match(['put', 'patch', 'post'], '{id}', [\App\Http\Controllers\API\Employee\ProjectController::class, 'update'])
+                ->name('api.employee.projects.update');
+            Route::patch('{id}/progress', [\App\Http\Controllers\API\Employee\ProjectController::class, 'updateProgress'])
+                ->name('api.employee.projects.progress');
+            Route::delete('{id}', [\App\Http\Controllers\API\Employee\ProjectController::class, 'destroy'])
+                ->name('api.employee.projects.destroy');
+        });
 
         // Attendance read endpoints (relaxed rate limit)
         Route::prefix('attendance')
             ->middleware('attendance.ratelimit:30')
             ->group(function () {
+                Route::get('punch-in-info', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'punchInInfo'])
+                    ->name('api.attendance.punch-in-info');
                 Route::get('today', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'today'])
                     ->name('api.attendance.today');
                 Route::get('history', [\App\Http\Controllers\API\Employee\AttendanceController::class, 'history'])

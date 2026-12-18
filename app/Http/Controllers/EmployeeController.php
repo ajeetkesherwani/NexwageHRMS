@@ -386,7 +386,7 @@ class EmployeeController extends Controller
                 }
 
                 $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
-                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->where('id', '!=', $employee ?? 0)->count() >= $empLimit) {
                     return response()->json([
                         'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
                     ]);
@@ -715,7 +715,7 @@ class EmployeeController extends Controller
             try {
                 Employee::whereId($id)->delete();
                 $this->unlink($id);
-                User::whereId($id)->delete();
+                User::withTrashed()->whereId($id)->where('role_users_id', '!=', 1)->forceDelete();
 
                 DB::commit();
             } catch (Exception $e) {
@@ -758,9 +758,10 @@ class EmployeeController extends Controller
         if ($logged_user->can('modify-details-employee')) {
             $employee_id = $request['employeeIdArray'];
 
-            $user = User::whereIntegerInRaw('id', $employee_id)->where('role_users_id', '!=', 1);
+            Employee::whereIntegerInRaw('id', $employee_id)->delete();
+            $user = User::withTrashed()->whereIntegerInRaw('id', $employee_id)->where('role_users_id', '!=', 1);
 
-            if ($user->delete()) {
+            if ($user->forceDelete()) {
                 return response()->json(['success' => __('Data is successfully deleted')]);
             }
         }
@@ -874,7 +875,7 @@ class EmployeeController extends Controller
                 }
 
                 $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
-                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->where('id', '!=', $employee ?? 0)->count() >= $empLimit) {
                     return response()->json([
                         'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
                     ]);
@@ -1021,7 +1022,7 @@ class EmployeeController extends Controller
                 }
 
                 $empLimit = \App\Services\SubscriptionService::effectiveEmployeeLimit((int) $request->company_id);
-                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->count() >= $empLimit) {
+                if ($empLimit !== null && Employee::where('company_id', $request->company_id)->where('id', '!=', $employee)->count() >= $empLimit) {
                     return response()->json([
                         'errors' => [__('You have reached your limit (:limit employees). Please upgrade or customize your subscription.', ['limit' => $empLimit])]
                     ]);

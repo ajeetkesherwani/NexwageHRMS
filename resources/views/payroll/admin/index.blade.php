@@ -74,6 +74,17 @@
                 </div>
                 <div class="modal-body">
                     <div class="form-group">
+                        <label>{{ __('Financial Year') }}</label>
+                        <select name="financial_year_id" class="form-control">
+                            <option value="">{{ __('Auto-detect from Month') }}</option>
+                            @foreach (($financialYears ?? []) as $fy)
+                                <option value="{{ $fy->id }}" @if($fy->is_current) selected @endif>
+                                    {{ $fy->name ?? ($fy->start_date->format('Y') . '-' . $fy->end_date->format('Y')) }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="form-group">
                         <label>{{ __('Month') }} *</label>
                         <input type="text" name="month_year" class="form-control month_year" required placeholder="{{ __('e.g. May-2026') }}">
                     </div>
