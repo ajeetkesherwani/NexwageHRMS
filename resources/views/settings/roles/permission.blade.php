@@ -250,100 +250,112 @@
                                         }
                                     ]
                                 },
-                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project') || \App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
-                                {
-                                    id: "project-management",
-                                    text: "{{ __('Project Management') }}",
-                                    expanded: true,
-                                    items: [
-                                        @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project'))
-                                        {
-                                            id: "project",
-                                            text: "{{ trans('file.Projects') }}",
-                                            expanded: true,
-                                            items: [{
-                                                    id: "view-project",
-                                                    text: "{{ __('View Projects') }}",
-                                                    checked: ($.inArray(
-                                                        "view-project",
-                                                        result) >= 0)
-                                                },
+                                @if (
+                                    \App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project') ||
+                                        \App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
+                                    {
+                                        id: "project-management",
+                                        text: "{{ __('Project Management') }}",
+                                        expanded: true,
+                                        items: [
+                                            @if (\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'project'))
                                                 {
-                                                    id: "store-project",
-                                                    text: "{{ __('Add Project') }}",
-                                                    checked: ($.inArray(
-                                                        "store-project",
-                                                        result) >= 0)
+                                                    id: "project",
+                                                    text: "{{ trans('file.Projects') }}",
+                                                    expanded: true,
+                                                    items: [{
+                                                            id: "view-project",
+                                                            text: "{{ __('View Projects') }}",
+                                                            checked: ($.inArray(
+                                                                "view-project",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "store-project",
+                                                            text: "{{ __('Add Project') }}",
+                                                            checked: ($.inArray(
+                                                                "store-project",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "edit-project",
+                                                            text: "{{ __('Edit Project') }}",
+                                                            checked: ($.inArray(
+                                                                "edit-project",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "delete-project",
+                                                            text: "{{ __('Delete Project') }}",
+                                                            checked: ($.inArray(
+                                                                "delete-project",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "assign-project",
+                                                            text: "{{ __('Assign Project') }}",
+                                                            checked: ($.inArray(
+                                                                "assign-project",
+                                                                result
+                                                            ) >= 0)
+                                                        }
+                                                    ]
                                                 },
+                                            @endif
+                                            @if (\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
                                                 {
-                                                    id: "edit-project",
-                                                    text: "{{ __('Edit Project') }}",
-                                                    checked: ($.inArray(
-                                                        "edit-project",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "delete-project",
-                                                    text: "{{ __('Delete Project') }}",
-                                                    checked: ($.inArray(
-                                                        "delete-project",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "assign-project",
-                                                    text: "{{ __('Assign Project') }}",
-                                                    checked: ($.inArray(
-                                                        "assign-project",
-                                                        result) >= 0)
+                                                    id: "task",
+                                                    text: "{{ trans('file.Tasks') }}",
+                                                    expanded: true,
+                                                    items: [{
+                                                            id: "view-task",
+                                                            text: "{{ __('View Tasks') }}",
+                                                            checked: ($.inArray(
+                                                                "view-task",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "store-task",
+                                                            text: "{{ __('Add Task') }}",
+                                                            checked: ($.inArray(
+                                                                "store-task",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "edit-task",
+                                                            text: "{{ __('Edit Task') }}",
+                                                            checked: ($.inArray(
+                                                                "edit-task",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "delete-task",
+                                                            text: "{{ __('Delete Task') }}",
+                                                            checked: ($.inArray(
+                                                                "delete-task",
+                                                                result
+                                                            ) >= 0)
+                                                        },
+                                                        {
+                                                            id: "assign-task",
+                                                            text: "{{ __('Assign Task') }}",
+                                                            checked: ($.inArray(
+                                                                "assign-task",
+                                                                result
+                                                            ) >= 0)
+                                                        }
+                                                    ]
                                                 }
-                                            ]
-                                        },
-                                        @endif
-                                        @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'task'))
-                                        {
-                                            id: "task",
-                                            text: "{{ trans('file.Tasks') }}",
-                                            expanded: true,
-                                            items: [{
-                                                    id: "view-task",
-                                                    text: "{{ __('View Tasks') }}",
-                                                    checked: ($.inArray(
-                                                        "view-task",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "store-task",
-                                                    text: "{{ __('Add Task') }}",
-                                                    checked: ($.inArray(
-                                                        "store-task",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "edit-task",
-                                                    text: "{{ __('Edit Task') }}",
-                                                    checked: ($.inArray(
-                                                        "edit-task",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "delete-task",
-                                                    text: "{{ __('Delete Task') }}",
-                                                    checked: ($.inArray(
-                                                        "delete-task",
-                                                        result) >= 0)
-                                                },
-                                                {
-                                                    id: "assign-task",
-                                                    text: "{{ __('Assign Task') }}",
-                                                    checked: ($.inArray(
-                                                        "assign-task",
-                                                        result) >= 0)
-                                                }
-                                            ]
-                                        }
-                                        @endif
-                                    ]
-                                }
+                                            @endif
+                                        ]
+                                    }
                                 @endif
                             ]
                         });
@@ -504,7 +516,8 @@
                                         {
                                             id: "store-announcement",
                                             text: "{{ __('Add Announcement') }}",
-                                            checked: ($.inArray("store-announcement",
+                                            checked: ($.inArray(
+                                                "store-announcement",
                                                 result) >= 0)
                                         },
                                         {
@@ -516,7 +529,8 @@
                                         {
                                             id: "delete-announcement",
                                             text: "{{ __('Delete Announcement') }}",
-                                            checked: ($.inArray("delete-announcement",
+                                            checked: ($.inArray(
+                                                "delete-announcement",
                                                 result) >= 0)
                                         },
                                         {
@@ -605,101 +619,104 @@
                             },
                             check: onCheck,
                             dataSource: [
-                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'payroll'))
-                                {
-                                    id: "payroll",
-                                    text: "{{ trans('Payroll') }}",
-                                    expanded: true,
-                                    items: [{
-                                            id: "view-payslip",
-                                            text: {{ \Illuminate\Support\Js::from(__('Pay Salary & Reports')) }},
-                                            checked: ($.inArray("view-payslip",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "view-automated-payroll-report",
-                                            text: "{{ __('Automated Payroll Report') }}",
-                                            checked: ($.inArray(
-                                                "view-automated-payroll-report",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "view-paylist",
-                                            text: "{{ __('Payment History') }}",
-                                            checked: ($.inArray("view-paylist",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "view-payroll-batch",
-                                            text: "{{ __('Payroll Configurations') }}",
-                                            checked: ($.inArray(
-                                                "view-payroll-batch", result
+                                @if (\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'payroll'))
+                                    {
+                                        id: "payroll",
+                                        text: "{{ trans('Payroll') }}",
+                                        expanded: true,
+                                        items: [{
+                                                id: "view-payslip",
+                                                text: {{ \Illuminate\Support\Js::from(__('Pay Salary & Reports')) }},
+                                                checked: ($.inArray("view-payslip",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "view-automated-payroll-report",
+                                                text: "{{ __('Automated Payroll Report') }}",
+                                                checked: ($.inArray(
+                                                    "view-automated-payroll-report",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "view-paylist",
+                                                text: "{{ __('Payment History') }}",
+                                                checked: ($.inArray("view-paylist",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "view-payroll-batch",
+                                                text: "{{ __('Payroll Configurations') }}",
+                                                checked: ($.inArray(
+                                                    "view-payroll-batch",
+                                                    result
                                                 ) >= 0)
-                                        },
-                                        {
-                                            id: "view-deduction-preview",
-                                            text: {{ \Illuminate\Support\Js::from(__('Deduction Preview (PF, ESI, PT)')) }},
-                                            checked: ($.inArray(
-                                                "view-deduction-preview",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "view-pt-slabs",
-                                            text: "{{ __('PT Slabs Setup') }}",
-                                            checked: ($.inArray("view-pt-slabs",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "view-tax-configuration",
-                                            text: "{{ __('Tax Configuration') }}",
-                                            checked: ($.inArray(
-                                                "view-tax-configuration",
-                                                result) >= 0)
-                                        }
-                                    ]
-                                },
+                                            },
+                                            {
+                                                id: "view-deduction-preview",
+                                                text: {{ \Illuminate\Support\Js::from(__('Deduction Preview (PF, ESI, PT)')) }},
+                                                checked: ($.inArray(
+                                                    "view-deduction-preview",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "view-pt-slabs",
+                                                text: "{{ __('PT Slabs Setup') }}",
+                                                checked: ($.inArray("view-pt-slabs",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "view-tax-configuration",
+                                                text: "{{ __('Tax Configuration') }}",
+                                                checked: ($.inArray(
+                                                    "view-tax-configuration",
+                                                    result) >= 0)
+                                            }
+                                        ]
+                                    },
                                 @endif
-                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'reports'))
-                                {
-                                    id: "hr_report",
-                                    text: "{{ trans('HR Reports') }}",
-                                    expanded: true,
-                                    checked: ($.inArray("hr_report", result) >= 0),
-                                    items: [{
-                                            id: "report-payslip",
-                                            text: "{{ __('Payslip Report') }}",
-                                            checked: ($.inArray("report-payslip",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "report-attendance",
-                                            text: "{{ __('Attendance Report') }}",
-                                            checked: ($.inArray("report-attendance",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "report-task",
-                                            text: "{{ __('Task Report') }}",
-                                            checked: ($.inArray("report-task",
-                                                result) >= 0)
-                                        },
-                                        {
-                                            id: "report-employee",
-                                            text: "{{ __('Employees Report') }}",
-                                            checked: ($.inArray("report-employee",
-                                                result) >= 0)
-                                        }
-                                    ]
-                                },
+                                @if (\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'reports'))
+                                    {
+                                        id: "hr_report",
+                                        text: "{{ trans('HR Reports') }}",
+                                        expanded: true,
+                                        checked: ($.inArray("hr_report", result) >= 0),
+                                        items: [{
+                                                id: "report-payslip",
+                                                text: "{{ __('Payslip Report') }}",
+                                                checked: ($.inArray(
+                                                    "report-payslip",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "report-attendance",
+                                                text: "{{ __('Attendance Report') }}",
+                                                checked: ($.inArray(
+                                                    "report-attendance",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "report-task",
+                                                text: "{{ __('Task Report') }}",
+                                                checked: ($.inArray("report-task",
+                                                    result) >= 0)
+                                            },
+                                            {
+                                                id: "report-employee",
+                                                text: "{{ __('Employees Report') }}",
+                                                checked: ($.inArray(
+                                                    "report-employee",
+                                                    result) >= 0)
+                                            }
+                                        ]
+                                    },
                                 @endif
-                                @if(\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'tickets'))
-                                {
-                                    id: "view-ticket",
-                                    text: "{{ __('Support Tickets') }}",
-                                    checked: ($.inArray("view-ticket", result) >= 0)
-                                },
-                                @endif
-                                {
+                                @if (\App\Services\SubscriptionService::hasModule($permissionCompanyId ?? null, 'tickets'))
+                                    {
+                                        id: "view-ticket",
+                                        text: "{{ __('Support Tickets') }}",
+                                        checked: ($.inArray("view-ticket", result) >= 0)
+                                    },
+                                @endif {
                                     id: "view-calendar",
                                     text: "{{ __('HR Calendar') }}",
                                     checked: ($.inArray("view-calendar", result) >= 0)
@@ -738,7 +755,7 @@
                                             text: {{ \Illuminate\Support\Js::from(__('Approve promotions & increments')) }},
                                             checked: ($.inArray(
                                                 "approve-increments", result
-                                                ) >= 0)
+                                            ) >= 0)
                                         },
                                         {
                                             id: "performance",
@@ -757,7 +774,7 @@
                                             text: "{{ __('View Goal Tracking') }}",
                                             checked: ($.inArray(
                                                 "view-goal-tracking", result
-                                                ) >= 0)
+                                            ) >= 0)
                                         },
                                         {
                                             id: "store-goal-tracking",
@@ -771,7 +788,7 @@
                                             text: "{{ __('Edit Goal') }}",
                                             checked: ($.inArray(
                                                 "edit-goal-tracking", result
-                                                ) >= 0)
+                                            ) >= 0)
                                         },
                                         {
                                             id: "delete-goal-tracking",
@@ -850,17 +867,18 @@
                                                 result) >= 0)
                                         },
                                         {
-                                            id: "assets",
-                                            text: "{{ __('Assets') }}",
-                                            checked: ($.inArray("assets", result) >=
-                                                0)
-                                        },
-                                        {
                                             id: "category",
                                             text: "{{ __('Asset Category') }}",
                                             checked: ($.inArray("category",
                                                 result) >= 0)
                                         },
+                                        {
+                                            id: "assets",
+                                            text: "{{ __('Assets') }}",
+                                            checked: ($.inArray("assets", result) >=
+                                                0)
+                                        },
+
                                         {
                                             id: "view-expiry-tracker",
                                             text: {{ \Illuminate\Support\Js::from(__('Expiry & Renewal Reminders')) }},
@@ -885,8 +903,7 @@
                                     id: "hrms-admin-group",
                                     text: {{ \Illuminate\Support\Js::from(__('Admin & Configuration')) }},
                                     expanded: true,
-                                    items: [
-                                        {
+                                    items: [{
                                             id: "manage-custom-fields",
                                             text: "{{ __('Custom Fields') }}",
                                             checked: ($.inArray(

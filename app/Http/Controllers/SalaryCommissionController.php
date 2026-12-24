@@ -23,6 +23,9 @@ class SalaryCommissionController extends Controller
 					{
 						return $commission->id;
 					})
+					->editColumn('commission_title', function ($row) {
+						return html_entity_decode((string) $row->commission_title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+					})
 					->addColumn('action', function ($data)
 					{
 						if (auth()->user()->can('modify-details-employee'))
@@ -70,7 +73,7 @@ class SalaryCommissionController extends Controller
 			$data = [];
 			$data['month_year'] = $request->month_year;
 			$data['first_date'] = $first_date;
-			$data['commission_title'] =  $request->commission_title;
+			$data['commission_title'] = html_entity_decode((string) $request->commission_title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 			$data['employee_id'] = $employee->id;
 			$data['commission_amount'] = $request->commission_amount;
 
@@ -87,6 +90,7 @@ class SalaryCommissionController extends Controller
 		if(request()->ajax())
 		{
 			$data = SalaryCommission::findOrFail($id);
+			$data->commission_title = html_entity_decode((string) $data->commission_title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 			return response()->json(['data' => $data]);
 		}
 	}
@@ -117,7 +121,7 @@ class SalaryCommissionController extends Controller
 			$data = [];
 			$data['month_year'] = $request->month_year;
 			$data['first_date'] = $first_date;
-			$data['commission_title'] =  $request->commission_title;
+			$data['commission_title'] = html_entity_decode((string) $request->commission_title, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 			$data['commission_amount'] = $request->commission_amount;
 
 			SalaryCommission::whereId($id)->update($data);

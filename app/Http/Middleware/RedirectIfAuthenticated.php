@@ -19,17 +19,22 @@ class RedirectIfAuthenticated
     public function handle($request, Closure $next, $guard = null)
     {
 		if (Auth::guard($guard)->check()) {
-			if ($request->user()->role_users_id == 1)
+			$roleId = (int) $request->user()->role_users_id;
+			if ($roleId === 1)
 			{
 				return redirect('/admin/dashboard');
 			}
-			elseif ($request->user()->role_users_id == 2)
+			elseif ($roleId === 11)
 			{
-				return redirect('/employee/dashboard');
+				return redirect('/company/dashboard');
+			}
+			elseif ($roleId === 3)
+			{
+				return redirect('/client/dashboard');
 			}
 			else
 			{
-				return redirect('/client/dashboard');
+				return redirect('/employee/dashboard');
 			}
 		}
 		return $next($request);

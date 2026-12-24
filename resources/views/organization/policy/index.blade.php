@@ -67,6 +67,13 @@
                                               rows="3"></textarea>
                                 </div>
                             </div>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label>{{__('Attachment')}}</label>
+                                    <input type="file" name="attachment" id="attachment" class="form-control-file"
+                                           accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+                                </div>
+                            </div>
 
 
                             <div class="col-md-6">
@@ -128,6 +135,10 @@
                                     <tr>
                                         <th>{{trans('file.Description')}}</th>
                                         <td id="description_id"></td>
+                                    </tr>
+                                    <tr>
+                                        <th>{{__('Attachment')}}</th>
+                                        <td id="attachment_id"></td>
                                     </tr>
 
                                     <tr>
@@ -422,6 +433,11 @@
 
                     $('#title_id').html(result.data.title);
                     $('#description_id').html(result.data.description);
+                    if (result.data.attachment) {
+                        $('#attachment_id').html('<a href="{{ asset('uploads/policies') }}/' + result.data.attachment + '" target="_blank" class="btn btn-sm btn-info">{{ __('Download') }}</a>');
+                    } else {
+                        $('#attachment_id').html('-');
+                    }
                     $('#company_id_show').html(result.company_name);
                     $('#added_by_id').html(result.data.added_by);
                     $('#created_at_id').html(result.data.created_at);

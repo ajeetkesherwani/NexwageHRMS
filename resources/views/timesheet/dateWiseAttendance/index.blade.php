@@ -137,14 +137,27 @@
     <script type="text/javascript">
         (function($) {
             "use strict";
+            var currentYear = new Date().getFullYear();
+            var minAllowedDate = new Date(currentYear - 1, 0, 1);
+            var maxAllowedDate = new Date(currentYear, 11, 31);
+
             $(document).ready(function () {
 
                 let date = $('.date');
+                if (date.data('datepicker')) {
+                    date.datepicker('destroy');
+                }
+
                 date.datepicker({
                     format: '{{ env('Date_Format_JS')}}',
                     autoclose: true,
                     todayHighlight: true,
-                    endDate: new Date()
+                    startDate: minAllowedDate,
+                    endDate: maxAllowedDate,
+                    beforeShowYear: function (d) {
+                        var y = d.getFullYear();
+                        return y === currentYear || y === (currentYear - 1);
+                    }
                 });
 
             });
@@ -343,6 +356,16 @@
                 let department_id = $('#department_id').val();
                 let employee_id = $('#employee_id').val();
                 if (filter_start_date !== '' && filter_end_date !== '' && company_id !== '') {
+                    var startDt = $('#start_date').datepicker('getDate');
+                    var endDt = $('#end_date').datepicker('getDate');
+                    if (!startDt || !endDt || startDt < minAllowedDate || startDt > maxAllowedDate || endDt < minAllowedDate || endDt > maxAllowedDate) {
+                        alert('{{ __('Start Date and End Date must be within the previous year or current year.') }}');
+                        return;
+                    }
+                    if (startDt > endDt) {
+                        alert('{{ __('Start Date cannot be after End Date.') }}');
+                        return;
+                    }
                     $('#date_wise_attendance-table').DataTable().destroy();
                     fill_datatable(filter_start_date, filter_end_date, company_id, department_id, employee_id);
                 } else {

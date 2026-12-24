@@ -37,12 +37,18 @@ class AnnouncementController extends Controller {
 			}
 			else
 			{
-				$employee = Employee::findOrFail($logged_user->id);
-				$announcements = Announcement::with('company', 'department')
-					->where('company_id',$employee->company_id)
-					->where('department_id',$employee->department_id)
-					->orWhere('department_id','=',NULL)
-					->get();
+				$employee = Employee::find($logged_user->id);
+				if (!$employee) {
+					$announcements = Announcement::with('company', 'department')->whereRaw('1 = 0');
+				} else {
+					$announcements = Announcement::with('company', 'department')
+						->where('company_id', $employee->company_id)
+						->where(function ($q) use ($employee) {
+							$q->where('department_id', $employee->department_id)
+								->orWhereNull('department_id');
+						})
+						->latest();
+				}
 			}
 
 			return datatables()->of($announcements)
@@ -72,6 +78,9 @@ class AnnouncementController extends Controller {
 				->addColumn('action', function ($data)
 				{
 					$button = '<button type="button" name="show" id="' . $data->id . '" class="show_new btn btn-success btn-sm"><i class="dripicons-preview"></i></button>';
+					if ($data->attachment) {
+						$button .= '&nbsp;&nbsp;<a href="' . asset('uploads/announcements/' . $data->attachment) . '" target="_blank" class="btn btn-secondary btn-sm" title="' . __('Download Attachment') . '"><i class="dripicons-download"></i></a>';
+					}
 					$button .= '&nbsp;&nbsp;';
 					$button .= '<button type="button" data-id="' . $data->id . '" class="resend btn btn-info btn-sm" title="' . __('Resend') . '"><i class="dripicons-broadcast"></i></button>';
 					$button .= '&nbsp;&nbsp;';
@@ -144,6 +153,13 @@ class AnnouncementController extends Controller {
 			$data['added_by'] = $logged_user->username;
 			$data['is_notify'] = $request->is_notify;
 
+			if ($request->hasFile('attachment')) {
+				$request->validate(['attachment' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx']);
+				$file = $request->file('attachment');
+				$fileName = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+				$file->move(public_path('uploads/announcements'), $fileName);
+				$data['attachment'] = $fileName;
+			}
 
 			$announcement = Announcement::create($data);
 
@@ -303,6 +319,14 @@ class AnnouncementController extends Controller {
 			}
 			$data['added_by'] = $logged_user->username;
 			$data['is_notify'] = $request->is_notify;
+
+			if ($request->hasFile('attachment')) {
+				$request->validate(['attachment' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx']);
+				$file = $request->file('attachment');
+				$fileName = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+				$file->move(public_path('uploads/announcements'), $fileName);
+				$data['attachment'] = $fileName;
+			}
 
 			Announcement::find($id)->update($data);
 

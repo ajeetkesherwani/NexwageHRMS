@@ -42,7 +42,16 @@ class TaxableSalaryService
             })
             ->sum('assigned_amount');
 
-        $total = max(0, $gross['total'] - $dynamicLop) + $taxableAllowances + $taxablePerquisites;
+        $baseGrossWithoutAllowancesOrPerquisites = max(
+            0,
+            $gross['total']
+                - ($gross['non_taxable_allowances'] ?? 0)
+                - ($gross['taxable_allowances'] ?? 0)
+                - ($gross['non_taxable_perquisites'] ?? 0)
+                - ($gross['taxable_perquisites'] ?? 0)
+                - $dynamicLop
+        );
+        $total = $baseGrossWithoutAllowancesOrPerquisites + $taxableAllowances + $taxablePerquisites;
 
         // Debug logging for taxable income calculation
         \Log::debug('🔍 TAXABLE SALARY CALCULATION DEBUG', [

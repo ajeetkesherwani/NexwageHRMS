@@ -43,6 +43,7 @@
                         <th>{{__('Start Date')}}</th>
                         <th>{{__('End Date')}}</th>
                         <th>{{__('Amount')}}</th>
+                        <th>{{__('Description')}}</th>
                         <th>{{__('Receipt')}}</th>
                         <th>{{trans('file.Status')}}</th>
                         <th class="not-exported">{{trans('file.action')}}</th>
@@ -57,6 +58,7 @@
                             <td>{{$reimbursement->start_date}}</td>
                             <td>{{$reimbursement->end_date}}</td>
                             <td>{{$reimbursement->amount}}</td>
+                            <td>{{$reimbursement->description ?: '-'}}</td>
                             <td>
                                 @if($reimbursement->receipt_file)
                                     <a href="{{asset('uploads/reimbursements/' . $reimbursement->receipt_file)}}" target="_blank"

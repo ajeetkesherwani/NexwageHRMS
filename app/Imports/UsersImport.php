@@ -12,6 +12,7 @@ use App\Models\office_shift;
 use Spatie\Permission\Models\Role;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\Importable;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithBatchInserts;
@@ -29,6 +30,28 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 
 	use Importable;
 
+    protected array $allowedCompanyIds = [];
+    protected array $roleCompanyIds = [];
+    protected bool $isSuperAdmin = false;
+
+    public function __construct(?User $user = null)
+    {
+        $user = $user ?? auth()->user();
+
+        if (!$user || (int) $user->role_users_id === 1 || !$user->company_id) {
+            $this->isSuperAdmin = true;
+            return;
+        }
+
+        $this->allowedCompanyIds = array_values(array_unique(array_map('intval', Company::accessibleIds($user))));
+        $this->roleCompanyIds = $this->allowedCompanyIds;
+
+        if ($user->userType === 'company' && $user->company_id) {
+            $this->roleCompanyIds[] = (int) $user->company_id;
+            $this->roleCompanyIds = array_values(array_unique($this->roleCompanyIds));
+        }
+    }
+
     public function model(array $row)
 	{
         $branch_name      =  $row['branch'] ?? $row['company_name'] ?? null;
@@ -37,12 +60,44 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
         $shift_name       =  $row['office_shift'] ?? $row['shift_name'] ?? null;
         $role_name        =  $row['role'] ?? $row['role_name'] ?? null;
 
-        $company = Company::where('company_name', $branch_name)->select('id')->first();
-        $department = $company ? department::where('department_name', $department_name)->where('company_id', $company->id)->select('id')->first() : null;
-        $designation = ($company && $department) ? designation::where('designation_name', $designation_name)->where('company_id', $company->id)->where('department_id', $department->id)->select('id')->first() : null;
-        $office_shift = $company ? office_shift::where('name', $shift_name)->where('company_id', $company->id)->select('id')->first() : null;
-        $role = ($company ? Role::where('name', $role_name)->where('company_id', $company->id)->select('id')->first() : null)
-            ?? Role::where('name', $role_name)->select('id')->first();
+        $companyQuery = Company::where('company_name', $branch_name);
+        if (!$this->isSuperAdmin) {
+            $companyQuery->whereIn('id', $this->allowedCompanyIds);
+        }
+        $company = $companyQuery->select('id')->first();
+
+        if (!$company) {
+            return null;
+        }
+
+        $department = department::where('department_name', $department_name)
+            ->where('company_id', $company->id)
+            ->select('id')
+            ->first();
+        $designation = $department
+            ? designation::where('designation_name', $designation_name)
+                ->where('company_id', $company->id)
+                ->where('department_id', $department->id)
+                ->select('id')
+                ->first()
+            : null;
+        $office_shift = office_shift::where('name', $shift_name)
+            ->where('company_id', $company->id)
+            ->select('id')
+            ->first();
+        $role = Role::where('name', $role_name)
+            ->where('company_id', $company->id)
+            ->select('id')
+            ->first()
+            ?? Role::where('name', $role_name)
+                ->where(function ($q) {
+                    $q->whereNull('company_id');
+                    if (!$this->isSuperAdmin && !empty($this->roleCompanyIds)) {
+                        $q->orWhereIn('company_id', $this->roleCompanyIds);
+                    }
+                })
+                ->select('id')
+                ->first();
 
         $phone = $row['phone'] ?? $row['contact_no'] ?? null;
         $staffId = $row['empl_id'] ?? $row['staff_id'] ?? null;
@@ -108,21 +163,51 @@ class UsersImport implements ToModel,WithHeadingRow, ShouldQueue,WithChunkReadin
 
 	public function rules(): array
 	{
+        $branchRule = Rule::exists('companies', 'company_name');
+        $departmentRule = Rule::exists('departments', 'department_name');
+        $designationRule = Rule::exists('designations', 'designation_name');
+        $shiftRule = Rule::exists('office_shifts', 'name');
+        $roleRule = Rule::exists('roles', 'name');
+        $emplIdRule = Rule::unique('employees', 'staff_id');
+        $emailRule = Rule::unique('users', 'email');
+        $phoneRule = Rule::unique('users', 'contact_no');
+        $usernameRule = Rule::unique('users', 'username');
+
+        if (!$this->isSuperAdmin) {
+            $allowedIds = $this->allowedCompanyIds;
+            $roleCompanyIds = $this->roleCompanyIds;
+
+            $branchRule->where(fn ($q) => $q->whereIn('id', $allowedIds));
+            $departmentRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $designationRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $shiftRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $roleRule->where(function ($q) use ($roleCompanyIds) {
+                $q->whereNull('company_id');
+                if (!empty($roleCompanyIds)) {
+                    $q->orWhereIn('company_id', $roleCompanyIds);
+                }
+            });
+            $emplIdRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $emailRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $phoneRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+            $usernameRule->where(fn ($q) => $q->whereIn('company_id', $allowedIds));
+        }
+
 		return [
 			'first_name' => 'required',
 			'last_name' => 'required',
-            'empl_id' => 'required|unique:employees,staff_id',
-            'email'    => 'nullable|email|unique:users',
-            'phone' => 'required|unique:users,contact_no',
+            'empl_id' => ['required', $emplIdRule],
+            'email'    => ['nullable', 'email', $emailRule],
+            'phone' => ['required', $phoneRule],
             'date_of_joining' => 'required',
             'dob' => 'required',
             'gender' => 'nullable|in:Male,Female,Other',
-            'branch'=> 'required|exists:companies,company_name',
-            'department'=> 'required|exists:departments,department_name',
-            'designation'=> 'required|exists:designations,designation_name',
-            'office_shift'=> 'required|exists:office_shifts,name',
-            'username' => 'required|unique:users',
-            'role'=> 'required|exists:roles,name',
+            'branch'=> ['required', $branchRule],
+            'department'=> ['required', $departmentRule],
+            'designation'=> ['required', $designationRule],
+            'office_shift'=> ['required', $shiftRule],
+            'username' => ['required', $usernameRule],
+            'role'=> ['required', $roleRule],
             'password' => 'required|min:4',
 		];
 	}

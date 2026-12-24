@@ -4,6 +4,7 @@
 namespace App\Http\traits;
 
 
+use App\Models\Company;
 use App\Models\Event;
 use App\Models\Holiday;
 use App\Models\leave;
@@ -15,50 +16,82 @@ use App\Models\Travel;
 
 Trait CalendarableModelTrait {
 
+	protected function accessibleCalendarCompanyIds(): ?array
+	{
+		$user = auth()->user();
+		if (!$user) {
+			return [];
+		}
+		if ((int) $user->role_users_id === 1 && !$user->company_id) {
+			return null;
+		}
+		$ids = array_map('intval', Company::accessibleIds($user));
+		if ($user->userType === 'company' && $user->company_id) {
+			$ids[] = (int) $user->company_id;
+		}
+		return array_values(array_unique(array_filter($ids)));
+	}
+
+	protected function scopeByCalendarCompany($query)
+	{
+		$companyIds = $this->accessibleCalendarCompanyIds();
+		if ($companyIds === null) {
+			return $query;
+		}
+		return !empty($companyIds)
+			? $query->whereIn('company_id', $companyIds)
+			: $query->whereRaw('1 = 0');
+	}
+
 	protected function getHolidays(){
-		$holidays = Holiday::where('is_publish',1)->get();
-		return $holidays;
+		return $this->scopeByCalendarCompany(Holiday::where('is_publish', 1))->get();
 	}
 
 
 	protected function getLeaves(){
-		$leaves = leave::with('LeaveType:id,leave_type','employee:id,first_name,last_name')
-			->where('status','approved')->get();
-		return $leaves;
+		return $this->scopeByCalendarCompany(
+			leave::with('LeaveType:id,leave_type','employee:id,first_name,last_name')
+				->where('status','approved')
+		)->get();
 	}
 
 	protected function getTravels(){
-		$travels = Travel::with('TravelType:id,arrangement_type')->whereStatus('approved')->get();
-		return $travels;
+		return $this->scopeByCalendarCompany(
+			Travel::with('TravelType:id,arrangement_type')->whereStatus('approved')
+		)->get();
 	}
 
 	protected function getTrainings(){
-		$training = TrainingList::with('TrainingType:id,type','employees:id,first_name,last_name',
-			'trainer:id,first_name,last_name')
-		->get();
-		return $training;
+		return $this->scopeByCalendarCompany(
+			TrainingList::with('TrainingType:id,type','employees:id,first_name,last_name',
+				'trainer:id,first_name,last_name')
+		)->get();
 	}
 
 	protected function getProjects(){
-		$projects = Project::all('id','title','start_date','end_date');
-		return $projects;
+		return $this->scopeByCalendarCompany(
+			Project::select('id','title','start_date','end_date')
+		)->get();
 	}
 
 	protected function getTasks(){
-		$tasks = Task::all('id','task_name','start_date','end_date');
-		return $tasks;
+		return $this->scopeByCalendarCompany(
+			Task::select('id','task_name','start_date','end_date')
+		)->get();
 	}
 
 
 	protected function getEvents(){
-		$events = Event::where('status','approved')->get();
-		return $events;
+		return $this->scopeByCalendarCompany(
+			Event::where('status','approved')
+		)->get();
 	}
 
 	protected function getMeetings(){
-		$meetings = Meeting::select('id','meeting_title','meeting_date','meeting_time')
-			->where('status','=','ongoing')->get();
-		return $meetings;
+		return $this->scopeByCalendarCompany(
+			Meeting::select('id','meeting_title','meeting_date','meeting_time')
+				->where('status','=','ongoing')
+		)->get();
 	}
 
 //	protected function getBirthdays(){

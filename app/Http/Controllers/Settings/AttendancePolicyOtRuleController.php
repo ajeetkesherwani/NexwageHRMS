@@ -91,13 +91,7 @@ class AttendancePolicyOtRuleController extends Controller
 
     protected function ownerUserId(): int
     {
-        $user = auth()->user();
-
-        if ($user->company_id) {
-            return (int) $user->company_id;
-        }
-
-        return (int) $user->id;
+        return \App\Services\Payroll\PayrollOrganizationScope::tenantOwnerUserId(auth()->user());
     }
 
     protected function authorizePolicyScope(AttendancePolicy $policy): void

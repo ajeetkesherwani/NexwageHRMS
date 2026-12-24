@@ -25,7 +25,14 @@ class AwardController extends Controller {
 
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-		$award_types = AwardType::select('id', 'award_name')->get();
+		$accessibleIds = Company::accessibleIds($logged_user);
+		if ($logged_user->userType === 'company' && $logged_user->company_id) {
+			$accessibleIds[] = (int) $logged_user->company_id;
+		}
+		$award_types = AwardType::when($logged_user->company_id, fn ($q) => $q->whereIn('company_id', array_unique($accessibleIds)))
+			->select('id', 'award_name', 'company_id')
+			->orderBy('award_name')
+			->get();
 
 
 		if ($logged_user->can('view-award'))

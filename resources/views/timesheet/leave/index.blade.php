@@ -383,8 +383,7 @@
                 date.datepicker({
                     format: '{{ env('Date_Format_JS') }}',
                     autoclose: true,
-                    todayHighlight: true,
-                    startDate: new Date(),
+                    todayHighlight: true
                 });
                 // .on('change', function(){
                 //     let start_date = $("#start_date").datepicker('getDate');

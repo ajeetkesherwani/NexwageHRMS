@@ -202,10 +202,29 @@ class SalaryComponentController extends Controller
     protected function scopedQuery()
     {
         $query = SalaryComponent::withTrashed();
+        $user = auth()->user();
 
-        $masterCompanyId = PayrollOrganizationScope::masterCompanyId();
-        if ($masterCompanyId) {
-            $query->where('company_id', $masterCompanyId);
+        if ($user && (int) $user->role_users_id === 1 && !$user->company_id) {
+            return $query;
+        }
+
+        $ownerId = PayrollOrganizationScope::tenantOwnerUserId($user);
+        $orgCompanyIds = \App\Models\Company::where('user_id', $ownerId)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $ownerUser = \App\Models\User::find($ownerId);
+        if ($ownerUser && $ownerUser->company_id) {
+            $orgCompanyIds[] = (int) $ownerUser->company_id;
+        }
+        if ($user && $user->company_id) {
+            $orgCompanyIds[] = (int) $user->company_id;
+        }
+
+        $orgCompanyIds = array_values(array_unique(array_filter($orgCompanyIds)));
+        if (!empty($orgCompanyIds)) {
+            $query->whereIn('company_id', $orgCompanyIds);
         }
 
         return $query;

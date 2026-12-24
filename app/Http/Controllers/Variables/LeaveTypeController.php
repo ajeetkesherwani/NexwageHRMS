@@ -172,7 +172,9 @@ class LeaveTypeController extends Controller
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
         $validated['year_type'] = $request->year_type;
-        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
+        $validated['financial_year_start_month'] = $request->year_type === 'financial'
+            ? (int) ($request->financial_year_start_month ?: 4)
+            : 1;
 
         DB::beginTransaction();
         try {
@@ -301,7 +303,9 @@ class LeaveTypeController extends Controller
         $validated['allocation_month'] = $request->allocation_month;
         $validated['allocation_offset_days'] = $request->allocation_offset_days;
         $validated['year_type'] = $request->year_type;
-        $validated['financial_year_start_month'] = $request->year_type == 'financial' ? $request->financial_year_start_month : null;
+        $validated['financial_year_start_month'] = $request->year_type === 'financial'
+            ? (int) ($request->financial_year_start_month ?: 4)
+            : 1;
 
         $leaveType->update($validated);
         $this->syncLeaveBalancesForLeaveType($leaveType->fresh());
@@ -349,7 +353,7 @@ class LeaveTypeController extends Controller
         }
 
         if ($request->input('year_type') !== 'financial') {
-            $normalized['financial_year_start_month'] = null;
+            $normalized['financial_year_start_month'] = 1;
         }
 
         foreach (['allocated_day', 'max_per_month', 'accrual_per_month', 'max_carry_forward'] as $field) {

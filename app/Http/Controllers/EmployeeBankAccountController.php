@@ -49,15 +49,26 @@ class EmployeeBankAccountController extends Controller
 		$logged_user = auth()->user();
 		if ($logged_user->can('store-details-employee')||$logged_user->id==$employee)
 		{
+			if ($request->has('bank_code') && $request->bank_code !== null) {
+				$request->merge(['bank_code' => strtoupper(trim((string) $request->bank_code))]);
+			}
 			$validator = Validator::make($request->only( 'account_title','account_number','bank_name',
 				'bank_code','bank_branch', 'account_type'),
 				[
-					'account_title' => 'required',
-					'bank_branch' => 'required',
-					'account_number' =>'required',
-					'bank_name' =>'required',
-					'bank_code' =>'required',
-					'account_type' => 'nullable|in:Savings,Current,Salary'
+					'account_title' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s]+$/'],
+					'bank_branch' => ['required', 'string', 'min:2', 'max:255', 'regex:/^[A-Za-z0-9\s.,-]+$/'],
+					'account_number' => ['required', 'digits_between:9,18'],
+					'bank_name' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.&-]+$/'],
+					'bank_code' => ['required', 'string', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+					'account_type' => 'required|in:Savings,Current,Salary'
+				],
+				[
+					'account_title.regex' => __('Account Holder Name must contain only letters and spaces.'),
+					'bank_branch.regex' => __('Branch Name must contain only letters, numbers, spaces, dots, commas, or hyphens.'),
+					'account_number.digits_between' => __('Account Number must be between 9 and 18 digits.'),
+					'bank_name.regex' => __('Bank Name must contain only letters, spaces, dots, &, or hyphens.'),
+					'bank_code.size' => __('IFSC Code must be exactly 11 characters (e.g., SBIN0000456).'),
+					'bank_code.regex' => __('Invalid IFSC Code format. Expected 4 letters + 0 + 6 alphanumeric characters (e.g., SBIN0000456).'),
 				]
 //				,
 //				[
@@ -111,16 +122,26 @@ class EmployeeBankAccountController extends Controller
 		$logged_user = auth()->user();
 		if ($logged_user->can('modify-details-employee')||$logged_user->id==$id)
 		{
-
+			if ($request->has('bank_code') && $request->bank_code !== null) {
+				$request->merge(['bank_code' => strtoupper(trim((string) $request->bank_code))]);
+			}
 			$validator = Validator::make($request->only( 'account_title','account_number','bank_name',
 				'bank_code','bank_branch', 'account_type'),
 				[
-					'account_title' => 'required',
-					'bank_branch' => 'required',
-					'account_number' =>'required',
-					'bank_name' =>'required',
-					'bank_code' =>'required',
-					'account_type' => 'nullable|in:Savings,Current,Salary'
+					'account_title' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s]+$/'],
+					'bank_branch' => ['required', 'string', 'min:2', 'max:255', 'regex:/^[A-Za-z0-9\s.,-]+$/'],
+					'account_number' => ['required', 'digits_between:9,18'],
+					'bank_name' => ['required', 'string', 'max:255', 'regex:/^[A-Za-z\s.&-]+$/'],
+					'bank_code' => ['required', 'string', 'size:11', 'regex:/^[A-Z]{4}0[A-Z0-9]{6}$/'],
+					'account_type' => 'required|in:Savings,Current,Salary'
+				],
+				[
+					'account_title.regex' => __('Account Holder Name must contain only letters and spaces.'),
+					'bank_branch.regex' => __('Branch Name must contain only letters, numbers, spaces, dots, commas, or hyphens.'),
+					'account_number.digits_between' => __('Account Number must be between 9 and 18 digits.'),
+					'bank_name.regex' => __('Bank Name must contain only letters, spaces, dots, &, or hyphens.'),
+					'bank_code.size' => __('IFSC Code must be exactly 11 characters (e.g., SBIN0000456).'),
+					'bank_code.regex' => __('Invalid IFSC Code format. Expected 4 letters + 0 + 6 alphanumeric characters (e.g., SBIN0000456).'),
 				]
 //				,
 //				[

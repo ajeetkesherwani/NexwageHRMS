@@ -26,6 +26,9 @@ class SalaryVariableController extends Controller
                 ->setRowId(function ($data) {
                     return $data->id;
                 })
+                ->editColumn('variable_type', function ($data) {
+                    return ucfirst((string) ($data->variable_type ?: 'general'));
+                })
                 ->addColumn('company', function ($data) {
                     return $data->company->company_name ?? '';
                 })

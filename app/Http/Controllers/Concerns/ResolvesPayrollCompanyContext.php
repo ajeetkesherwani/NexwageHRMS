@@ -12,7 +12,7 @@ trait ResolvesPayrollCompanyContext
     {
         $user = auth()->user();
 
-        if ($user->company_id) {
+        if ($user->company_id && $user->userType !== 'company') {
             return Company::where('id', $user->company_id)
                 ->where('is_active', 1)
                 ->get(['id', 'company_name']);
@@ -34,7 +34,7 @@ trait ResolvesPayrollCompanyContext
     {
         $user = auth()->user();
 
-        if ($user->company_id) {
+        if ($user->company_id && $user->userType !== 'company') {
             return (int) $user->company_id;
         }
 

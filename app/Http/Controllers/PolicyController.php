@@ -56,6 +56,9 @@ class PolicyController extends Controller {
 				->addColumn('action', function ($data)
 				{
 					$button = '<button type="button" name="show" id="' . $data->id . '" class="show_new btn btn-success btn-sm"><i class="dripicons-preview"></i></button>';
+					if ($data->attachment) {
+						$button .= '&nbsp;&nbsp;<a href="' . asset('uploads/policies/' . $data->attachment) . '" target="_blank" class="btn btn-secondary btn-sm" title="' . __('Download Attachment') . '"><i class="dripicons-download"></i></a>';
+					}
 					$button .= '&nbsp;&nbsp;';
 					if (auth()->user()->can('edit-policy'))
 					{
@@ -122,6 +125,13 @@ class PolicyController extends Controller {
 			$data ['description'] = $request->description;
 			$data['added_by'] = $logged_user->username;
 
+			if ($request->hasFile('attachment')) {
+				$request->validate(['attachment' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx']);
+				$file = $request->file('attachment');
+				$fileName = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+				$file->move(public_path('uploads/policies'), $fileName);
+				$data['attachment'] = $fileName;
+			}
 
 			Policy::create($data);
 
@@ -209,6 +219,13 @@ class PolicyController extends Controller {
 			$data ['description'] = $request->description;
 			$data ['added_by'] = $logged_user->username;
 
+			if ($request->hasFile('attachment')) {
+				$request->validate(['attachment' => 'nullable|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx']);
+				$file = $request->file('attachment');
+				$fileName = time() . '_' . preg_replace('/\s+/', '_', $file->getClientOriginalName());
+				$file->move(public_path('uploads/policies'), $fileName);
+				$data['attachment'] = $fileName;
+			}
 
 			Policy::whereId($id)->update($data);
 

@@ -51,9 +51,14 @@ class DynamicDependent extends Controller {
 		$last_name = $request->get('last_name') ?: 'last_name';
 		$data = Employee::whereCompany_id($value)
                             ->where('is_active',1)
-                            ->where('exit_date',NULL)
+                            ->where(function ($q) {
+                                $q->whereNull('exit_date')
+                                  ->orWhere('exit_date', '')
+                                  ->orWhere('exit_date', '0000-00-00');
+                            })
+                            ->orderBy('first_name')
                             ->get();
-		$output = '';
+		$output = '<option value="">' . __('All Employees') . '</option>';
 		foreach ($data as $row)
 		{
 			$output .= '<option value=' . $row->id . '>' . $row->$first_name . ' ' . $row->$last_name . '</option>';

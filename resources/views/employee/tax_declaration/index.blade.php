@@ -182,13 +182,13 @@
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Rental Income (Gross Annual Value)')}}</label>
-                                <input type="number" step="0.01" id="hp_rental_income" class="form-control" value="0">
+                                <input type="number" step="0.01" min="0" id="hp_rental_income" class="form-control" value="0">
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-md-6 form-group">
                                 <label>{{__('Property Tax Paid')}}</label>
-                                <input type="number" step="0.01" id="hp_property_tax" class="form-control" value="0">
+                                <input type="number" step="0.01" min="0" id="hp_property_tax" class="form-control" value="0">
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Net Annual Value (NAV)')}}</label>
@@ -202,7 +202,7 @@
                             </div>
                             <div class="col-md-6 form-group">
                                 <label>{{__('Interest on Home Loan')}}</label>
-                                <input type="number" step="0.01" id="hp_interest" class="form-control" value="0">
+                                <input type="number" step="0.01" min="0" id="hp_interest" class="form-control" value="0">
                             </div>
                         </div>
                     </div>
@@ -537,13 +537,38 @@
         $('#cg_stcg_equity, #cg_stcg_other, #cg_ltcg_equity, #cg_ltcg_debt').on('input change', calculateCapitalGains);
 
         // House Property Calculations
+        function validateHousePropertyNonNegative() {
+            let rentalRaw = parseFloat($('#hp_rental_income').val());
+            let taxRaw = parseFloat($('#hp_property_tax').val());
+            let interestRaw = parseFloat($('#hp_interest').val());
+            let errors = [];
+
+            if (!isNaN(rentalRaw) && rentalRaw < 0) errors.push('{{ __('Rental Income cannot be negative.') }}');
+            if (!isNaN(taxRaw) && taxRaw < 0) errors.push('{{ __('Property Tax Paid cannot be negative.') }}');
+            if (!isNaN(interestRaw) && interestRaw < 0) errors.push('{{ __('Interest on Home Loan cannot be negative.') }}');
+
+            if (errors.length > 0) {
+                $('#tax_declaration_form_result').html('<div class="alert alert-danger">' + errors.join('<br>') + '</div>');
+                return false;
+            }
+            return true;
+        }
+
         function calculateHouseProperty() {
             if ($('#income_type').val() !== 'house_property') return;
 
+            if (!validateHousePropertyNonNegative()) {
+                $('#hp_nav').val('0.00');
+                $('#hp_standard_deduction').val('0.00');
+                $('#declared_amount').val('0.00');
+                return;
+            }
+            $('#tax_declaration_form_result').empty();
+
             let type = $('#hp_house_type').val();
-            let rental = parseFloat($('#hp_rental_income').val()) || 0;
-            let tax = parseFloat($('#hp_property_tax').val()) || 0;
-            let interest = parseFloat($('#hp_interest').val()) || 0;
+            let rental = Math.max(0, parseFloat($('#hp_rental_income').val()) || 0);
+            let tax = Math.max(0, parseFloat($('#hp_property_tax').val()) || 0);
+            let interest = Math.max(0, parseFloat($('#hp_interest').val()) || 0);
 
             if (type === 'self_occupied') {
                 rental = 0;
@@ -599,7 +624,7 @@
             let taxableFD = fd;
             let taxableRD = rd;
             let taxableDividend = dividend;
-            let taxableGift = gift <= 50000 ? 0 : gift;
+            let taxableGift = Math.max(0, gift - 5000);
             let taxableOther = other;
 
             let employeeDob = "{{ $employee->date_of_birth ?? '' }}";

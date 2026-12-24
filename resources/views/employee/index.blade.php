@@ -665,6 +665,7 @@
             $('#action_button').val('{{trans('file.Add')}}');
             $('#action').val('{{trans('file.Add')}}');
             updateRoleOptions($('#company_id').val());
+            $('#date_of_birth').datepicker('setDate', new Date(2000, 0, 1));
             $('#formModal').modal('show');
         });
 
@@ -717,6 +718,7 @@
                         $('select').selectpicker('refresh');
                         updateRoleOptions('');
                         $('.date').datepicker('update');
+                        $('#date_of_birth').datepicker('setDate', new Date(2000, 0, 1));
                         $('#employee-table').DataTable().ajax.reload();
                     }
                     $('#form_result').html(html).slideDown(300).delay(5000).slideUp(300);

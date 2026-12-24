@@ -6,6 +6,7 @@
                 <th>{{__('Ticket Details')}}</th>
                 <th>{{trans('file.Subject')}}</th>
                 <th>{{trans('file.Priority')}}</th>
+                <th>{{trans('file.Status')}}</th>
                 <th>{{trans('file.Date')}}</th>
                 <th class="not-exported">{{trans('file.action')}}</th>
             </tr>

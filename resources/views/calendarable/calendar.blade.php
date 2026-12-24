@@ -2,55 +2,52 @@
         (function($) {
             "use strict";
 
-            $(window).on('load',function () {
+            $(document).ready(function () {
                 let calendarEl = document.getElementById('calendar');
 
-                let calendar = new FullCalendar.Calendar(calendarEl, {
-                    aspectRatio: 1.35,
-                    plugins: ['interaction', 'dayGrid', 'timeGrid', 'list'],
-                    header: {
-                        left: 'prev,next today',
-                        center: 'title',
-                        right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
-                    },
-
-
-                    editable: true,
-                    selectable: false,
-                    navLinks: true, // can click day/week names to navigate views
-                    events: {
-                        url: '{{route('calendar.load')}}',
-                        textColor: 'white',
-                        success: function (result) {
-                            console.log(result);
-                        }
-                    },
-
-                    eventTimeFormat: { // like '14:30:00'
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        meridiem: true
-                    },
-
-                    eventClick: function (event) {
-                        $.ajax({
-                            url: event.event.groupId,
-                            success: function (data) {
-                                $('#model_name').html(event.event.overlap);
-                                $('#details_model').modal('show');
-                                for (let key in data.data) {
-                                    $('#table_data').append('<tr><th>' + key + '</th><td>' + data.data[key] + '</td></tr>');
-                                }
-                            }
-                        })
-
-                    },
-
-                });
-                $('.close').on('click', function () {
-                    calendar.refetchEvents();
-                });
-                calendar.render();
+                if (calendarEl && typeof FullCalendar !== 'undefined') {
+                    try {
+                        let calendar = new FullCalendar.Calendar(calendarEl, {
+                            aspectRatio: 1.35,
+                            plugins: ['interaction', 'dayGrid', 'timeGrid', 'list'],
+                            header: {
+                                left: 'prev,next today',
+                                center: 'title',
+                                right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+                            },
+                            editable: true,
+                            selectable: false,
+                            navLinks: true,
+                            events: {
+                                url: '{{route('calendar.load')}}',
+                                textColor: 'white',
+                            },
+                            eventTimeFormat: {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                meridiem: true
+                            },
+                            eventClick: function (event) {
+                                $.ajax({
+                                    url: event.event.groupId,
+                                    success: function (data) {
+                                        $('#model_name').html(event.event.overlap);
+                                        $('#details_model').modal('show');
+                                        for (let key in data.data) {
+                                            $('#table_data').append('<tr><th>' + key + '</th><td>' + data.data[key] + '</td></tr>');
+                                        }
+                                    }
+                                });
+                            },
+                        });
+                        $('.close').on('click', function () {
+                            calendar.refetchEvents();
+                        });
+                        calendar.render();
+                    } catch (e) {
+                        console.error('Calendar init error:', e);
+                    }
+                }
 
                 let date = $('.date');
                 date.datepicker({
@@ -59,25 +56,11 @@
                     todayHighlight: true
                 });
 
-                $('[data-record="0"]').on('click', function (e) {
-                    $('#holidayModal').modal('show');
-                });
-
-                $('[data-record="1"]').on('click', function (e) {
-                    $('#leaveModal').modal('show');
-                });
-
-                $('[data-record="2"]').on('click', function (e) {
-                    $('#travelModal').modal('show');
-                });
-
-                $('[data-record="3"]').on('click', function (e) {
-                    $('#trainingModal').modal('show');
-                });
-
-                $('[data-record="4"]').on('click', function (e) {
-                    $('#projectModal').modal('show');
-                });
+                $(document).on('click', '[data-record="0"]', function () { $('#holidayModal').modal('show'); });
+                $(document).on('click', '[data-record="1"]', function () { $('#leaveModal').modal('show'); });
+                $(document).on('click', '[data-record="2"]', function () { $('#travelModal').modal('show'); });
+                $(document).on('click', '[data-record="3"]', function () { $('#trainingModal').modal('show'); });
+                $(document).on('click', '[data-record="4"]', function () { $('#projectModal').modal('show'); });
 
                 $('[data-record="5"]').on('click', function (e) {
                     $('#taskModal').modal('show');

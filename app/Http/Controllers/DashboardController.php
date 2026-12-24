@@ -154,7 +154,13 @@ class DashboardController extends Controller {
 			}
 		}
 
-		$attendance_count = Attendance::where('attendance_date', now()->format('Y-m-d'))->distinct('employee_id')->count();
+		$employeeIds = $employees->pluck('id')->all();
+		$attendance_count = !empty($employeeIds)
+			? Attendance::whereIn('employee_id', $employeeIds)
+				->where('attendance_date', now()->format('Y-m-d'))
+				->distinct('employee_id')
+				->count('employee_id')
+			: 0;
 
 
 		$leave_count = leave::where('start_date', '<=', now()->format('Y-m-d'))
@@ -326,7 +332,13 @@ class DashboardController extends Controller {
 			}
 		}
 
-		$attendance_count = Attendance::where('attendance_date', now()->format('Y-m-d'))->distinct('employee_id')->count();
+		$employeeIds = $employees->pluck('id')->all();
+		$attendance_count = !empty($employeeIds)
+			? Attendance::whereIn('employee_id', $employeeIds)
+				->where('attendance_date', now()->format('Y-m-d'))
+				->distinct('employee_id')
+				->count('employee_id')
+			: 0;
 
 
 		$leave_count = leave::where('start_date', '<=', now()->format('Y-m-d'))
@@ -641,9 +653,9 @@ class DashboardController extends Controller {
 		$current_day_in = strtolower(Carbon::now()->format('l')) . '_in';
 		$current_day_out = strtolower(Carbon::now()->format('l')) . '_out';
 
-		$shift_in = $employee->officeShift->$current_day_in;
-		$shift_out = $employee->officeShift->$current_day_out;
-		$shift_name = $employee->officeShift->shift_name;
+		$shift_in = $employee->officeShift?->$current_day_in ?? null;
+		$shift_out = $employee->officeShift?->$current_day_out ?? null;
+		$shift_name = $employee->officeShift?->shift_name ?? __('Not Assigned');
 
 		$announcements = Announcement::where('start_date', '<=', now()->format('Y-m-d'))
 			->where('end_date', '>=', now()->format('Y-m-d'))->where('is_notify', 1)->select('id', 'title', 'summary')->latest()->take(3)->get();
@@ -729,12 +741,16 @@ class DashboardController extends Controller {
             }
         }
 		// dd($employee);
-		if($employee->department && $employee->department->department_head){
-			$reporting_head = Employee::with('department:id,department_name')->find($employee->department->department_head);
-			$employee->reporting_head_name = $reporting_head->first_name.' '.$reporting_head->last_name;
-			$employee->reporting_head_department = $reporting_head->department->department_name;
+		$reportingHeadId = $employee->reporting_to ?: ($employee->reporting_head_id ?: ($employee->department->department_head ?? null));
+		$reporting_head = $reportingHeadId
+			? Employee::with('department:id,department_name')->find($reportingHeadId)
+			: null;
+
+		if ($reporting_head) {
+			$employee->reporting_head_name = trim($reporting_head->first_name . ' ' . $reporting_head->last_name);
+			$employee->reporting_head_department = $reporting_head->department->department_name ?? null;
 			$employee->contactNo = $reporting_head->contact_no;
-		}else{
+		} else {
 			$employee->reporting_head_name = null;
 			$employee->reporting_head_department = null;
 			$employee->contactNo = null;
@@ -756,7 +772,17 @@ class DashboardController extends Controller {
 
 		$user = auth()->user();
 
-		$client = Client::with('invoices', 'projects')->findOrFail($user->id);
+		$client = Client::with('invoices', 'projects')->find($user->id);
+		if (!$client) {
+			$roleId = (int) $user->role_users_id;
+			if ($roleId === 1) {
+				return redirect('/admin/dashboard');
+			}
+			if ($roleId === 11) {
+				return redirect('/company/dashboard');
+			}
+			return redirect('/employee/dashboard');
+		}
 
 		$paid_invoices = $client->invoices->where('status', 1);
 

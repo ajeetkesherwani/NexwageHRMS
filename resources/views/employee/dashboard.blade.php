@@ -705,32 +705,37 @@
                                                                     <h3>{{ __('Bank Account Information') }}</h3>
                                                                 </div>
                                                                 <div class="col-md-4 form-group">
-                                                                    <label class="text-bold">{{ __('Bank Name') }}</label>
+                                                                    <label class="text-bold">{{ __('Bank Name') }} *</label>
                                                                     <input type="text" name="bank_name" id="bank_name"
                                                                         placeholder="{{ __('Bank Name') }}"
+                                                                        pattern="[A-Za-z\s.&-]+"
                                                                         class="form-control"
                                                                         value="{{ $employee->bankAccount->bank_name ?? '' }}">
                                                                 </div>
                                                                 <div class="col-md-4 form-group">
                                                                     <label
-                                                                        class="text-bold">{{ __('Account Number') }}</label>
+                                                                        class="text-bold">{{ __('Account Number') }} *</label>
                                                                     <input type="text" name="account_number"
                                                                         id="account_number"
                                                                         placeholder="{{ __('Account Number') }}"
+                                                                        pattern="[0-9]{9,18}" maxlength="18"
                                                                         class="form-control"
                                                                         value="{{ $employee->bankAccount->account_number ?? '' }}">
                                                                 </div>
                                                                 <div class="col-md-4 form-group">
-                                                                    <label class="text-bold">{{ __('IFSC Code') }}</label>
+                                                                    <label class="text-bold">{{ __('IFSC Code') }} *</label>
                                                                     <input type="text" name="ifsc_code" id="ifsc_code"
-                                                                        placeholder="{{ __('IFSC Code') }}"
+                                                                        placeholder="{{ __('e.g. SBIN0000456') }}"
+                                                                        pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxlength="11"
+                                                                        oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
                                                                         class="form-control"
                                                                         value="{{ $employee->bankAccount->bank_code ?? '' }}">
                                                                 </div>
                                                                 <div class="col-md-4 form-group">
-                                                                    <label class="text-bold">{{ __('Branch Name') }}</label>
+                                                                    <label class="text-bold">{{ __('Branch Name') }} *</label>
                                                                     <input type="text" name="branch_name" id="branch_name"
                                                                         placeholder="{{ __('Branch Name') }}"
+                                                                        pattern="[A-Za-z0-9\s.,-]{2,}"
                                                                         class="form-control"
                                                                         value="{{ $employee->bankAccount->bank_branch ?? '' }}">
                                                                 </div>

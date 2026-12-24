@@ -67,6 +67,13 @@ class EmployeeTaxDeclarationController extends Controller
                     return response()->json(['errors' => $validator->errors()->all()]);
                 }
 
+                if ($request->income_type === 'house_property' && $request->has('details')) {
+                    $hpErrors = $this->validateHousePropertyDetails($request->details);
+                    if (!empty($hpErrors)) {
+                        return response()->json(['errors' => $hpErrors]);
+                    }
+                }
+
                 try {
                     $taxDeclaration = new EmployeeTaxDeclaration();
                     $taxDeclaration->employee_id = $employee;
@@ -123,6 +130,13 @@ class EmployeeTaxDeclarationController extends Controller
                         return response()->json(['errors' => $validator->errors()->all()]);
                     }
 
+                    if ($taxDeclaration->income_type === 'house_property' && $request->has('details')) {
+                        $hpErrors = $this->validateHousePropertyDetails($request->details);
+                        if (!empty($hpErrors)) {
+                            return response()->json(['errors' => $hpErrors]);
+                        }
+                    }
+
                     $taxDeclaration->income_subtype = $request->income_subtype;
                     $taxDeclaration->description = $request->description;
                     if ($request->has('details')) {
@@ -174,6 +188,31 @@ class EmployeeTaxDeclarationController extends Controller
         $json = json_decode($decoded, true);
 
         return json_last_error() === JSON_ERROR_NONE ? $decoded : null;
+    }
+
+    private function validateHousePropertyDetails(?string $details): array
+    {
+        if (!$details) {
+            return [];
+        }
+        $decoded = html_entity_decode($details, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $data = json_decode($decoded, true);
+        if (!is_array($data)) {
+            return [];
+        }
+
+        $errors = [];
+        if (isset($data['rental']) && (float) $data['rental'] < 0) {
+            $errors[] = __('Rental Income cannot be negative.');
+        }
+        if (isset($data['tax']) && (float) $data['tax'] < 0) {
+            $errors[] = __('Property Tax Paid cannot be negative.');
+        }
+        if (isset($data['interest']) && (float) $data['interest'] < 0) {
+            $errors[] = __('Interest on Home Loan cannot be negative.');
+        }
+
+        return $errors;
     }
 
     public function destroy($id)

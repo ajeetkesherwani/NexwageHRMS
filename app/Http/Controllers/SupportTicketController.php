@@ -19,6 +19,24 @@ use Illuminate\Support\Str;
 
 class SupportTicketController extends Controller {
 
+	protected function resolveCompanyAndBranch(int $selectedId): array
+	{
+		$branch = Company::find($selectedId);
+		$parentCompanyId = $selectedId;
+
+		if ($branch && $branch->user_id) {
+			$ownerUser = User::find($branch->user_id);
+			if ($ownerUser && $ownerUser->company_id) {
+				$parentCompanyId = (int) $ownerUser->company_id;
+			}
+		}
+
+		return [
+			'company_id' => $parentCompanyId,
+			'branch_id' => $selectedId,
+		];
+	}
+
 	public function index()
 	{
 
@@ -29,9 +47,20 @@ class SupportTicketController extends Controller {
 		{
 			if (request()->ajax())
 			{
-				$ticketsQuery = SupportTicket::with('company:id,company_name', 'employee:id,first_name,last_name', 'department:id,department_name');
+				$ticketsQuery = SupportTicket::with('company:id,company_name', 'branch:id,company_name', 'employee:id,first_name,last_name', 'department:id,department_name');
 				if ($logged_user->company_id) {
-					$ticketsQuery->whereIn('company_id', Company::accessibleIds($logged_user));
+					$accessibleIds = Company::accessibleIds($logged_user);
+					$ticketsQuery->where(function ($q) use ($accessibleIds, $logged_user) {
+						if (!empty($accessibleIds)) {
+							$q->whereIn('branch_id', $accessibleIds)
+								->orWhere(function ($legacy) use ($accessibleIds) {
+									$legacy->whereNull('branch_id')->whereIn('company_id', $accessibleIds);
+								});
+						}
+						if ($logged_user->userType === 'company') {
+							$q->orWhere('company_id', $logged_user->company_id);
+						}
+					});
 				}
 				return datatables()->of($ticketsQuery->get())
 					->setRowId(function ($ticket)
@@ -40,10 +69,10 @@ class SupportTicketController extends Controller {
 					})
 					->addColumn('company', function ($row)
 					{
-						$company_name = $row->company->company_name ?? ' ';
+						$branchOrCompany = $row->branch->company_name ?? $row->company->company_name ?? ' ';
 						$department_name = empty($row->department->department_name) ? '' : $row->department->department_name;
 
-						return $company_name . ' (' . $department_name . ')';
+						return $branchOrCompany . ' (' . $department_name . ')';
 					})
 					->addColumn('employee', function ($row)
 					{
@@ -140,12 +169,15 @@ class SupportTicketController extends Controller {
 			}
 
 
+			$resolvedIds = $this->resolveCompanyAndBranch((int) $request->company_id);
+
 			$data = [];
 
 			$data['ticket_code'] = $this->ticketId();
 			$data['subject'] = $request->subject;
 			$data['employee_id'] = $request->employee_id;
-			$data['company_id'] = $request->company_id;
+			$data['company_id'] = $resolvedIds['company_id'];
+			$data['branch_id'] = $resolvedIds['branch_id'];
 			$data['department_id'] = $request->department_id;
 			$data ['description'] = $request->description;
 			$data ['ticket_priority'] = $request->ticket_priority;
@@ -194,16 +226,22 @@ class SupportTicketController extends Controller {
 
 	public function ticketId()
 	{
-		$unique = Str::random(8);
+		$prefix = 'TKT-' . date('Y') . '-';
+		$lastCode = SupportTicket::where('ticket_code', 'like', $prefix . '%')
+			->orderByDesc('id')
+			->value('ticket_code');
 
-		$check = SupportTicket::where('ticket_code', $unique)->first();
-
-		if ($check)
-		{
-			return $this->ticketId();
+		$nextNumber = 1;
+		if ($lastCode && preg_match('/(\d+)$/', $lastCode, $matches)) {
+			$nextNumber = ((int) $matches[1]) + 1;
 		}
 
-		return $unique;
+		do {
+			$code = $prefix . str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+			$nextNumber++;
+		} while (SupportTicket::where('ticket_code', $code)->exists());
+
+		return $code;
 	}
 
 	public function show(SupportTicket $ticket)
@@ -218,12 +256,27 @@ class SupportTicketController extends Controller {
 
 		$logged_user = auth()->user();
 
-
 		if ($logged_user->can('view-ticket') || in_array($logged_user->id, $name))
 		{
+			if ($logged_user->company_id && $logged_user->userType !== 'company') {
+				$companyIds = [(int) $logged_user->company_id];
+			} elseif ($ticket->company_id) {
+				$parentCompany = Company::find($ticket->company_id);
+				$branchIds = $parentCompany && $parentCompany->user_id
+					? Company::where('user_id', $parentCompany->user_id)->pluck('id')->map(fn ($id) => (int) $id)->all()
+					: [];
+				$companyIds = array_values(array_unique(array_filter(array_merge(
+					[(int) $ticket->company_id, (int) $ticket->branch_id],
+					$branchIds
+				))));
+			} else {
+				$companyIds = Company::accessibleIds($logged_user);
+			}
 
 			$employees = DB::table('employees')
+				->when(!empty($companyIds), fn ($q) => $q->whereIn('company_id', $companyIds))
 				->select('employees.id', DB::raw("CONCAT(employees.first_name,' ',employees.last_name) as full_name"))
+				->orderBy('employees.first_name')
 				->get();
 
 			return view('SupportTicket.details', compact('ticket', 'employees', 'name'));
@@ -289,6 +342,8 @@ class SupportTicketController extends Controller {
 			}
 
 
+			$resolvedIds = $this->resolveCompanyAndBranch((int) $request->company_id);
+
 			$data = [];
 
 			$data['subject'] = $request->subject;
@@ -298,7 +353,8 @@ class SupportTicketController extends Controller {
 
 			$data['employee_id'] = $request->employee_id;
 
-			$data ['company_id'] = $request->company_id;
+			$data['company_id'] = $resolvedIds['company_id'];
+			$data['branch_id'] = $resolvedIds['branch_id'];
 
 			$data['department_id'] = $request->department_id;
 

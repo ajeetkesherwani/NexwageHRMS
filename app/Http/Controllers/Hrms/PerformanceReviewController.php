@@ -414,4 +414,15 @@ class PerformanceReviewController extends HrmsBaseController
 
         return back()->with('hrms_success', __('Deleted'));
     }
+
+    public function myIncrements()
+    {
+        $rows = IncrementRecommendation::with([
+            'cycle',
+            'currentDesignation',
+            'recommendedDesignation',
+        ])->where('employee_id', auth()->id())->latest()->get();
+
+        return view('hrms.performance.my_increments', compact('rows'));
+    }
 }

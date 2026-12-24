@@ -56,6 +56,8 @@
                         <th><input type="checkbox" id="select_all"></th>
                         <th>{{ __('Employee') }}</th>
                         <th>{{ __('Attendance Date') }}</th>
+                        <th>{{ __('Clock In') }}</th>
+                        <th>{{ __('Clock Out') }}</th>
                         <th>{{ __('Overtime Hours') }}</th>
                         <th>{{ __('Status') }}</th>
                         <th>{{ __('Approved By') }}</th>
@@ -93,6 +95,8 @@
                       render: function (data) { return '<input type="checkbox" class="row-check" value="' + data.id + '">'; } },
                     { data: 'employee_name', name: 'employee_name' },
                     { data: 'attendance_date', name: 'attendance_date' },
+                    { data: 'clock_in', name: 'clock_in', orderable: false, searchable: false },
+                    { data: 'clock_out', name: 'clock_out', orderable: false, searchable: false },
                     { data: 'hours', name: 'hours' },
                     { data: 'status_badge', name: 'status', orderable: false },
                     { data: 'approver', name: 'approver', defaultContent: '---' },

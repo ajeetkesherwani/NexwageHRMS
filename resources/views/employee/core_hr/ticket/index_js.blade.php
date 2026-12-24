@@ -43,10 +43,7 @@
         columns: [
             {
                 data: 'ticket_details',
-                name: 'ticket_details',
-                render: function (data, type, row) {
-                    return data + "<td><div class = 'badge badge-success'>" + row.ticket_status + "</div></td>";
-                }
+                name: 'ticket_details'
             },
             {
                 data: 'subject',
@@ -55,6 +52,15 @@
             {
                 data: 'ticket_priority',
                 name: 'ticket_priority',
+            },
+            {
+                data: 'ticket_status',
+                name: 'ticket_status',
+                render: function (data) {
+                    var status = (data || '').toString();
+                    var badgeClass = status.toLowerCase() === 'closed' ? 'badge-secondary' : (status.toLowerCase() === 'open' ? 'badge-success' : 'badge-warning');
+                    return '<span class="badge ' + badgeClass + '">' + (status ? status.charAt(0).toUpperCase() + status.slice(1) : '-') + '</span>';
+                }
             },
             {
                 data: 'created_at',
@@ -82,7 +88,7 @@
         'columnDefs': [
             {
                 "orderable": false,
-                'targets': [0, 4],
+                'targets': [0, 5],
             },
         ],
 

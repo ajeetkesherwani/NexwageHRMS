@@ -425,9 +425,13 @@
             <div class="sidebar-user-role">
                 <span class="sidebar-status-indicator"></span>
                 @if ($isSuperAdmin)
-                    {{ __('Admin') }}
+                    {{ __('Super Admin') }}
+                @elseif ($loggedUser->userType === 'company')
+                    {{ __('Company') }}
                 @elseif ($isBranchAdmin)
                     {{ __('Branch Admin') }}
+                @elseif ($roleUsersId === 2)
+                    {{ __('Employee') }}
                 @elseif ($isClient)
                     {{ __('Client') }}
                 @else
@@ -544,14 +548,14 @@
 
                             <!-- @can('view-mail-setting')
     <li id="mail_setting"><a
-                                                                                                                                                                                                        href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
-                                                                                                                                                                                            </li>
+                                                                                                                                                                                                            href="{{ route('setting.mail') }}">{{ __('Mail Setting') }}</a>
+                                                                                                                                                                                                </li>
 @endcan -->
 
                             <!-- @can('access-language')
     <li id="language_switch"><a
-                                                                                                                                                                                                        href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
-                                                                                                                                                                                            </li>
+                                                                                                                                                                                                            href="{{ route('languages.translations.index', 'English') }}">{{ __('Language Settings') }}</a>
+                                                                                                                                                                                                </li>
 @endcan -->
 
                             @can('access-variable_type')
@@ -583,7 +587,7 @@
                                 __('Assign Employee Salary') }}</a></li> --}}
                             @can('access-variable_method')
                                 <li id="variable_method"><a
-                                        href="{{ route('variables_method.index') }}">{{ __('Variable Method') }}</a>
+                                        href="{{ route('variables_method.index') }}">{{ __('Payment Type / Qualification') }}</a>
                                 </li>
                             @endcan
                             @can('view-attendance-policies')
@@ -655,6 +659,40 @@
                             <li id="employee_reimbursements"><a
                                     href="{{ url('employee-reimbursements') }}">{{ __('Reimbursements') }}</a></li>
                         </ul>
+                    </li>
+                @endif
+
+                @if ($isEmployee)
+                    <li
+                        class="has-dropdown {{ request()->is('hr/my/offer-letters*') || request()->is('hr/my/onboarding-documents*') || request()->is('hr/my/probation*') ? 'active' : '' }}">
+                        <a href="#Employee_Onboarding_menu" aria-expanded="false" data-toggle="collapse">
+                            <i class="dripicons-user-id"></i><span>{{ __('My Onboarding') }}</span>
+                        </a>
+                        <ul id="Employee_Onboarding_menu"
+                            class="collapse list-unstyled {{ request()->is('hr/my/offer-letters*') || request()->is('hr/my/onboarding-documents*') || request()->is('hr/my/probation*') ? 'show' : '' }}">
+                            <li class="{{ request()->is('hr/my/offer-letters*') ? 'active' : '' }}">
+                                <a href="{{ route('hrms.my.offers') }}">{{ __('Offer Letter') }}</a>
+                            </li>
+                            <li class="{{ request()->is('hr/my/onboarding-documents*') ? 'active' : '' }}">
+                                <a href="{{ route('hrms.my.onboarding') }}">{{ __('Onboarding Documents') }}</a>
+                            </li>
+                            <li class="{{ request()->is('hr/my/probation*') ? 'active' : '' }}">
+                                <a href="{{ route('hrms.my.probation') }}">{{ __('Probation & Confirmation') }}</a>
+                            </li>
+                            <li class="{{ request()->is('hr/my/increments*') ? 'active' : '' }}">
+                                <a href="{{ route('hrms.my.increments') }}">{{ __('Promotions & Increments') }}</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li class="{{ request()->is('my-payslips*') ? 'active' : '' }}">
+                        <a href="{{ route('employee.my_payslips') }}">
+                            <i class="dripicons-wallet"></i><span>{{ __('My Payslips') }}</span>
+                        </a>
+                    </li>
+                    <li class="{{ request()->is('my-warnings*') ? 'active' : '' }}">
+                        <a href="{{ route('employee.my_warnings') }}">
+                            <i class="dripicons-warning"></i><span>{{ __('My Warnings') }}</span>
+                        </a>
                     </li>
                 @endif
 
@@ -807,6 +845,13 @@
                                         href="{{ route('payroll.index') }}">{{ __('Pay Salary & Generate Payslip') }}</a>
                                 </li>
                             @endcan
+                            @if ($isSuperAdmin || $loggedUser->company_id || $loggedUser->canAny(['view-payroll-batch', 'customize-setting']))
+                                <li id="payroll_batches"
+                                    class="{{ request()->is('payroll/admin/batches*') ? 'active' : '' }}">
+                                    <a
+                                        href="{{ route('payroll.admin.batches.index') }}">{{ __('Payroll Batches') }}</a>
+                                </li>
+                            @endif
                             @can('view-automated-payroll-report')
                                 <li id="payroll_automated_report"><a
                                         href="{{ route('payroll.automated-report.index') }}">{{ __('Automated Payroll Report') }}</a>

@@ -17,7 +17,7 @@ class EmployeeAssignedController extends Controller {
 
 	public function employeeTicketAssigned(Request $request, SupportTicket $ticket)
 	{
-		if (auth()->user()->can('assign-ticket'))
+		if (auth()->user()->can('assign-ticket') && (int) auth()->user()->role_users_id !== 2)
 		{
 			$employees = $request->input('employee_id');
 			$ticket->assignedEmployees()->sync($employees);

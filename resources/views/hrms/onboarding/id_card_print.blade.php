@@ -18,8 +18,6 @@
         .card .desg{font-size:10px;color:#2f80d1;margin-bottom:4px}
         .card table{font-size:8.5px;margin:0 auto;text-align:left;color:#333}
         .card td{padding:1px 3px}
-        .card .qr{display:flex;justify-content:center;margin-top:4px}
-        .card .bottom{position:absolute;bottom:0;width:100%;background:#1f4e8c;color:#fff;font-size:8px;padding:3px 0}
         @media print{body{background:#fff;padding:0}.toolbar{display:none}.card{box-shadow:none;border:1px solid #ccc}}
     </style>
 </head>
@@ -29,12 +27,22 @@
     @foreach($employees as $e)
         @php
             $photo = !empty($e->user->profile_photo) ? asset('uploads/profile_photos/' . $e->user->profile_photo) : asset('uploads/profile_photos/avatar.jpg');
-            $logo = !empty($e->company->company_logo) ? asset('uploads/company_logo/' . $e->company->company_logo) : null;
+            $branchCompany = $e->company;
+            $parentCompany = null;
+            if ($branchCompany && $branchCompany->user_id) {
+                $ownerUser = \App\Models\User::find($branchCompany->user_id);
+                if ($ownerUser && $ownerUser->company_id && (int) $ownerUser->company_id !== (int) $branchCompany->id) {
+                    $parentCompany = \App\Models\Company::find($ownerUser->company_id);
+                }
+            }
+            $headerCompany = $parentCompany ?: $branchCompany;
+            $logoFile = !empty($headerCompany?->company_logo) ? $headerCompany->company_logo : ($branchCompany?->company_logo ?? null);
+            $logo = $logoFile ? asset('uploads/company_logo/' . $logoFile) : null;
         @endphp
         <div class="card">
             <div class="top">
                 @if($logo)<img class="co-logo" src="{{ $logo }}" alt="">@endif
-                <div class="co">{{ $e->company->company_name ?? '' }}</div>
+                <div class="co">{{ $headerCompany->company_name ?? '' }}</div>
             </div>
             <img class="photo" src="{{ $photo }}" alt="">
             <div class="name">{{ $e->first_name }} {{ $e->last_name }}</div>

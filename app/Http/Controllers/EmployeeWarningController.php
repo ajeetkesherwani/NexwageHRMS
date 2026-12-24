@@ -6,6 +6,16 @@ use App\Models\Warning;
 
 class EmployeeWarningController extends Controller {
 
+	public function myWarnings()
+	{
+		$warnings = Warning::with(['company:id,company_name', 'WarningType:id,warning_title'])
+			->where('warning_to', auth()->id())
+			->latest()
+			->get();
+
+		return view('employee.my_warnings', compact('warnings'));
+	}
+
 	//
 	public function index($employee)
 	{

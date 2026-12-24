@@ -48,19 +48,27 @@
                                 <label>{{__('Account Holder Name')}} *</label>
                                 <input type="text" name="account_title" id="bank_account_title"
                                        placeholder="{{__('Account Holder Name')}}"
-                                               required class="form-control">
+                                       pattern="[A-Za-z\s]+"
+                                       title="{{__('Account Holder Name must contain only letters and spaces.')}}"
+                                       oninput="this.value=this.value.replace(/[^A-Za-z\s]/g,'')"
+                                       required class="form-control">
                             </div>
 
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Account Number')}} *</label>
                                 <input type="text" name="account_number" id="bank_account_number" required
-                                       autocomplete="off" class="form-control" placeholder={{__('Account Number')}}>
+                                       pattern="[0-9]{9,18}" maxlength="18"
+                                       title="{{__('Account Number must be 9 to 18 digits.')}}"
+                                       oninput="this.value=this.value.replace(/[^0-9]/g,'')"
+                                       autocomplete="off" class="form-control" placeholder="{{__('Account Number')}}">
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('Bank Name')}} *</label>
                                 <input type="text" name="bank_name" id="bank_bank_name" required autocomplete="off"
+                                       pattern="[A-Za-z\s.&-]+"
+                                       title="{{__('Bank Name must contain only letters, spaces, dots, &, or hyphens.')}}"
                                        class="form-control" placeholder="{{__('Bank Name')}}">
                             </div>
 
@@ -68,18 +76,23 @@
                                 <label>{{__('Branch Name')}} *</label>
                                 <input type="text" name="bank_branch" id="bank_bank_branch"
                                        placeholder="{{__('Branch Name')}}"
+                                       pattern="[A-Za-z0-9\s.,-]{2,}"
+                                       title="{{__('Branch Name must be at least 2 characters (letters, numbers, spaces, dots, commas, hyphens).')}}"
                                        required class="form-control">
                             </div>
 
                             <div class="col-md-6 form-group">
                                 <label>{{__('IFSC Code')}} *</label>
-                                <input type="text" name="bank_code" id="bank_bank_code" placeholder="{{__('IFSC Code')}}"
+                                <input type="text" name="bank_code" id="bank_bank_code" placeholder="{{__('e.g. SBIN0000456')}}"
+                                       pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxlength="11"
+                                       title="{{__('11-character IFSC Code: 4 letters + 0 + 6 alphanumeric characters (e.g., SBIN0000456).')}}"
+                                       oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')"
                                        required class="form-control">
                             </div>
 
                             <div class="col-md-6 form-group">
-                                <label>{{__('Account Type')}}</label>
-                                <select name="account_type" id="bank_account_type" class="form-control selectpicker">
+                                <label>{{__('Account Type')}} *</label>
+                                <select name="account_type" id="bank_account_type" required class="form-control selectpicker">
                                     <option value="">{{__('Select Account Type')}}</option>
                                     <option value="Savings">{{__('Savings')}}</option>
                                     <option value="Current">{{__('Current')}}</option>

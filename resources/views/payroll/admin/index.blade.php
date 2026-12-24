@@ -46,6 +46,8 @@
                                     @if (in_array($batch->status, ['draft', 'completed']))
                                         <button type="button" class="btn btn-sm btn-success process-batch" data-id="{{ $batch->id }}">{{ __('Process') }}</button>
                                     @endif
+                                    <button type="button" class="btn btn-sm btn-warning regenerate-batch" data-id="{{ $batch->id }}">{{ __('Regenerate') }}</button>
+                                    <button type="button" class="btn btn-sm btn-danger delete-batch" data-id="{{ $batch->id }}">{{ __('Delete') }}</button>
                                 </td>
                             </tr>
                         @empty
@@ -129,6 +131,34 @@
             setTimeout(function () { location.reload(); }, 2000);
         }).fail(function (xhr) {
             $('#batch_alert').html('<div class="alert alert-danger">' + (xhr.responseJSON?.error || '{{ __('Failed') }}') + '</div>');
+        });
+    });
+
+    $('.regenerate-batch').on('click', function () {
+        if (!confirm('{{ __('Regenerate payslips for this batch? Existing batch items will be recalculated.') }}')) return;
+        var id = $(this).data('id');
+        $.post('{{ url('payroll/admin/batches') }}/' + id + '/regenerate', { _token: '{{ csrf_token() }}' }, function (res) {
+            $('#batch_alert').html('<div class="alert alert-success">' + (res.success || '{{ __('Regenerating') }}') + '</div>');
+            setTimeout(function () { location.reload(); }, 2000);
+        }).fail(function (xhr) {
+            $('#batch_alert').html('<div class="alert alert-danger">' + (xhr.responseJSON?.error || '{{ __('Failed') }}') + '</div>');
+        });
+    });
+
+    $('.delete-batch').on('click', function () {
+        if (!confirm('{{ __('Delete this payroll batch and all its generated payslips?') }}')) return;
+        var id = $(this).data('id');
+        $.ajax({
+            url: '{{ url('payroll/admin/batches') }}/' + id,
+            type: 'DELETE',
+            data: { _token: '{{ csrf_token() }}' },
+            success: function (res) {
+                $('#batch_alert').html('<div class="alert alert-success">' + (res.success || '{{ __('Deleted') }}') + '</div>');
+                setTimeout(function () { location.reload(); }, 1000);
+            },
+            error: function (xhr) {
+                $('#batch_alert').html('<div class="alert alert-danger">' + (xhr.responseJSON?.error || '{{ __('Failed') }}') + '</div>');
+            }
         });
     });
 </script>

@@ -1229,7 +1229,7 @@ class EmployeeController extends Controller
             return redirect()->back();
         }
         try {
-            Excel::queueImport(new UsersImport(), request()->file('file'));
+            Excel::queueImport(new UsersImport(auth()->user()), request()->file('file'));
         } catch (ValidationException $e) {
             $failures = $e->failures();
 
@@ -1275,7 +1275,7 @@ class EmployeeController extends Controller
         }
 
         $headers = array_values(array_filter($headers, fn ($h) => $h !== ''));
-        $rules = (new UsersImport())->rules();
+        $rules = (new UsersImport(auth()->user()))->rules();
         $rowErrors = [];
         foreach ($rows as $index => $row) {
             $validator = Validator::make($row, $rules);
@@ -1301,7 +1301,7 @@ class EmployeeController extends Controller
         }
 
         $headers = array_keys($rows[0] ?? []);
-        $importer = new UsersImport();
+        $importer = new UsersImport(auth()->user());
         $rules = $importer->rules();
         $rowErrors = [];
         $failedRows = [];

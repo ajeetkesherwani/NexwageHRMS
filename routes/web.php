@@ -449,6 +449,28 @@ Route::group(['middleware' => ['XSS']], function () {
         Route::get('employee_task/details', [EmployeeTaskController::class, 'details'])->name('employee_task.details');
         Route::get('employee_task/details/{id}', [EmployeeTaskController::class, 'show'])->name('employee_task.show');
 
+        Route::get('my-payslips', [EmployeePayslipController::class, 'myPayslips'])->name('employee.my_payslips');
+        Route::get('my-payslips/{id}/pdf', [EmployeePayslipController::class, 'myPayslipPdf'])->name('employee.my_payslips.pdf');
+        Route::get('my-warnings', [EmployeeWarningController::class, 'myWarnings'])->name('employee.my_warnings');
+
+        // Uttar Pradesh Payslip Generator (Form IX / Form V)
+        Route::prefix('up-payslips')->name('up_payslip.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\UpPayslipController::class, 'index'])->name('index');
+            Route::get('/settings', [\App\Http\Controllers\UpPayslipController::class, 'settings'])->name('settings');
+            Route::post('/settings', [\App\Http\Controllers\UpPayslipController::class, 'saveSettings'])->name('settings.save');
+            Route::get('/employees', [\App\Http\Controllers\UpPayslipController::class, 'employees'])->name('employees');
+            Route::post('/employees', [\App\Http\Controllers\UpPayslipController::class, 'saveEmployee'])->name('employees.save');
+            Route::post('/employees/{id}/delete', [\App\Http\Controllers\UpPayslipController::class, 'deleteEmployee'])->name('employees.delete');
+            Route::post('/entries', [\App\Http\Controllers\UpPayslipController::class, 'storeEntry'])->name('entry.store');
+            Route::post('/entries/{id}/regenerate', [\App\Http\Controllers\UpPayslipController::class, 'regenerateEntry'])->name('entry.regenerate');
+            Route::delete('/entries/{id}', [\App\Http\Controllers\UpPayslipController::class, 'deleteEntry'])->name('entry.delete');
+            Route::get('/sample-csv', [\App\Http\Controllers\UpPayslipController::class, 'downloadSample'])->name('sample');
+            Route::post('/bulk-upload', [\App\Http\Controllers\UpPayslipController::class, 'bulkUpload'])->name('bulk_upload');
+            Route::get('/entries/{id}/preview', [\App\Http\Controllers\UpPayslipController::class, 'preview'])->name('preview');
+            Route::get('/entries/{id}/pdf', [\App\Http\Controllers\UpPayslipController::class, 'downloadPdf'])->name('pdf');
+            Route::get('/bulk-zip', [\App\Http\Controllers\UpPayslipController::class, 'bulkZip'])->name('bulk_zip');
+        });
+
         Route::get('employee_payslip/{employee}', [EmployeePayslipController::class, 'index'])->name('employee_payslip.index');
         Route::get('employee_payslip/details', [EmployeePayslipController::class, 'details'])->name('employee_payslip.details');
         Route::get('employee_payslip/details/{id}', [EmployeePayslipController::class, 'show'])->name('employee_payslip.show');
@@ -782,6 +804,8 @@ Route::group(['middleware' => ['XSS']], function () {
             Route::get('batches', [\App\Http\Controllers\PayrollAdminController::class, 'index'])->name('payroll.admin.batches.index');
             Route::post('batches', [\App\Http\Controllers\PayrollAdminController::class, 'store'])->name('payroll.admin.batches.store');
             Route::post('batches/{id}/process', [\App\Http\Controllers\PayrollAdminController::class, 'process'])->name('payroll.admin.batches.process');
+            Route::post('batches/{id}/regenerate', [\App\Http\Controllers\PayrollAdminController::class, 'regenerate'])->name('payroll.admin.batches.regenerate');
+            Route::delete('batches/{id}', [\App\Http\Controllers\PayrollAdminController::class, 'destroy'])->name('payroll.admin.batches.destroy');
 
             // Final Features
             Route::get('dashboard', [\App\Http\Controllers\PayrollAdminController::class, 'dashboard'])->name('payroll.admin.dashboard');

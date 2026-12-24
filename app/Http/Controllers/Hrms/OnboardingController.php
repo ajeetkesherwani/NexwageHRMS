@@ -566,6 +566,147 @@ class OnboardingController extends HrmsBaseController
         return $this->idCard(auth()->id());
     }
 
+    // ======================= Employee Self-Service (Offer, Docs, Probation) =======================
+
+    protected function myEmployeeOnboardingsQuery()
+    {
+        $userId = (int) auth()->id();
+        $employee = Employee::find($userId);
+
+        return Onboarding::where(function ($q) use ($userId, $employee) {
+            $q->where('employee_id', $userId);
+            if ($employee && $employee->email) {
+                $q->orWhere(function ($eq) use ($employee) {
+                    $eq->whereRaw('LOWER(email) = ?', [strtolower(trim((string) $employee->email))])
+                        ->when($employee->company_id, fn ($cq) => $cq->where('company_id', $employee->company_id));
+                });
+            }
+        });
+    }
+
+    protected function myEmployeeOffersQuery()
+    {
+        $userId = (int) auth()->id();
+        $employee = Employee::find($userId);
+        $linkedOfferIds = $this->myEmployeeOnboardingsQuery()
+            ->whereNotNull('offer_letter_id')
+            ->pluck('offer_letter_id')
+            ->all();
+
+        return OfferLetter::with(['company', 'designation', 'department'])
+            ->where(function ($q) use ($linkedOfferIds, $employee) {
+                if (!empty($linkedOfferIds)) {
+                    $q->whereIn('id', $linkedOfferIds);
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+                if ($employee && $employee->email) {
+                    $q->orWhere(function ($eq) use ($employee) {
+                        $eq->whereRaw('LOWER(candidate_email) = ?', [strtolower(trim((string) $employee->email))])
+                            ->when($employee->company_id, fn ($cq) => $cq->where('company_id', $employee->company_id));
+                    });
+                }
+            });
+    }
+
+    public function myOffers()
+    {
+        $offers = $this->myEmployeeOffersQuery()->latest()->get();
+        return view('hrms.onboarding.my_offers', compact('offers'));
+    }
+
+    public function myOfferPdf($id)
+    {
+        $offer = $this->myEmployeeOffersQuery()->findOrFail($id);
+
+        return Pdf::loadView('hrms.pdf.letter', [
+            'company' => $offer->company,
+            'title' => __('Offer Letter'),
+            'body' => $offer->body,
+        ])->download('Offer_Letter_' . Str::slug($offer->candidate_name) . '.pdf');
+    }
+
+    public function myOnboarding()
+    {
+        $onboardings = $this->myEmployeeOnboardingsQuery()
+            ->with(['documents', 'tasks', 'company', 'offerLetter'])
+            ->latest()
+            ->get();
+
+        return view('hrms.onboarding.my_documents', compact('onboardings'));
+    }
+
+    public function myUploadDocument(Request $request, $docId)
+    {
+        $doc = OnboardingDocument::with('onboarding')->findOrFail($docId);
+        $allowed = $doc->onboarding && $this->myEmployeeOnboardingsQuery()->where('id', $doc->onboarding_id)->exists();
+        abort_unless($allowed, 403);
+
+        $this->storeDocumentFile($request, $doc);
+        $this->autoProgress($doc->onboarding_id);
+
+        return back()->with('hrms_success', __('Document uploaded successfully.'));
+    }
+
+    public function myAddDocument(Request $request)
+    {
+        $request->validate([
+            'onboarding_id' => 'required|integer|exists:onboardings,id',
+            'document_name' => 'required|string|max:255',
+            'file' => 'required|file|max:10240|mimes:pdf,jpg,jpeg,png,doc,docx',
+        ]);
+
+        $onboarding = $this->myEmployeeOnboardingsQuery()
+            ->where('id', (int) $request->onboarding_id)
+            ->firstOrFail();
+
+        $doc = OnboardingDocument::create([
+            'onboarding_id' => $onboarding->id,
+            'document_name' => $request->document_name,
+            'is_mandatory' => false,
+            'status' => 'pending',
+        ]);
+
+        $this->storeDocumentFile($request, $doc);
+        $this->autoProgress($onboarding->id);
+
+        return back()->with('hrms_success', __('Document uploaded successfully.'));
+    }
+
+    public function myDownloadDocument($docId)
+    {
+        $doc = OnboardingDocument::with('onboarding')->findOrFail($docId);
+        $allowed = $doc->onboarding && $this->myEmployeeOnboardingsQuery()->where('id', $doc->onboarding_id)->exists();
+        abort_unless($allowed, 403);
+        abort_unless($doc->file_path && Storage::disk('local')->exists($doc->file_path), 404);
+
+        return Storage::disk('local')->download($doc->file_path, $doc->original_name);
+    }
+
+    public function myProbation()
+    {
+        $probations = EmployeeProbation::with(['employee.company', 'employee.designation', 'employee.department'])
+            ->where('employee_id', auth()->id())
+            ->latest()
+            ->get();
+
+        return view('hrms.onboarding.my_probation', compact('probations'));
+    }
+
+    public function myProbationLetter($id)
+    {
+        $p = EmployeeProbation::with('employee.company')
+            ->where('employee_id', auth()->id())
+            ->findOrFail($id);
+        abort_unless($p->letter_body, 404, __('No confirmation letter generated yet.'));
+
+        return Pdf::loadView('hrms.pdf.letter', [
+            'company' => $p->employee->company ?? null,
+            'title' => __('Confirmation Letter'),
+            'body' => $p->letter_body,
+        ])->download('Confirmation_Letter_' . ($p->employee->staff_id ?? $p->employee_id) . '.pdf');
+    }
+
     public function idCardsPrint(Request $request)
     {
         $this->authorizeAny('manage-onboarding');

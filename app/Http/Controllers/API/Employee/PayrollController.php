@@ -218,14 +218,28 @@ class PayrollController extends Controller
 
         $earningsRows = '';
         foreach ((array) ($item->earnings_breakdown ?? []) as $label => $amt) {
-            $val = is_array($amt) ? ($amt['amount'] ?? 0) : $amt;
+            $val = is_array($amt) ? ($amt['calculated_amount'] ?? $amt['amount'] ?? $amt['fixed_amount'] ?? 0) : $amt;
             $name = is_array($amt) ? ($amt['name'] ?? $label) : $label;
             $earningsRows .= '<tr><td>' . e((string) $name) . '</td><td style="text-align:right;">' . number_format((float) $val, 2) . '</td></tr>';
         }
 
         $deductionRows = '';
+        foreach ((array) ($item->statutory_breakdown ?? []) as $label => $amt) {
+            if ($label === 'DEDUCTION_SUMMARY') {
+                continue;
+            }
+            $val = is_array($amt) ? ($amt['amount'] ?? $amt['calculated_amount'] ?? 0) : $amt;
+            if ((float) $val <= 0) {
+                continue;
+            }
+            $name = is_array($amt) ? ($amt['name'] ?? $label) : $label;
+            $deductionRows .= '<tr><td>' . e((string) $name) . '</td><td style="text-align:right;">' . number_format((float) $val, 2) . '</td></tr>';
+        }
         foreach ((array) ($item->deductions_breakdown ?? []) as $label => $amt) {
-            $val = is_array($amt) ? ($amt['amount'] ?? 0) : $amt;
+            $val = is_array($amt) ? ($amt['amount'] ?? $amt['calculated_amount'] ?? 0) : $amt;
+            if ((float) $val <= 0) {
+                continue;
+            }
             $name = is_array($amt) ? ($amt['name'] ?? $label) : $label;
             $deductionRows .= '<tr><td>' . e((string) $name) . '</td><td style="text-align:right;">' . number_format((float) $val, 2) . '</td></tr>';
         }

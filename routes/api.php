@@ -107,6 +107,24 @@ $essRoutes = function () {
                 ->name('api.employee.projects.destroy');
         });
 
+        // Support Tickets (listing, create, detail, progress/comments, status update).
+        Route::prefix('tickets')->group(function () {
+            Route::get('/', [\App\Http\Controllers\API\Employee\TicketController::class, 'index'])
+                ->name('api.employee.tickets.index');
+            Route::post('/', [\App\Http\Controllers\API\Employee\TicketController::class, 'store'])
+                ->name('api.employee.tickets.store');
+            Route::get('{id}', [\App\Http\Controllers\API\Employee\TicketController::class, 'show'])
+                ->name('api.employee.tickets.show');
+            Route::match(['put', 'patch', 'post'], '{id}', [\App\Http\Controllers\API\Employee\TicketController::class, 'update'])
+                ->name('api.employee.tickets.update');
+            Route::match(['patch', 'put', 'post'], '{id}/status', [\App\Http\Controllers\API\Employee\TicketController::class, 'updateStatus'])
+                ->name('api.employee.tickets.status');
+            Route::post('{id}/comments', [\App\Http\Controllers\API\Employee\TicketController::class, 'addComment'])
+                ->name('api.employee.tickets.comments.store');
+            Route::delete('{id}', [\App\Http\Controllers\API\Employee\TicketController::class, 'destroy'])
+                ->name('api.employee.tickets.destroy');
+        });
+
         // Attendance read endpoints (relaxed rate limit)
         Route::prefix('attendance')
             ->middleware('attendance.ratelimit:30')

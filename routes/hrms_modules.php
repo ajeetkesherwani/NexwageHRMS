@@ -58,6 +58,15 @@ Route::middleware('auth')->prefix('hr')->name('hrms.')->group(function () {
         Route::get('id-cards/{employee}', [OC::class, 'idCard'])->name('idcards.show');
     });
     Route::get('my/id-card', [OC::class, 'myIdCard'])->name('my.idcard');
+    Route::get('my/offer-letters', [OC::class, 'myOffers'])->name('my.offers');
+    Route::get('my/offer-letters/{id}/pdf', [OC::class, 'myOfferPdf'])->name('my.offers.pdf');
+    Route::get('my/onboarding-documents', [OC::class, 'myOnboarding'])->name('my.onboarding');
+    Route::post('my/onboarding-documents/add', [OC::class, 'myAddDocument'])->name('my.onboarding.add');
+    Route::post('my/onboarding-documents/{doc}/upload', [OC::class, 'myUploadDocument'])->name('my.onboarding.upload');
+    Route::get('my/onboarding-documents/{doc}/download', [OC::class, 'myDownloadDocument'])->name('my.onboarding.download');
+    Route::get('my/probation', [OC::class, 'myProbation'])->name('my.probation');
+    Route::get('my/probation/{id}/letter', [OC::class, 'myProbationLetter'])->name('my.probation.letter');
+    Route::get('my/increments', [PC::class, 'myIncrements'])->name('my.increments');
 
     // ---------- Form 16 / 12BA ----------
     Route::get('form16', [F16::class, 'index'])->name('form16.index');

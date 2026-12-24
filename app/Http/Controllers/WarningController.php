@@ -23,7 +23,14 @@ class WarningController extends Controller {
 	{
 		$logged_user = auth()->user();
 		$companies = Company::accessibleFor($logged_user)->select('id', 'company_name')->get();
-		$warning_types = WarningType::select('id', 'warning_title')->get();
+		$accessibleCompanyIds = Company::accessibleIds($logged_user);
+		if ($logged_user->userType === 'company' && $logged_user->company_id) {
+			$accessibleCompanyIds[] = (int) $logged_user->company_id;
+		}
+		$warning_types = WarningType::when($logged_user->company_id, fn ($q) => $q->whereIn('company_id', array_unique($accessibleCompanyIds)))
+			->select('id', 'warning_title', 'company_id')
+			->orderBy('warning_title')
+			->get();
 
 
 		if ($logged_user->can('view-warning'))

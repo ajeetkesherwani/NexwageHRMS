@@ -80,10 +80,46 @@ class CompanyController extends Controller
 	 * @return \Illuminate\Http\Response
 	 */
 
+	protected function normalizeComplianceInputs(Request $request): void
+	{
+		$normalized = [];
+		foreach (['gstin', 'tan_number', 'pf_registration', 'esi_code'] as $field) {
+			if ($request->has($field) && $request->input($field) !== null) {
+				$normalized[$field] = strtoupper(trim((string) $request->input($field)));
+			}
+		}
+		if (!empty($normalized)) {
+			$request->merge($normalized);
+		}
+	}
+
+	protected function complianceValidationRules(): array
+	{
+		return [
+			'gstin' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
+			'tan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{4}[0-9]{5}[A-Z]{1}$/'],
+			'pf_registration' => ['required', 'string', 'regex:/^(?:[0-9]{12}|[A-Z]{2}[\/\-]?[A-Z0-9]{3}[\/\-]?[0-9]{7}(?:[\/\-]?[A-Z0-9]{1,5})?)$/'],
+			'esi_code' => ['required', 'string', 'regex:/^(?:[0-9]{10}|[0-9]{17})$/'],
+		];
+	}
+
+	protected function complianceValidationMessages(): array
+	{
+		return [
+			'gstin.size' => __('GSTIN must be exactly 15 characters (e.g., 09AABCU9603R1ZM).'),
+			'gstin.regex' => __('Invalid GSTIN format. Expected 15 chars: 2-digit state code + 10-char PAN + 1 entity code + Z + 1 check digit (e.g., 09AABCU9603R1ZM).'),
+			'tan_number.size' => __('TAN must be exactly 10 characters (e.g., DELM12345L).'),
+			'tan_number.regex' => __('Invalid TAN format. Expected 10 chars: 4 letters + 5 digits + 1 letter (e.g., DELM12345L).'),
+			'pf_registration.regex' => __('Invalid PF (EPF) format. Expected 12-digit UAN (e.g., 100123456789) or Establishment ID (e.g., DLCPM0012345000).'),
+			'esi_code.regex' => __('Invalid ESI (ESIC) format. Expected 10-digit IP Number (e.g., 3100123456) or 17-digit Employer Code.'),
+		];
+	}
+
 	public function store(Request $request)
 	{
 		$logged_user = auth()->user();
 		if ($logged_user->can('store-company')) {
+			$this->normalizeComplianceInputs($request);
 			$validator = Validator::make(
 				$request->only(
 					'username',
@@ -116,17 +152,15 @@ class CompanyController extends Controller
 					'company_logo' => 'nullable|image|max:2048|mimes:jpeg,png,jpg,gif',
 
 					// ✅ Compliance Validation
-					'gstin' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
-					'esi_code' => 'required|digits:17',
-					'pf_registration' => 'required|string',
-					'tan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{4}[0-9]{5}[A-Z]{1}$/'],
+					...$this->complianceValidationRules(),
 					'attendance_radius' => 'required|numeric',
 					'is_active' => 'nullable|boolean',
 					'payroll_run_date' => 'nullable|integer|between:1,31',
 					'state' => 'nullable|string',
 					'payroll_run_time' => 'nullable|string',
 					'payroll_run_type' => 'nullable|in:current_month,next_month',
-				]
+				],
+				$this->complianceValidationMessages()
 			);
 
 			if ($validator->fails()) {
@@ -240,6 +274,7 @@ class CompanyController extends Controller
 
 		if ($logged_user->can('edit-company')) {
 			$id = $request->hidden_id;
+			$this->normalizeComplianceInputs($request);
 
 			$validator = Validator::make(
 				$request->all(),
@@ -254,17 +289,15 @@ class CompanyController extends Controller
 					'contact_no' => 'required|numeric',
 					'location_id' => 'required',
 					'company_logo' => 'nullable|image|max:2048|mimes:jpeg,png,jpg,gif',
-					'gstin' => ['required', 'string', 'size:15', 'regex:/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/'],
-					'esi_code' => 'required|digits:17',
-					'pf_registration' => 'required|string',
-					'tan_number' => ['required', 'string', 'size:10', 'regex:/^[A-Z]{4}[0-9]{5}[A-Z]{1}$/'],
+					...$this->complianceValidationRules(),
 					'attendance_radius' => 'required|numeric',
 					'is_active' => 'nullable|boolean',
 					'payroll_run_date' => 'nullable|integer|between:1,31',
 					'state' => 'nullable|string',
 					'payroll_run_time' => 'nullable|string',
 					'payroll_run_type' => 'nullable|in:current_month,next_month',
-				]
+				],
+				$this->complianceValidationMessages()
 			);
 
 			if ($validator->fails()) {

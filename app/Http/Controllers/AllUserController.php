@@ -24,7 +24,14 @@ class AllUserController extends Controller {
             if ($logged_user->userType === 'company') {
                 $companyIds[] = $logged_user->company_id;
             }
-            $users = User::whereIn('company_id', array_unique($companyIds))->orderBy('is_active', 'desc')->get();
+            $companyIds = array_unique(array_map('intval', $companyIds));
+            $employeeUserIds = Employee::whereIn('company_id', $companyIds)->pluck('id')->all();
+            $users = User::where(function ($q) use ($companyIds, $employeeUserIds) {
+                $q->whereIn('company_id', $companyIds);
+                if (!empty($employeeUserIds)) {
+                    $q->orWhereIn('id', $employeeUserIds);
+                }
+            })->orderBy('is_active', 'desc')->get();
         } else {
             $users = User::orderBy('is_active', 'desc')->get();
         }

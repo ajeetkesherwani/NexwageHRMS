@@ -23,12 +23,25 @@ class CalendarableController extends Controller {
 		if ($logged_user->can('view-calendar'))
 		{
 			$companies = Company::accessibleFor(auth()->user())->select('id', 'company_name')->get();
-			$leave_types = LeaveType::select('id', 'leave_type', 'allocated_day')->get();
-			$travel_types = TravelType::select('id', 'arrangement_type')->get();
+			$companyIds = $this->accessibleCalendarCompanyIds();
+
+			$leave_types = LeaveType::when($companyIds !== null, fn ($q) => !empty($companyIds) ? $q->whereIn('company_id', $companyIds) : $q->whereRaw('1 = 0'))
+				->select('id', 'leave_type', 'allocated_day')->get();
+			$travel_types = TravelType::when($companyIds !== null, fn ($q) => !empty($companyIds) ? $q->whereIn('company_id', $companyIds) : $q->whereRaw('1 = 0'))
+				->select('id', 'arrangement_type')->get();
 			$training_types = TrainingType::select('id', 'type')->get();
-			$trainers = Trainer::select('id', 'first_name', 'last_name')->get();
-			$clients = Client::select('id', 'first_name','last_name')->get();
-			$projects = Project::select('id', 'title')->get();
+			$trainers = Trainer::when($companyIds !== null, fn ($q) => !empty($companyIds) ? $q->whereIn('company_id', $companyIds) : $q->whereRaw('1 = 0'))
+				->select('id', 'first_name', 'last_name')->get();
+			$clientsQuery = Client::select('id', 'first_name','last_name');
+			if ($companyIds !== null) {
+				$clientUserIds = \App\Models\User::whereIn('company_id', $companyIds ?: [0])
+					->where('role_users_id', 3)
+					->pluck('id');
+				$clientsQuery->whereIn('id', $clientUserIds);
+			}
+			$clients = $clientsQuery->get();
+			$projects = Project::when($companyIds !== null, fn ($q) => !empty($companyIds) ? $q->whereIn('company_id', $companyIds) : $q->whereRaw('1 = 0'))
+				->select('id', 'title')->get();
 
 			return view('calendarable.index', compact('companies', 'leave_types',
 				'training_types', 'trainers', 'travel_types', 'clients', 'projects'));

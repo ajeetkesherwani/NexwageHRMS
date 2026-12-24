@@ -50,13 +50,16 @@ class PayrollAdminController extends Controller
         $this->authorizePayrollAdmin();
         $companies = $this->accessibleBranchCompanies();
         $companyId = $this->resolvePayrollCompanyId($request);
+        $accessibleCompanyIds = $companies->pluck('id')->map(fn ($id) => (int) $id)->all();
 
         $batches = PayrollBatch::when($companyId, fn($q) => $q->where('company_id', $companyId))
-            ->when(!$companyId && (int) auth()->user()->role_users_id === 1, fn($q) => $q)
+            ->when(!$companyId && !empty($accessibleCompanyIds), fn($q) => $q->whereIn('company_id', $accessibleCompanyIds))
+            ->when(!$companyId && empty($accessibleCompanyIds) && (int) auth()->user()->role_users_id !== 1, fn($q) => $q->whereRaw('1 = 0'))
             ->latest()
             ->get();
 
         $financialYears = FinancialYear::when($companyId, fn($q) => $q->where('company_id', $companyId))
+            ->when(!$companyId && !empty($accessibleCompanyIds), fn($q) => $q->whereIn('company_id', $accessibleCompanyIds))
             ->orderByDesc('is_current')
             ->orderByDesc('start_date')
             ->get();
@@ -162,6 +165,49 @@ class PayrollAdminController extends Controller
         ProcessPayrollBatchJob::dispatch($batch->id);
 
         return response()->json(['success' => 'Payroll processing started in background.']);
+    }
+
+    /**
+     * Regenerate an existing payroll batch (clears old items & re-processes)
+     */
+    public function regenerate($id)
+    {
+        $this->authorizePayrollAdmin();
+        $batch = PayrollBatch::findOrFail($id);
+        $allowedIds = \App\Models\Company::accessibleIds(auth()->user());
+        if ((int) auth()->user()->role_users_id !== 1 && !in_array((int) $batch->company_id, $allowedIds, true)) {
+            abort(403);
+        }
+
+        \App\Models\PayrollBatchItem::where('payroll_batch_id', $batch->id)->delete();
+        $batch->update([
+            'status' => 'draft',
+            'total_earnings' => 0,
+            'total_deductions' => 0,
+            'net_payable' => 0,
+        ]);
+
+        ProcessPayrollBatchJob::dispatch($batch->id);
+
+        return response()->json(['success' => 'Payroll batch regeneration started in background.']);
+    }
+
+    /**
+     * Delete a payroll batch and its generated payslip items
+     */
+    public function destroy($id)
+    {
+        $this->authorizePayrollAdmin();
+        $batch = PayrollBatch::findOrFail($id);
+        $allowedIds = \App\Models\Company::accessibleIds(auth()->user());
+        if ((int) auth()->user()->role_users_id !== 1 && !in_array((int) $batch->company_id, $allowedIds, true)) {
+            abort(403);
+        }
+
+        \App\Models\PayrollBatchItem::where('payroll_batch_id', $batch->id)->delete();
+        $batch->delete();
+
+        return response()->json(['success' => 'Payroll batch deleted successfully.']);
     }
 
     /**

@@ -421,28 +421,25 @@
                     alert('{{__('Select at least one filter option')}}');
                 }
             });
-        });
-
-
-        $('.dynamic').change(function() {
-            if ($(this).val() !== '') {
-                let value = $(this).val();
-                let first_name = $(this).data('first_name');
-                let last_name = $(this).data('last_name');
-                let _token = $('input[name="_token"]').val();
-                $.ajax({
-                    url:"{{ route('dynamic_employee') }}",
-                    method:"POST",
-                    data:{ value:value, _token:_token, first_name:first_name,last_name:last_name},
-                    success:function(result)
-                    {
-                        $('select').selectpicker("destroy");
-                        $('#employee_id').html(result);
-                        $('select').selectpicker();
-
-                    }
-                });
-            }
+            $(document).on('change', '.dynamic', function() {
+                if ($(this).val() !== '') {
+                    let value = $(this).val();
+                    let first_name = $(this).data('first_name');
+                    let last_name = $(this).data('last_name');
+                    let _token = $('input[name="_token"]').val();
+                    $.ajax({
+                        url:"{{ route('dynamic_employee') }}",
+                        method:"POST",
+                        data:{ value:value, _token:_token, first_name:first_name,last_name:last_name},
+                        success:function(result)
+                        {
+                            $('#employee_id').html(result).selectpicker('refresh');
+                        }
+                    });
+                } else {
+                    $('#employee_id').html('').selectpicker('refresh');
+                }
+            });
         });
     })(jQuery);
 </script>

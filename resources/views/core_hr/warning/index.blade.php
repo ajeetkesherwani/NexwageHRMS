@@ -85,9 +85,6 @@
                                 <select name="warning_type" id="warning_type" class="form-control selectpicker "
                                         data-live-search="true" data-live-search-style="contains"
                                         title='{{__('Warning Type')}}'>
-                                    @foreach($warning_types as $warning_type)
-                                        <option value="{{$warning_type->id}}">{{$warning_type->warning_title}}</option>
-                                    @endforeach
                                 </select>
                             </div>
 
@@ -540,7 +537,7 @@
                     $('#warning_to').selectpicker('val', html.data.warning_to);
                     $('#warning_to').selectpicker('refresh');
 
-                    $('#warning_type').selectpicker('val', html.data.warning_type);
+                    populateWarningTypes(html.data.company_id, html.data.warning_type);
 
 
                     $('#hidden_id').val(html.data.id);
@@ -604,9 +601,32 @@
 
         $('#close').on('click', function () {
             $('#sample_form')[0].reset();
+            populateWarningTypes('');
             $('select').selectpicker('refresh');
             $('.date').datepicker('update');
             $('#warning-table').DataTable().ajax.reload();
+        });
+
+        const allWarningTypes = @json($warning_types);
+        function populateWarningTypes(companyId, selectedId = null) {
+            const $wt = $('#warning_type');
+            $wt.empty();
+            if (companyId) {
+                allWarningTypes.forEach(function (item) {
+                    if (String(item.company_id) === String(companyId)) {
+                        $wt.append($('<option>', { value: item.id, text: item.warning_title }));
+                    }
+                });
+            }
+            $wt.selectpicker('refresh');
+            if (selectedId) {
+                $wt.selectpicker('val', String(selectedId));
+                $wt.selectpicker('refresh');
+            }
+        }
+
+        $('#create_record').on('click', function () {
+            populateWarningTypes($('#company_id').val() || '');
         });
 
         $('#ok_button').on('click', function () {
@@ -634,8 +654,9 @@
         });
 
         $('.dynamic').change(function () {
-            if ($(this).val() !== '') {
-                let value = $(this).val();
+            let value = $(this).val();
+            populateWarningTypes(value);
+            if (value !== '') {
                 let first_name = $(this).data('first_name');
                 let last_name = $(this).data('last_name');
                 let _token = $('input[name="_token"]').val();
@@ -644,12 +665,11 @@
                     method: "POST",
                     data: {value: value, _token: _token, first_name: first_name, last_name: last_name},
                     success: function (result) {
-                        $('select').selectpicker("destroy");
-                        $('#warning_to').html(result);
-                        $('select').selectpicker();
-
+                        $('#warning_to').html(result).selectpicker('refresh');
                     }
                 });
+            } else {
+                $('#warning_to').empty().selectpicker('refresh');
             }
         });
 

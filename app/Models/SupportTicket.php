@@ -8,12 +8,16 @@ use Illuminate\Database\Eloquent\Model;
 class SupportTicket extends Model
 {
 	protected $fillable = [
-		'ticket_code', 'subject','company_id','department_id','employee_id','description','ticket_note','ticket_remarks',
+		'ticket_code', 'subject','company_id','branch_id','department_id','employee_id','description','ticket_note','ticket_remarks',
 		'ticket_status','ticket_priority','ticket_attachment'
 	];
 
 	public function company(){
 		return $this->hasOne('App\Models\Company','id','company_id');
+	}
+
+	public function branch(){
+		return $this->hasOne('App\Models\Company','id','branch_id');
 	}
 
 	public function department(){

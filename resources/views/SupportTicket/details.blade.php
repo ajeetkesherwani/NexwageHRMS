@@ -27,15 +27,18 @@
 
                                     <div class="col-md-10">
                                         <div class="input-group">
+                                            @php
+                                                $canAssignTicket = auth()->user()->can('assign-ticket') && (int) auth()->user()->role_users_id !== 2;
+                                            @endphp
                                             <label>{{__('Assigned to')}} * &nbsp; &nbsp;</label>
-                                            <select name="employee_id[]" id="employee_id" class="form-control pre-assigned" multiple="multiple">
+                                            <select name="employee_id[]" id="employee_id" class="form-control pre-assigned" multiple="multiple" @if(!$canAssignTicket) disabled @endif>
                                                 @foreach($employees as $emp)
                                                     <option value="{{$emp->id}}">{{$emp->full_name}}</option>
                                                 @endforeach
                                             </select>
-                                            @can('assign-ticket')
+                                            @if($canAssignTicket)
                                                 <input type="submit" name="assigned_submit" id="assigned_submit" class="btn btn-success" value={{trans("file.Save")}}>
-                                            @endcan
+                                            @endif
                                         </div>
                                     </div>
                                 </div>

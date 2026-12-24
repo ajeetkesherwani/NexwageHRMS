@@ -64,10 +64,14 @@ class AttendanceController extends Controller {
 						}]
 					)
 					->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
-					->where('joining_date', '<=', $selected_date)
+					->where(function ($q) use ($selected_date) {
+						$q->whereNull('joining_date')->orWhereDate('joining_date', '<=', $selected_date);
+					})
 					->where('id', '=', $logged_user->id)
                     ->where('is_active',1)
-                    ->where('exit_date',NULL)
+                    ->where(function ($q) {
+						$q->whereNull('exit_date')->orWhere('exit_date', '')->orWhere('exit_date', '0000-00-00');
+					})
 					->get();
 				}
 				else{
@@ -85,11 +89,19 @@ class AttendanceController extends Controller {
 					)
 					->select('id', 'company_id', 'first_name', 'last_name', 'office_shift_id')
 					->when($logged_user->company_id, function ($q) use ($logged_user) {
-						$q->whereIn('company_id', Company::accessibleIds($logged_user));
+						$accessibleIds = Company::accessibleIds($logged_user);
+						if ($logged_user->userType === 'company') {
+							$accessibleIds[] = (int) $logged_user->company_id;
+						}
+						$q->whereIn('company_id', array_unique($accessibleIds));
 					})
-					->where('joining_date', '<=', $selected_date)
+					->where(function ($q) use ($selected_date) {
+						$q->whereNull('joining_date')->orWhereDate('joining_date', '<=', $selected_date);
+					})
                     ->where('is_active',1)
-                    ->where('exit_date',NULL)
+                    ->where(function ($q) {
+						$q->whereNull('exit_date')->orWhere('exit_date', '')->orWhere('exit_date', '0000-00-00');
+					})
 					->get();
 				}
 
@@ -789,8 +801,31 @@ class AttendanceController extends Controller {
                 ->get(['id','company_name']);
         }
 
-        $start_date = Carbon::parse($request->filter_start_date)->format('Y-m-d') ?? '';
-        $end_date = Carbon::parse($request->filter_end_date)->format('Y-m-d') ?? '';
+        $start_date = $request->filled('filter_start_date')
+            ? Carbon::parse($request->filter_start_date)->format('Y-m-d')
+            : '';
+        $end_date = $request->filled('filter_end_date')
+            ? Carbon::parse($request->filter_end_date)->format('Y-m-d')
+            : '';
+
+        if (request()->ajax() && ($start_date !== '' || $end_date !== '')) {
+            $minAllowed = Carbon::create(now()->year - 1, 1, 1)->startOfDay();
+            $maxAllowed = Carbon::create(now()->year, 12, 31)->endOfDay();
+
+            if ($start_date === '' || $end_date === '') {
+                return response()->json(['error' => __('Both Start Date and End Date are required.')], 422);
+            }
+
+            $startCarbon = Carbon::parse($start_date);
+            $endCarbon = Carbon::parse($end_date);
+
+            if ($startCarbon->lt($minAllowed) || $startCarbon->gt($maxAllowed) || $endCarbon->lt($minAllowed) || $endCarbon->gt($maxAllowed)) {
+                return response()->json(['error' => __('Start Date and End Date must be within the previous year or current year.')], 422);
+            }
+            if ($startCarbon->gt($endCarbon)) {
+                return response()->json(['error' => __('Start Date cannot be after End Date.')], 422);
+            }
+        }
         // $start_date = Carbon::parse('2023-02-18')->format('Y-m-d') ?? '';
         // $end_date = Carbon::parse('2023-02-20')->format('Y-m-d') ?? '';
 
@@ -1030,14 +1065,10 @@ class AttendanceController extends Controller {
 	public function monthlyAttendance(Request $request)
 	{
 		$logged_user = auth()->user();
-		if ($logged_user->company_id) {
-            $companies = Company::where('id', $logged_user->company_id)
-                ->where('is_active', 1)
-				->get(['id', 'company_name']);
-        } else {
-            $companies = Company::where('user_id', $logged_user->id)
-                ->get(['id', 'company_name']);
-        }
+		$companies = Company::accessibleFor($logged_user)
+			->where('is_active', 1)
+			->orderBy('company_name')
+			->get(['id', 'company_name']);
 		// $companies = Company::all('id', 'company_name');
 
 

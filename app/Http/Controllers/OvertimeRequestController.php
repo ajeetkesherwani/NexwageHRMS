@@ -44,6 +44,8 @@ class OvertimeRequestController extends Controller
                 ->setRowId('id')
                 ->addColumn('employee_name', fn($row) => $row->employee->full_name ?? '---')
                 ->addColumn('attendance_date', fn($row) => $row->attendance?->attendance_date ?? '---')
+                ->addColumn('clock_in', fn($row) => $row->attendance?->clock_in ?? '---')
+                ->addColumn('clock_out', fn($row) => $row->attendance?->clock_out ?? '---')
                 ->addColumn('hours', fn($row) => number_format($row->hours, 2) . ' hrs')
                 ->addColumn('status_badge', function ($row) {
                     $map = [
@@ -84,7 +86,7 @@ class OvertimeRequestController extends Controller
     {
         $this->authorize('approve-overtime');
 
-        $overtime = $this->scopedOvertimeRequests(auth()->user())->findOrFail($id);
+        $overtime = $this->scopedOvertimeRequests(OvertimeRequest::query(), auth()->user())->findOrFail($id);
 
         if ($overtime->status !== 'pending') {
             return response()->json(['error' => 'Already processed.'], 422);
@@ -118,7 +120,7 @@ class OvertimeRequestController extends Controller
     {
         $this->authorize('approve-overtime');
 
-        $overtime = $this->scopedOvertimeRequests(auth()->user())->findOrFail($id);
+        $overtime = $this->scopedOvertimeRequests(OvertimeRequest::query(), auth()->user())->findOrFail($id);
 
         if ($overtime->status !== 'pending') {
             return response()->json(['error' => 'Already processed.'], 422);
@@ -154,7 +156,7 @@ class OvertimeRequestController extends Controller
         ]);
 
         $approvedCount = DB::transaction(function () use ($validated) {
-            $requests = $this->scopedOvertimeRequests(auth()->user())
+            $requests = $this->scopedOvertimeRequests(OvertimeRequest::query(), auth()->user())
                 ->whereIn('id', $validated['ids'])
                 ->where('status', 'pending')
                 ->get(['id', 'attendance_id']);
@@ -193,12 +195,16 @@ class OvertimeRequestController extends Controller
 
     private function visibleCompanyIds($user): ?array
     {
-        if ((int) $user->role_users_id === 1) {
+        if ((int) $user->role_users_id === 1 && !$user->company_id) {
             return null;
         }
 
         if ($user->company_id) {
-            return [(int) $user->company_id];
+            $ids = Company::accessibleIds($user);
+            if ($user->userType === 'company') {
+                $ids[] = (int) $user->company_id;
+            }
+            return array_values(array_unique(array_map('intval', $ids)));
         }
 
         return Company::where('user_id', $user->id)->pluck('id')->map(fn ($id) => (int) $id)->all();
